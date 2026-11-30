@@ -11,7 +11,8 @@
 //               hovered.
 //   'lines'   — one plain line per category, same axes and tooltip.
 //
-// COLOURS are the theme's category palette (--cat-*, ant.css), in every theme.
+// COLOURS are the theme's whole category palette (--cat-1…10, ant.css), in
+// every theme, with no hue, warmth or tone filtered out.
 // Each band fades from its own colour at the top to the next colour in the
 // palette at the bottom, the way the ECharts example pairs its gradients (each
 // bottom colour is close to the next band's top). colorMap() hands the page the

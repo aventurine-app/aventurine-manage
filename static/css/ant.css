@@ -198,6 +198,10 @@
     --cat-6: var(--ant-chart-6);
     --cat-7: var(--ant-chart-7);
     --cat-8: var(--ant-chart-8);
+    /* The Spending tab takes the theme's whole palette, every hue and tone
+       in it: nothing is held back for meaning, as the outflow ramp below is. */
+    --cat-9: var(--ant-chart-9);
+    --cat-10: var(--ant-chart-10);
 
     --chart-inflow-1: var(--ant-chart-inflow-1);
     --chart-inflow-2: var(--ant-chart-inflow-2);

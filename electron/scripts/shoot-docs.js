@@ -1020,6 +1020,17 @@ app.whenReady().then(async () => {
       // sidebar. Stepped back one month first: the seeded ledger stops at
       // today, so the current month is a part-month and the month cards would
       // open on a half paycheque against a half month of spending.
+      // The default layout is one row of three cards; the site shows two
+      // rows of six, so a fuller layout is saved before the dashboard loads.
+      await nav('/', 2500);
+      await js(`apiFetch('/api/dashboard', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: 'lsite', layouts: [{ id: 'lsite', name: 'Overview', cards: [
+        { id: 'c1', type: 'networth', x: 0, y: 0, w: 4, h: 6, period: { preset: 'ytd', month: null } },
+        { id: 'c2', type: 'accounts', x: 4, y: 0, w: 4, h: 6, period: { preset: 'ytd', month: null } },
+        { id: 'c3', type: 'incomeExpenses', x: 8, y: 0, w: 4, h: 6, period: { preset: 'ytd', month: null } },
+        { id: 'c4', type: 'cashflow', x: 0, y: 6, w: 4, h: 6, period: { preset: 'month', month: null } },
+        { id: 'c5', type: 'balances', x: 4, y: 6, w: 4, h: 6, period: { preset: 'month', month: null } },
+        { id: 'c6', type: 'spending', x: 8, y: 6, w: 4, h: 6, period: { preset: 'ytd', month: null } },
+      ] }] }) }).then(async (r) => r.status + ' ' + await r.text())`).then((r) => console.log('  dashboard layout:', r));
       await nav('/', 3200);
       await dashboardPreviousMonth();
       // The stepper click leaves its button focused, and the focus ring would
@@ -1063,13 +1074,23 @@ app.whenReady().then(async () => {
         await sleep(300);
         await click(`#cashflow-month-menu button[data-month="${MONTHS[m]}"]`);
         await sleep(1500);
-        const text = await js(`(() => document.querySelector(${JSON.stringify(sankeySel)})?.textContent || '')()`);
-        if (text.includes('Net Inflow') && !text.includes('Other Income')) picked = MONTHS[m];
+        // The Sankey is an ECharts canvas, so its node names come from the
+        // chart's option rather than the card's text.
+        const text = await js(`(() => { const el = document.getElementById('cashflow-chart'); const c = el && echarts.getInstanceByDom(el.querySelector('[_echarts_instance_]') || el); return c ? JSON.stringify(c.getOption().series) : ''; })()`);
+        if (text.includes('Net Inflow') && !text.includes('other_income') && !text.includes('Other Income')) picked = MONTHS[m];
       }
       if (!picked) throw new Error('no month this year with a single income band for the Sankey');
       console.log(`  cash flow month: ${picked}`);
       await js(`document.activeElement && document.activeElement.blur()`);
       await shotShape(`site-cash-flow${FRAME_SUFFIX}`, sankeySel, { w: 1900, h: 1100, fit: 'h' });
+
+      // Reports > Spending: Spending Trends with the top of Top Merchants
+      // under it, cut to the shape from the bottom.
+      await nav('/reports', 3200);
+      await click('#rep-tab-spending');
+      await sleep(2500);
+      await js(`document.activeElement && document.activeElement.blur()`);
+      await shotShape(`site-spending${FRAME_SUFFIX}`, '#rep-panel-spending', { w: 1900, h: 1400 });
 
       // The Budgets page, toolbar through the circles, stepped back a month for
       // the reason the dashboard is (a part-month part-fills every circle).

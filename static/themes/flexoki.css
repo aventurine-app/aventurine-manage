@@ -142,18 +142,18 @@
     --table-row-hover-bg: #f2f0e5;
     --table-sort-bg:      #f2f0e5;
 
-    /* Charts: the 600s first, then the 400s, then the 800s. Red is kept for
-       expense. */
+    /* Charts: every Flexoki hue, the 600s first, then the 400s. Neighbours
+       never share a family, so adjacent bands stay apart. */
     --ant-chart-1: #205ea6;   /* blue */
-    --ant-chart-2: #24837b;   /* cyan */
-    --ant-chart-3: #5e409d;   /* purple */
-    --ant-chart-4: #bc5215;   /* orange */
-    --ant-chart-5: #66800b;   /* green */
-    --ant-chart-6: #a02f6f;   /* magenta */
-    --ant-chart-7: #ad8301;   /* yellow */
-    --ant-chart-8: #4385be;   /* blue, 400 */
-    --ant-chart-9: #ce5d97;   /* magenta, 400 */
-    --ant-chart-10: #3aa99f;  /* cyan, 400 */
+    --ant-chart-2: #bc5215;   /* orange */
+    --ant-chart-3: #66800b;   /* green */
+    --ant-chart-4: #5e409d;   /* purple */
+    --ant-chart-5: #ad8301;   /* yellow */
+    --ant-chart-6: #24837b;   /* cyan */
+    --ant-chart-7: #af3029;   /* red */
+    --ant-chart-8: #a02f6f;   /* magenta */
+    --ant-chart-9: #4385be;   /* blue, 400 */
+    --ant-chart-10: #879a39;  /* green, 400 */
 
     --ant-chart-extra-1: #8b7ec8;
     --ant-chart-extra-2: #da702c;
@@ -378,17 +378,18 @@
     --table-row-hover-bg: #343331;
     --table-sort-bg:      #282726;
 
-    /* Charts: the 400s first, then the 300s, then the 600s. */
+    /* Charts: every Flexoki hue, the 400s first, then the 300s. Neighbours
+       never share a family, so adjacent bands stay apart. */
     --ant-chart-1: #4385be;   /* blue */
-    --ant-chart-2: #3aa99f;   /* cyan */
-    --ant-chart-3: #8b7ec8;   /* purple */
-    --ant-chart-4: #da702c;   /* orange */
-    --ant-chart-5: #879a39;   /* green */
-    --ant-chart-6: #ce5d97;   /* magenta */
-    --ant-chart-7: #d0a215;   /* yellow */
-    --ant-chart-8: #66a0c8;   /* blue, 300 */
-    --ant-chart-9: #e47da8;   /* magenta, 300 */
-    --ant-chart-10: #5abdac;  /* cyan, 300 */
+    --ant-chart-2: #da702c;   /* orange */
+    --ant-chart-3: #879a39;   /* green */
+    --ant-chart-4: #8b7ec8;   /* purple */
+    --ant-chart-5: #d0a215;   /* yellow */
+    --ant-chart-6: #3aa99f;   /* cyan */
+    --ant-chart-7: #d14d41;   /* red */
+    --ant-chart-8: #ce5d97;   /* magenta */
+    --ant-chart-9: #66a0c8;   /* blue, 300 */
+    --ant-chart-10: #a0af54;  /* green, 300 */
 
     --ant-chart-extra-1: #a699d0;
     --ant-chart-extra-2: #ec8b49;

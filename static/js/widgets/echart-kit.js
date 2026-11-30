@@ -151,7 +151,7 @@
       fontSize: parseFloat(raw('--ant-font-size-sm', '12')) || 12,
       // The chart palettes (ant.css maps the theme's --ant-chart-* onto them).
       chart: palette('chart', 8, root),
-      cat: palette('cat', 8, root),
+      cat: palette('cat', 10, root),
       inflow: palette('chart-inflow', 6, root),
       outflow: ChartRamp.outflow().map(normalise),
       net: get('--chart-net'),

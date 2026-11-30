@@ -148,18 +148,18 @@
     --table-row-hover-bg: #f7f7f6;
     --table-sort-bg:      #f7f7f6;
 
-    /* Charts: the mid colours first, then the darks, then the lights. Red is
-       kept for expense, chameleon for the extras. */
+    /* Charts: every Tango hue, the mid colours first, then the darks and
+       lights. Neighbours never share a family, so adjacent bands stay apart. */
     --ant-chart-1: #3465a4;   /* skyblue */
-    --ant-chart-2: #c17d11;   /* chocolate */
-    --ant-chart-3: #75507b;   /* plum */
-    --ant-chart-4: #f57900;   /* orange */
-    --ant-chart-5: #c4a000;   /* butter, dark */
-    --ant-chart-6: #204a87;   /* skyblue, dark */
-    --ant-chart-7: #8f5902;   /* chocolate, dark */
-    --ant-chart-8: #5c3566;   /* plum, dark */
-    --ant-chart-9: #ce5c00;   /* orange, dark */
-    --ant-chart-10: #729fcf;  /* skyblue, light */
+    --ant-chart-2: #f57900;   /* orange */
+    --ant-chart-3: #4e9a06;   /* chameleon, dark */
+    --ant-chart-4: #75507b;   /* plum */
+    --ant-chart-5: #cc0000;   /* scarletred */
+    --ant-chart-6: #c4a000;   /* butter, dark */
+    --ant-chart-7: #204a87;   /* skyblue, dark */
+    --ant-chart-8: #c17d11;   /* chocolate */
+    --ant-chart-9: #73d216;   /* chameleon */
+    --ant-chart-10: #ad7fa8;  /* plum, light */
 
     --ant-chart-extra-1: #4e9a06;
     --ant-chart-extra-2: #73d216;
@@ -369,19 +369,18 @@
     --table-row-hover-bg: #424644;
     --table-sort-bg:      #2e3436;
 
-    /* Charts: the light colours first, then the mids, then the darks. Red is
-       kept for expense, and chameleon (the success green, which the Sankey's
-       Net bars wear) waits until the extras so no category matches them. */
+    /* Charts: every Tango hue, the light colours first, then the mids.
+       Neighbours never share a family, so adjacent bands stay apart. */
     --ant-chart-1: #729fcf;   /* skyblue */
-    --ant-chart-2: #e9b96e;   /* chocolate */
-    --ant-chart-3: #ad7fa8;   /* plum */
-    --ant-chart-4: #fcaf3e;   /* orange */
-    --ant-chart-5: #fce94f;   /* butter */
-    --ant-chart-6: #3465a4;   /* skyblue, mid */
-    --ant-chart-7: #c17d11;   /* chocolate, mid */
-    --ant-chart-8: #75507b;   /* plum, mid */
-    --ant-chart-9: #f57900;   /* orange, mid */
-    --ant-chart-10: #edd400;  /* butter, mid */
+    --ant-chart-2: #fcaf3e;   /* orange */
+    --ant-chart-3: #8ae234;   /* chameleon */
+    --ant-chart-4: #ad7fa8;   /* plum */
+    --ant-chart-5: #ef2929;   /* scarletred */
+    --ant-chart-6: #fce94f;   /* butter */
+    --ant-chart-7: #3465a4;   /* skyblue, mid */
+    --ant-chart-8: #e9b96e;   /* chocolate */
+    --ant-chart-9: #73d216;   /* chameleon, mid */
+    --ant-chart-10: #75507b;  /* plum, mid */
 
     --ant-chart-extra-1: #8ae234;
     --ant-chart-extra-2: #73d216;

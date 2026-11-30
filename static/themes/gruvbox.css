@@ -147,17 +147,18 @@
     --table-row-hover-bg: #f2e5bc;
     --table-sort-bg:      #f2e5bc;
 
-    /* Charts: the faded colours first, then the neutrals, then the brights. */
+    /* Charts: every gruvbox hue, the faded colours first, then the neutrals.
+       Neighbours never share a family, so adjacent bands stay apart. */
     --ant-chart-1: #076678;   /* blue */
-    --ant-chart-2: #427b58;   /* aqua */
-    --ant-chart-3: #8f3f71;   /* purple */
-    --ant-chart-4: #af3a03;   /* orange */
-    --ant-chart-5: #79740e;   /* green */
-    --ant-chart-6: #b57614;   /* yellow */
-    --ant-chart-7: #458588;   /* blue, neutral */
-    --ant-chart-8: #d79921;   /* yellow, neutral */
-    --ant-chart-9: #b16286;   /* purple, neutral */
-    --ant-chart-10: #689d6a;  /* aqua, neutral */
+    --ant-chart-2: #af3a03;   /* orange */
+    --ant-chart-3: #79740e;   /* green */
+    --ant-chart-4: #8f3f71;   /* purple */
+    --ant-chart-5: #b57614;   /* yellow */
+    --ant-chart-6: #427b58;   /* aqua */
+    --ant-chart-7: #cc241d;   /* red */
+    --ant-chart-8: #458588;   /* blue, neutral */
+    --ant-chart-9: #d79921;   /* yellow, neutral */
+    --ant-chart-10: #b16286;  /* purple, neutral */
 
     --ant-chart-extra-1: #98971a;
     --ant-chart-extra-2: #d65d0e;
@@ -380,17 +381,18 @@
     --table-row-hover-bg: #3c3836;
     --table-sort-bg:      #32302f;
 
-    /* Charts: the bright colours first, then the neutrals, then the faded. */
+    /* Charts: every gruvbox hue, the bright colours first, then the neutrals.
+       Neighbours never share a family, so adjacent bands stay apart. */
     --ant-chart-1: #83a598;   /* blue */
-    --ant-chart-2: #8ec07c;   /* aqua */
-    --ant-chart-3: #d3869b;   /* purple */
-    --ant-chart-4: #fe8019;   /* orange */
-    --ant-chart-5: #b8bb26;   /* green */
-    --ant-chart-6: #fabd2f;   /* yellow */
-    --ant-chart-7: #458588;   /* blue, neutral */
-    --ant-chart-8: #d79921;   /* yellow, neutral */
-    --ant-chart-9: #b16286;   /* purple, neutral */
-    --ant-chart-10: #689d6a;  /* aqua, neutral */
+    --ant-chart-2: #fe8019;   /* orange */
+    --ant-chart-3: #b8bb26;   /* green */
+    --ant-chart-4: #d3869b;   /* purple */
+    --ant-chart-5: #fabd2f;   /* yellow */
+    --ant-chart-6: #8ec07c;   /* aqua */
+    --ant-chart-7: #fb4934;   /* red */
+    --ant-chart-8: #458588;   /* blue, neutral */
+    --ant-chart-9: #d79921;   /* yellow, neutral */
+    --ant-chart-10: #b16286;  /* purple, neutral */
 
     --ant-chart-extra-1: #98971a;
     --ant-chart-extra-2: #d65d0e;
