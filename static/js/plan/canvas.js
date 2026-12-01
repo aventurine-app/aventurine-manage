@@ -834,9 +834,26 @@
             const age = P.ageAt(plan, P.ymAdd(plan.settings.start, vp.month));
             timeAge.hidden = age == null;
             timeAgeLabel.textContent = age == null ? '' : String(age);
+            placeTimeIsland(vp.k);
         } else {
             timeIsland.hidden = true;
         }
+    }
+
+    /** Put the month tag over the scrubber's cursor: the point k's share of
+     *  the track, in stage pixels, kept inside the open stage. */
+    function placeTimeIsland(k) {
+        const track = scrubberEl && scrubberEl.querySelector('.scrub-track');
+        const months = PlanStore.state.results && PlanStore.state.results.months;
+        if (!track || !months) return;
+        const t = track.getBoundingClientRect();
+        const s = stage.getBoundingClientRect();
+        const a = openArea();
+        const half = timeIsland.offsetWidth / 2;
+        const x = t.left - s.left + (k / months) * t.width;
+        const lo = a.left + half + 8;
+        const hi = a.right - half - 8;
+        timeIsland.style.left = `${hi > lo ? clamp(x, lo, hi) : (a.left + a.right) / 2}px`;
     }
 
     /** Clear every view: a different plan is about to be drawn. */

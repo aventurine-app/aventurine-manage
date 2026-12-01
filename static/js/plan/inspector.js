@@ -902,8 +902,10 @@
             });
             return;
         }
+        // Only the panel's own mode buttons: <html> carries data-mode too
+        // (light or dark, theme-init.js).
         const mode = e.target.closest('[data-mode]');
-        if (mode) {
+        if (mode && root.contains(mode)) {
             const id = built.slice(5);
             PlanStore.edit((pl) => {
                 const l = pl.links.find((x) => x.id === id);
