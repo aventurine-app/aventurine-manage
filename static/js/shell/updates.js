@@ -38,14 +38,12 @@
     };
     const prefsModal = document.querySelector('[data-modal="preferences"]');
 
-    const PRIVACY_NOTE = 'Checks only ask GitHub for the latest version number. Nothing about you or your data is sent.';
-
     // What "automatic" does depends on what this install can do
     // (updatePolicy.js, resolveUpdateMode).
     const AUTO_DESCRIPTIONS = {
         replace: 'Checks for a new version when Aventurine Manage starts and every few hours, downloads it in the background, and installs it the next time you quit.',
         package: 'Checks for a new version when Aventurine Manage starts and every few hours and downloads it in the background. Installing needs your administrator password, so it waits for you to choose Restart & Install.',
-        notify:  'Checks for a new version when Aventurine Manage starts and every few hours. This copy can’t install updates itself, so you’ll get a link to the download page.',
+        notify:  '',
     };
 
     let current = null;
@@ -86,7 +84,8 @@
         current = s;
         section.hidden = false;
 
-        autoDesc.textContent = `${AUTO_DESCRIPTIONS[s.mode] || AUTO_DESCRIPTIONS.notify} ${PRIVACY_NOTE}`;
+        autoDesc.textContent = AUTO_DESCRIPTIONS[s.mode] ?? '';
+        autoDesc.hidden = !autoDesc.textContent;
         syncRadios(s.autoUpdate);
 
         statusEl.textContent = statusText(s);

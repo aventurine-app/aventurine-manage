@@ -32,6 +32,7 @@
     const emailText   = section.querySelector('[data-account-email-text]');
     const statusText  = section.querySelector('[data-account-status]');
     const checkBtn    = section.querySelector('[data-account-check]');
+    const checkLabel  = checkBtn ? checkBtn.textContent : '';
     const signOutBtn  = section.querySelector('[data-account-signout]');
     const pricingBtns = section.querySelectorAll('[data-account-pricing]');
     const errorRow    = section.querySelector('[data-account-error-row]');
@@ -90,7 +91,7 @@
             emailText.textContent = s.email || '';
             statusText.textContent = describe(s);
             checkBtn.disabled = s.checking;
-            checkBtn.textContent = s.checking ? 'Checking…' : 'Check Now';
+            checkBtn.textContent = s.checking ? 'Checking…' : checkLabel;
             // The status row's See Plans: when there's nothing active, or
             // Basic, which can move up to Pro.
             pricingBtns.forEach(btn => {

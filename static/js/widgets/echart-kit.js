@@ -262,6 +262,8 @@
     }
   }
 
+  const REPORT_ENTRANCE_MS = 500;
+
   function paint(rec, { fresh = false } = {}) {
     const { el, opts } = rec;
     // The observer paints it once it has a size. A chart already drawn is
@@ -292,6 +294,10 @@
     const t = theme();
     const full = {
       animation: animate,
+      // Reports draws its charts across the full page width, where ECharts'
+      // default one-second entrance reads as slow beside the Dashboard's
+      // card-sized charts; half the time sweeps them in at a similar pace.
+      ...(el.closest('.rep-panel') ? { animationDuration: REPORT_ENTRANCE_MS } : {}),
       textStyle: { fontFamily: t.font, fontSize: t.fontSize },
       aria: { enabled: true, ...(opts.label ? { label: { description: opts.label } } : {}) },
       ...option,
