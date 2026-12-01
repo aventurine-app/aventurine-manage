@@ -175,7 +175,7 @@ html.has-rail .nav .nav-section-items li a {
     width: 0.875em;
     height: 0.875em;
     margin-left: auto;
-    transition: transform 200ms ease, opacity var(--nav-duration) var(--nav-ease);
+    transition: transform 200ms ease, margin-right var(--nav-duration) var(--nav-ease);
 }
 
 html[data-nav-closed~="manage"] [data-section="manage"] svg.nav-section-caret,
@@ -251,9 +251,33 @@ html.has-rail div.menu {
 }
 
 html.has-rail .nav-label,
-html.has-rail .nav li button svg.nav-caret,
-html.has-rail .nav li button svg.nav-section-caret {
+html.has-rail .nav li button svg.nav-caret {
     opacity: 0;
+}
+
+/* In the rail a section header keeps its caret, centred in the icon column,
+   so the header still shows where to press and whether its links are folded.
+   The label shrinks away instead of only fading, which lets the caret (held
+   to the right edge) ride in with the narrowing sidebar rather than jump. */
+.nav-section-toggle .nav-label {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.nav li button.nav-section-toggle {
+    transition: background 0.15s ease, color 0.15s ease, gap var(--nav-duration) var(--nav-ease);
+}
+
+html.has-rail .nav li button.nav-section-toggle {
+    gap: 0;
+}
+
+html.has-rail .nav-section-toggle .nav-label {
+    flex: 0 1 0;
+}
+
+html.has-rail .nav li button svg.nav-section-caret {
+    margin-right: calc((1.25em - 0.875em) / 2);
 }
 
 /* Keeps a label's overflow inside the link, where the narrowing sidebar clips it. */
