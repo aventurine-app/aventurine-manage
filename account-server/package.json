@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "The Aventurine account server: Manage sign-in and licenses, the beta signup, Paddle webhooks and the privacy page. Runs on Cloudflare Workers.",
   "private": true,
-  "license": "GPL-3.0-or-later",
+  "license": "PolyForm-Strict-1.0.0",
   "engines": {
     "node": ">=22"
   },

@@ -7,7 +7,7 @@
   "private": true,
   "author": "Aventurine <chatgpt.flattered848@passmail.net>",
   "homepage": "https://aventurine-app.com",
-  "license": "GPL-3.0-or-later",
+  "license": "PolyForm-Strict-1.0.0",
   "scripts": {
     "start": "AVENTURINE_DEV_UNLOCK=1 electron .",
     "start:locked": "electron .",

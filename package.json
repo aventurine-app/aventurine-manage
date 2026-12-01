@@ -6,7 +6,7 @@
   "private": true,
   "author": "Aventurine <chatgpt.flattered848@passmail.net>",
   "homepage": "https://aventurine-app.com",
-  "license": "GPL-3.0-or-later",
+  "license": "PolyForm-Strict-1.0.0",
   "dependencies": {
     "better-sqlite3-multiple-ciphers": "^12.10.0"
   }
