@@ -174,3 +174,21 @@ test('account file: a malformed file reads as signed out and is reported', (t) =
 test('account file: refuses to save a malformed token', (t) => {
   assert.throws(() => policy.writeAccountFile(tempDir(t), { token: 'nope', license: 'x.y' }), TypeError);
 });
+
+test('portal links: only https on Paddle\'s customer portal opens in the browser', () => {
+  for (const ok of [
+    'https://customer-portal.paddle.com/cpl_01abc?action=overview&token=pga_xyz',
+    'https://sandbox-customer-portal.paddle.com/cpl_01abc',
+  ]) assert.equal(policy.isPortalUrl(ok), true, ok);
+  for (const bad of [
+    'http://customer-portal.paddle.com/cpl_01abc',
+    'https://customer-portal.paddle.com.evil.test/cpl',
+    'https://evil.test/?customer-portal.paddle.com',
+    'https://user:pw@customer-portal.paddle.com/',
+    'https://customer-portal.paddle.com:8443/',
+    'file:///etc/passwd',
+    'javascript:alert(1)',
+    'not a url', '', null, 42,
+    'https://customer-portal.paddle.com/' + 'a'.repeat(5000),
+  ]) assert.equal(policy.isPortalUrl(bad), false, String(bad));
+});

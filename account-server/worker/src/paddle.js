@@ -17,8 +17,9 @@
 // deletion itself caused. Paying again is the exception. Paddle keeps the same
 // customer and may send no customer event, so the email is fetched from its API.
 //
-// The API is only used for those two things: cancelling a subscription and
-// looking up a customer's email. It needs PADDLE_API_KEY.
+// The API is only used for three things: cancelling a subscription, looking up
+// a customer's email, and opening a signed-in customer's billing portal
+// (devices.js). It needs PADDLE_API_KEY.
 
 import { ACCESS_STATUSES } from './access.js';
 import { hmacSha256Hex, sha256Hex, timingSafeEqual } from './crypto.js';
@@ -144,6 +145,22 @@ export function paddleApi({ apiKey, baseUrl, fetchImpl = fetch }) {
             const current = await call('GET', `/subscriptions/${id}`);
             if (current.body?.data?.status === 'canceled') return;
             throw new PaddleApiError(`Paddle answered ${cancel.status} when cancelling ${id}`);
+        },
+
+        /**
+         * A link that signs this customer in to Paddle's customer portal,
+         * where they can change their card, see invoices, or cancel. Paddle
+         * makes a fresh, short-lived link for each session. Naming the
+         * subscriptions makes the portal show them first.
+         */
+        async portalUrl(customerId, subscriptionIds = []) {
+            const session = await call('POST', `/customers/${customerId}/portal-sessions`,
+                subscriptionIds.length ? { subscription_ids: subscriptionIds } : {});
+            const url = session.body?.data?.urls?.general?.overview;
+            if (!session.ok || typeof url !== 'string' || !url.startsWith('https://')) {
+                throw new PaddleApiError(`Paddle answered ${session.status} for a portal session`);
+            }
+            return url;
         },
 
         /** The email Paddle holds for a customer, or null. */

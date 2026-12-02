@@ -319,3 +319,69 @@ test('the daily job drops expired codes, old lookup misses and idle devices', as
         assert.equal(site.db.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0, table);
     }
 });
+
+// ── Manage: the Paddle customer portal (POST /api/device/portal) ────────────
+
+const portal = (site, token) => post(site, '/api/device/portal', { token });
+
+test('a signed-in subscriber gets a Paddle customer portal link for their own customer', async (t) => {
+    const site = manageSite();
+    t.after(site.restore);
+    await site.subscribe({ email: 'alice@example.com' });
+    const { token } = await signIn(site, 'alice@example.com');
+
+    const response = await portal(site, token);
+    assert.equal(response.status, 200);
+    const { url } = await response.json();
+    assert.equal(url, 'https://customer-portal.paddle.com/cpl_test?customer=ctm_01alice');
+    const call = site.sent.paddle.at(-1);
+    assert.equal(call.method, 'POST');
+    assert.equal(call.path, '/customers/ctm_01alice/portal-sessions');
+    assert.deepEqual(call.body, { subscription_ids: ['sub_01alice'] });
+});
+
+test('with two customers under one address, the portal opens the one that still pays', async (t) => {
+    const site = manageSite();
+    t.after(site.restore);
+    await site.subscribe({ email: 'alice@example.com' });
+    site.advance(MINUTE);
+    await site.subscribe({ email: 'alice@example.com', status: 'canceled', customerId: 'ctm_01old', subscriptionId: 'sub_01old' });
+    const { token } = await signIn(site, 'alice@example.com');
+
+    assert.equal((await portal(site, token)).status, 200);
+    assert.equal(site.sent.paddle.at(-1).path, '/customers/ctm_01alice/portal-sessions');
+});
+
+test('the portal needs a known device, and a complimentary account has no billing to open', async (t) => {
+    const site = manageSite();
+    t.after(site.restore);
+    assert.equal((await portal(site)).status, 401);
+    assert.equal((await portal(site, 'A'.repeat(43))).status, 401);
+
+    const { token } = await signIn(site, OWNER);
+    const response = await portal(site, token);
+    assert.equal(response.status, 404);
+    assert.equal((await response.json()).error, 'no_billing');
+    assert.equal(site.sent.paddle.filter((c) => c.path.endsWith('/portal-sessions')).length, 0);
+});
+
+test('Paddle refusing a portal session is billing_unavailable, never a broken link', async (t) => {
+    const site = manageSite();
+    t.after(site.restore);
+    await site.subscribe({ email: 'alice@example.com' });
+    const { token } = await signIn(site, 'alice@example.com');
+    site.behavior.paddlePortalStatus = 403;
+
+    const response = await portal(site, token);
+    assert.equal(response.status, 502);
+    assert.equal((await response.json()).error, 'billing_unavailable');
+});
+
+test('the portal is not for other websites', async (t) => {
+    const site = manageSite();
+    t.after(site.restore);
+    await site.subscribe({ email: 'alice@example.com' });
+    const { token } = await signIn(site, 'alice@example.com');
+    const response = await post(site, '/api/device/portal', { token, origin: 'https://evil.example.test' });
+    assert.equal(response.status, 403);
+});

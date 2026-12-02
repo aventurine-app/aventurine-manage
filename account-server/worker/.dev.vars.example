@@ -3,8 +3,9 @@
 APP_ORIGIN=http://127.0.0.1:8787
 # Any value: signs the webhooks you send yourself with curl.
 PADDLE_WEBHOOK_SECRET=pdl_ntfset_local_dev
-# Cancels a subscription when its owner deletes their data. Without a key, such
-# a deletion stays queued. A sandbox key needs the sandbox API.
+# Cancels a subscription when its owner deletes their data, and opens the
+# app's Manage button's billing portal. Without a key, such a deletion stays
+# queued and Manage answers billing_unavailable. A sandbox key needs the sandbox API.
 # PADDLE_API_KEY=pdl_sdbx_apikey_replace_me
 PADDLE_API_URL=https://sandbox-api.paddle.com
 # Sign Manage in as this address with no purchase (Pro). With no RESEND_API_KEY

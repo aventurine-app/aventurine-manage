@@ -64,7 +64,8 @@ APP_ORIGIN = "https://aventurine-planner.aventurine-app.workers.dev"
 # The verified sending domain in Resend (DNS records at the registrar).
 EMAIL_FROM = "Aventurine <signin@aventurine-app.com>"
 # Paddle's API, for cancelling a subscription when its owner has their data
-# deleted. https://sandbox-api.paddle.com for a sandbox key.
+# deleted, and for the app's Manage button (a customer portal link).
+# https://sandbox-api.paddle.com for a sandbox key.
 PADDLE_API_URL = "https://api.paddle.com"
 # The Paddle prices that buy Pro (Manage + Planner); every other price is Basic
 # (Manage only). See src/access.js. The Pro monthly and annual prices on
@@ -82,7 +83,8 @@ BETA_LIMIT = "50"
 
 # Secrets (set with `wrangler secret put NAME`, never in this file):
 #   PADDLE_WEBHOOK_SECRET   the notification destination's secret (pdl_ntfset_...)
-#   PADDLE_API_KEY          read customers, read and write subscriptions; nothing else
+#   PADDLE_API_KEY          read customers, read and write subscriptions, write
+#                           customer portal sessions; nothing else
 #   RESEND_API_KEY          sends the sign-in email
 #   COMPLIMENTARY_EMAILS    optional: emails with free access, comma separated
 #   LICENSE_SIGNING_KEY     signs Aventurine Manage's licenses (src/license.js);

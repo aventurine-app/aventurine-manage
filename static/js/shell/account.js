@@ -13,6 +13,11 @@
 // Only "code" is local to this page: the email waiting for its code. Leaving
 // the page drops it, and the user asks for a new code, which is harmless.
 //
+// Preferences → Account re-checks the subscription each time the tab comes
+// into view (settings.js announces it), so the status line is current, and
+// its Manage button opens Paddle's customer portal in the browser. The sign-in
+// page has no Manage; its Check Now re-checks by hand.
+//
 // In a plain browser the bridge is absent and the tab's section stays empty.
 
 (function () {
@@ -33,6 +38,7 @@
     const statusText  = section.querySelector('[data-account-status]');
     const checkBtn    = section.querySelector('[data-account-check]');
     const checkLabel  = checkBtn ? checkBtn.textContent : '';
+    const manageBtn   = section.querySelector('[data-account-manage]');
     const signOutBtn  = section.querySelector('[data-account-signout]');
     const pricingBtns = section.querySelectorAll('[data-account-pricing]');
     // The sign-in page's trial block sits outside the card, so look page-wide.
@@ -54,6 +60,10 @@
         // The trial and plans buttons sit just below on the sign-in page.
         not_found:     (email) => `We couldn’t find a subscription for ${email}. Check that the spelling is identical to the address on your subscription receipt. If you’ve just subscribed, wait a minute and try again.`,
         inactive:      (email) => `The subscription for ${email} has ended. You can start a new one from our plans.`,
+        // Manage (Paddle's customer portal).
+        no_billing:          'Your access is complimentary, so there’s no billing to manage.',
+        billing_unavailable: 'Couldn’t open your billing page just now. Try again in a few minutes.',
+        signed_out:          'This computer was signed out. Sign in again to manage your subscription.',
     };
 
     let pendingEmail = null;
@@ -79,7 +89,7 @@
             const name = TIER_NAMES[s.tier] || 'Active';
             if (s.status === 'complimentary') line = `${name}, complimentary.`;
             else if (s.cancelsAt) line = `${name}, until ${longDate(s.cancelsAt)}. It won’t renew.`;
-            else if (s.status === 'past_due') line = `${name}. Your last payment didn’t go through, so Paddle will try again. You can update your card from Paddle’s customer portal.`;
+            else if (s.status === 'past_due') line = `${name}. Your last payment didn’t go through, so Paddle will try again. Choose Manage to update your card.`;
             else if (s.status === 'trialing') line = s.renewsAt ? `${name}, free trial until ${longDate(s.renewsAt)}.` : `${name}, free trial.`;
             else line = s.renewsAt ? `${name}. Renews on ${longDate(s.renewsAt)}.` : `${name}.`;
             if (s.tier === 'basic') line += ' Aventurine Planner comes with Pro.';
@@ -103,8 +113,12 @@
             pendingEmail = null;
             emailText.textContent = s.email || '';
             statusText.textContent = describe(s);
-            checkBtn.disabled = s.checking;
-            checkBtn.textContent = s.checking ? 'Checking…' : checkLabel;
+            if (checkBtn) {
+                checkBtn.disabled = s.checking;
+                checkBtn.textContent = s.checking ? 'Checking…' : checkLabel;
+            }
+            // Complimentary and beta access was never billed by Paddle.
+            if (manageBtn) manageBtn.hidden = s.status === 'complimentary';
             // The status row's See Plans: when there's nothing active, or
             // Basic, which can move up to Pro.
             pricingBtns.forEach(btn => {
@@ -202,8 +216,26 @@
         emailInput.focus();
     });
 
-    checkBtn.addEventListener('click', () => {
+    checkBtn?.addEventListener('click', () => {
         showError(null);
+        license.check().catch(err => console.error('[account] check failed:', err));
+    });
+
+    manageBtn?.addEventListener('click', async () => {
+        if ((await run(manageBtn, 'Opening…', () => license.openPortal())).ok) {
+            UI.toast('Your billing page opened in your browser.');
+        }
+    });
+
+    // Each time Preferences shows the Account tab, ask the server again. Not
+    // more than once a minute: switching tabs back and forth shouldn't spend
+    // the server's rate limit, and a check already running is reused anyway.
+    const AUTO_CHECK_GAP_MS = 60 * 1000;
+    let lastAutoCheck = 0;
+    document.addEventListener('settings:tab-shown', (e) => {
+        if (e.detail?.tab !== 'account' || !current?.signedIn) return;
+        if (Date.now() - lastAutoCheck < AUTO_CHECK_GAP_MS) return;
+        lastAutoCheck = Date.now();
         license.check().catch(err => console.error('[account] check failed:', err));
     });
 

@@ -102,6 +102,8 @@ contextBridge.exposeInMainWorld('electronLicense', {
     signOut:         () => ipcRenderer.invoke('license:sign-out'),
     openPricingPage: () => ipcRenderer.invoke('license:open-pricing'),
     openTrialPage:   () => ipcRenderer.invoke('license:open-trial'),
+    // Paddle's customer portal, by a link the server makes for this device.
+    openPortal:      () => ipcRenderer.invoke('license:open-portal'),
     // Same lifetime as onStatus above: one per document.
     onStatus:        (fn) => ipcRenderer.on('license:status', (_e, status) => fn(status)),
 });

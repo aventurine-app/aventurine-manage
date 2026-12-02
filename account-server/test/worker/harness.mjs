@@ -141,7 +141,8 @@ export function createSite({
     const sent = { emails: [], paddle: [] };
     // paddleCancelStatus: what cancelling answers. paddleSubscriptionStatus: what
     // Paddle says a subscription's status is. paddleCustomerEmail: who a customer is.
-    const behavior = { resendStatus: 200, paddleCancelStatus: 200, paddleSubscriptionStatus: 'active', paddleCustomerEmail: null };
+    // paddlePortalStatus: what asking for a customer portal session answers.
+    const behavior = { resendStatus: 200, paddleCancelStatus: 200, paddleSubscriptionStatus: 'active', paddleCustomerEmail: null, paddlePortalStatus: 201 };
 
     const realFetch = globalThis.fetch;
     globalThis.fetch = async (url, init = {}) => {
@@ -156,6 +157,11 @@ export function createSite({
             const path = target.slice(PADDLE_API.length);
             sent.paddle.push({ method: init.method, path, body, headers: init.headers });
             if (path.endsWith('/cancel')) return new Response('{}', { status: behavior.paddleCancelStatus });
+            if (path.endsWith('/portal-sessions')) {
+                if (behavior.paddlePortalStatus !== 201) return new Response('{}', { status: behavior.paddlePortalStatus });
+                const customer = path.split('/')[2];
+                return Response.json({ data: { urls: { general: { overview: `https://customer-portal.paddle.com/cpl_test?customer=${customer}` } } } }, { status: 201 });
+            }
             if (path.startsWith('/customers/')) return Response.json({ data: { email: behavior.paddleCustomerEmail } });
             return Response.json({ data: { status: behavior.paddleSubscriptionStatus } });
         }

@@ -41,6 +41,19 @@ export async function subscriptionsFor(db, email) {
     return results;
 }
 
+/**
+ * Every subscription this email has paid for, with its customer, for picking
+ * which customer's billing portal to open (devices.js). Newest first.
+ */
+export async function billingFor(db, email) {
+    const { results } = await db.prepare(
+        `SELECT c.id AS customer_id, s.id AS subscription_id, s.status, s.updated_at
+         FROM customers c JOIN subscriptions s ON s.customer_id = c.id
+         WHERE c.email = ? ORDER BY s.updated_at DESC`,
+    ).bind(email).all();
+    return results;
+}
+
 // ── Desktop sign-in (devices.js) ────────────────────────────────────────────
 
 export async function createDeviceCode(db, { email, codeHash, now, ttlMs }) {

@@ -42,6 +42,22 @@ const PRICING_URL = 'https://aventurine-app.com/pricing.html#pricing';
 // (js/prism-checkout.js on the site).
 const TRIAL_URL = 'https://aventurine-app.com/pricing.html?trial=basic#pricing';
 
+// Settings → Account's Manage: a link into Paddle's customer portal. Unlike
+// the two above it comes from the account server (each one signs the user in
+// for a short while), so it is opened only if it is https on Paddle's portal.
+const PORTAL_HOSTS = new Set(['customer-portal.paddle.com', 'sandbox-customer-portal.paddle.com']);
+
+function isPortalUrl(value) {
+    if (typeof value !== 'string' || value.length > 4096) return false;
+    let url;
+    try {
+        url = new URL(value);
+    } catch {
+        return false;
+    }
+    return url.protocol === 'https:' && PORTAL_HOSTS.has(url.hostname) && !url.username && !url.password && !url.port;
+}
+
 const ACCOUNT_FILE = 'account.json';
 
 // The worker's device token: 32 random bytes as unpadded URL-safe base64.
@@ -188,6 +204,7 @@ module.exports = {
     LICENSE_PUBLIC_KEY,
     PRICING_URL,
     TRIAL_URL,
+    isPortalUrl,
     ACCOUNT_FILE,
     TOKEN_SHAPE,
     TIERS,

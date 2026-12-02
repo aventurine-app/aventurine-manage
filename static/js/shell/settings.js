@@ -555,6 +555,17 @@
     // Each wired modal's tab switcher, by modal, for openPreferences below.
     const tabSwitchers = new Map();
 
+    // Says a tab's panel just came into view: chosen while the modal is open,
+    // or the modal opened on it. A panel that wants fresh data on sight
+    // (Account re-checks the subscription, account.js) listens for this on
+    // document as 'settings:tab-shown', with the tab's name in detail.tab.
+    function announceShown(modal) {
+        const overlay = modal && modal.closest('.settings-modal-overlay');
+        if (overlay && overlay.hidden) return;
+        const tab = modal && modal.querySelector('.settings-tab.active');
+        if (tab) document.dispatchEvent(new CustomEvent('settings:tab-shown', { detail: { tab: tab.dataset.tab } }));
+    }
+
     function wireSettingsTabs(tabBar) {
         const tabs = Array.from(tabBar.querySelectorAll('.settings-tab'));
         const modal = tabBar.closest('.settings-modal');
@@ -565,6 +576,7 @@
         const footer = modal ? modal.querySelector('[data-settings-footer]') : null;
 
         function activate(tab, focus) {
+            const wasActive = tab.classList.contains('active');
             tabs.forEach(t => {
                 const on = t === tab;
                 t.classList.toggle('active', on);
@@ -574,6 +586,7 @@
             panels.forEach(p => { p.hidden = p.dataset.tabpanel !== tab.dataset.tab; });
             if (footer) footer.hidden = tab.dataset.footer === 'hide';
             if (focus) tab.focus();
+            if (!wasActive) announceShown(modal);
         }
 
         tabs.forEach((tab, i) => {
@@ -606,8 +619,12 @@
     function openPreferences(tab) {
         const modal = document.querySelector('[data-modal="preferences"]');
         if (!modal) return;
+        const wasOpen = !modal.hidden;
         if (tab) tabSwitchers.get(modal.querySelector('.settings-modal'))?.(tab);
         modal.hidden = false;
+        // Opening shows whichever tab is active. Already open, a switch to
+        // another tab announced itself in activate().
+        if (!wasOpen) announceShown(modal.querySelector('.settings-modal'));
     }
 
     window.openPreferences = openPreferences;

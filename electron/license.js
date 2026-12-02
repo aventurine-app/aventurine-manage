@@ -21,6 +21,9 @@
 // check). A 401 means the server no longer knows this device, so the app signs
 // out.
 //
+// Billing: Settings → Account's Manage asks the server for a short-lived link
+// into Paddle's customer portal and opens it in the user's browser.
+//
 // NETWORK CONTRACT: signed out, this file makes no request at all. Signed in,
 // it talks only to the account server, and sends only the email being signed
 // in (once), the code, and the device token. Nothing about the user's money or
@@ -43,6 +46,9 @@ const MAX_EMAIL_LENGTH = 254;
 //   inactive      asking for a code: this address's subscription has ended
 //   too_many_codes  asking for a code: three sent in 10 minutes already
 //   bad_license   the server's signature doesn't match this build's key
+//   signed_out    opening the billing portal: this device isn't signed in (any more)
+//   no_billing    opening the billing portal: a complimentary or beta account, never billed by Paddle
+//   billing_unavailable  opening the billing portal: Paddle didn't give the server a link
 class AccountError extends Error {
     constructor(code, detail) {
         super(detail || code);
@@ -220,6 +226,27 @@ function initLicense({ getWindow, onTierChange = () => {} }) {
         return checkInFlight;
     }
 
+    // Settings → Account's Manage: ask the server for a link into Paddle's
+    // customer portal (card, invoices, cancelling) and open it in the browser.
+    // A 401 signs out, as a check's would.
+    async function openPortal() {
+        if (!saved) throw new AccountError('signed_out');
+        const token = saved.token;
+        const reply = await post('/api/device/portal', {}, token);
+        if (reply.status === 401) {
+            if (saved && saved.token === token) {
+                forget();
+                stopChecks();
+            }
+            throw new AccountError('signed_out');
+        }
+        if (reply.status === 404 && reply.answer.error === 'no_billing') throw new AccountError('no_billing');
+        if (reply.status === 502 && reply.answer.error === 'billing_unavailable') throw new AccountError('billing_unavailable');
+        if (reply.status !== 200) throw unexpected('portal', reply);
+        if (!policy.isPortalUrl(reply.answer.url)) throw new AccountError('server', 'portal link is not on Paddle');
+        await shell.openExternal(reply.answer.url);
+    }
+
     async function signOut() {
         const token = saved && saved.token;
         forget();
@@ -289,6 +316,7 @@ function initLicense({ getWindow, onTierChange = () => {} }) {
     ipcMain.handle('license:verify-code', (_e, email, code) => answer(() => verifyCode(email, code)));
     ipcMain.handle('license:check', async () => { await check(); return snapshot(); });
     ipcMain.handle('license:sign-out', async () => { await signOut(); return snapshot(); });
+    ipcMain.handle('license:open-portal', () => answer(openPortal));
     ipcMain.handle('license:open-pricing', () => shell.openExternal(policy.PRICING_URL));
     ipcMain.handle('license:open-trial', () => shell.openExternal(policy.TRIAL_URL));
 

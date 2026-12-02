@@ -7,6 +7,8 @@
 //   POST /api/device/verify    { email, code }  spend it: { token, license }
 //   POST /api/device/license   Bearer token     a fresh signed license
 //   POST /api/device/signout   Bearer token     forget this device
+//   POST /api/device/portal    Bearer token     { url }: a Paddle customer
+//                                               portal link for the account
 //
 // Why a code and not a link: an emailed link opens a browser, and handing the
 // result back to a desktop app needs a custom URL scheme, which Linux
@@ -32,7 +34,12 @@
 //   • Only hashes of codes and device tokens are stored.
 //   • A beta spot (beta.js) counts as access. Its first successful sign-in
 //     claims it, which is the first proof the address is really theirs.
-//   • The device token only asks for a license. It opens nothing else.
+//   • The device token asks for a license, and for a link into Paddle's
+//     customer portal for its own email's billing. It opens nothing else.
+//     That portal can change the card or cancel, which is no more than the
+//     emailed code that bought the token already proved: control of the
+//     address Paddle bills. A complimentary or beta account has no Paddle
+//     customer, and gets 404 no_billing.
 //   • These routes carry no cookie, so a forged cross-site request gains
 //     nothing. A request from a web page must still come from our own origin,
 //     so other sites cannot use their visitors to spend our rate limits.
@@ -40,7 +47,7 @@
 //     app to its own domain does not sign out installed copies: a redirect to
 //     another host would drop the Authorization header.
 
-import { hasAccess, summarize, tierFor } from './access.js';
+import { ACCESS_STATUSES, hasAccess, summarize, tierFor } from './access.js';
 import { randomToken, sha256Hex, timingSafeEqual, TOKEN_SHAPE } from './crypto.js';
 import { deviceCodeMessage } from './email.js';
 import { normalizeEmail } from './email-address.js';
@@ -48,8 +55,9 @@ import { HttpError, json, readJsonBody } from './http.js';
 import { licensePayload, signLicense } from './license.js';
 import {
     claimBetaSpot, claimDeviceCodeAttempt, countDeviceCodes, createDeviceCode, createDeviceToken, deleteDeviceToken,
-    countLookupMisses, isBetaMember, recordLookupMiss, subscriptionsFor, touchDevice, useDeviceCode,
+    billingFor, countLookupMisses, isBetaMember, recordLookupMiss, subscriptionsFor, touchDevice, useDeviceCode,
 } from './store.js';
+import { PaddleApiError } from './paddle.js';
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -169,6 +177,27 @@ async function currentDevice(deps, request) {
     return touchDevice(deps.db, { tokenHash: await sha256Hex(token), now: deps.now(), ttlMs: DEVICE_IDLE_MS });
 }
 
+/**
+ * A Paddle customer portal link for `email`, or null when it has never paid
+ * through Paddle. Someone who bought twice under one address may be two Paddle
+ * customers; the one whose subscription grants access wins, then the newest.
+ */
+async function portalUrl(deps, email) {
+    const rows = await billingFor(deps.db, email);
+    if (!rows.length) return null;
+    const best = rows.find((r) => ACCESS_STATUSES.has(r.status)) || rows[0];
+    const subscriptionIds = rows
+        .filter((r) => r.customer_id === best.customer_id && ACCESS_STATUSES.has(r.status))
+        .map((r) => r.subscription_id);
+    try {
+        return await deps.paddle.portalUrl(best.customer_id, subscriptionIds);
+    } catch (e) {
+        if (!(e instanceof PaddleApiError)) throw e;
+        console.error('[device] portal session failed:', e.message);
+        throw new HttpError(502, 'billing_unavailable');
+    }
+}
+
 /** Route a /api/device/* request. `deps` is index.js's dependencies plus `licenseKey`. */
 export async function handleDevice(request, deps, path, ip) {
     if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405, { Allow: 'POST' });
@@ -195,6 +224,14 @@ export async function handleDevice(request, deps, path, ip) {
         const device = await currentDevice(deps, request);
         if (!device) return json({ ok: false, error: 'signed_out' }, 401);
         return json({ ok: true, license: await issueLicense(deps, device) });
+    }
+
+    if (path === '/api/device/portal') {
+        if (!(await deps.rateLimit(`device-portal:${ip}`))) throw new HttpError(429, 'rate_limited');
+        const device = await currentDevice(deps, request);
+        if (!device) return json({ ok: false, error: 'signed_out' }, 401);
+        const url = await portalUrl(deps, device.email);
+        return url ? json({ ok: true, url }) : json({ ok: false, error: 'no_billing' }, 404);
     }
 
     if (path === '/api/device/signout') {
