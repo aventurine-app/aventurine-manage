@@ -52,7 +52,7 @@
         bad_license:   'This version of Aventurine Manage can’t read your license. Update the app and try again.',
         // Asking for a code (the server says whether the address can sign in).
         // The trial and plans buttons sit just below on the sign-in page.
-        not_found:     (email) => `We couldn’t find a subscription for ${email}. Check the spelling, or use the address on your Paddle receipt. If you’ve just subscribed, wait a minute and try again.`,
+        not_found:     (email) => `We couldn’t find a subscription for ${email}. Check that the spelling is identical to the address on your subscription receipt. If you’ve just subscribed, wait a minute and try again.`,
         inactive:      (email) => `The subscription for ${email} has ended. You can start a new one from our plans.`,
     };
 
@@ -155,7 +155,11 @@
         pendingEmail = email;
         autoSubmitted = '';
         if (result.error === 'too_many_codes') {
-            codeDesc.textContent = `We’ve already sent 3 codes to ${email} in the last 10 minutes. Enter the newest one, or wait a few minutes and ask again.`;
+            // The address in bold, built as nodes so it is never parsed as HTML.
+            const strong = document.createElement('strong');
+            strong.textContent = email;
+            codeDesc.replaceChildren('We’ve already sent 3 codes to ', strong,
+                ' in the last 10 minutes. Enter the newest one, or wait a few minutes and ask again.');
         } else if (result.sent) {
             codeDesc.textContent = `We sent a 6-digit code to ${email}. It expires in 10 minutes. If it isn’t in your inbox, check your spam folder.`;
         } else {
