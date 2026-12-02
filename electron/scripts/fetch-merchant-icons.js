@@ -637,14 +637,44 @@ async function pruneGenericIcons(resolved) {
 // whole test, and it is why `-extent` pads with transparency rather than a
 // colour, so a non-square wordmark keeps transparent corners and is classified
 // as a glyph.
+//
+// The probes sit INSIDE the corners, not on them. The avatar is a circle, so a
+// square's corners are clipped away regardless: along the diagonal the circle's
+// edge is only ~14.6% of the side in from each corner. Sampling the literal
+// corner pixels misread every rounded app tile (Robinhood's lime square, most
+// fintech and app-store-style favicons) as a glyph, because a rounded corner is
+// transparent — and those then rendered as a small square stamp on a grey disc.
+// Probing at 18% in, just inside the circle's edge, asks the question that
+// matters: is the part of the square the circle actually shows filled? A
+// rounded tile (any corner radius under ~60% of the side) and a full round
+// logo both pass; a glyph or letterboxed wordmark on transparency still fails.
+//
+// The four diagonal probes must ALL be opaque (the weakest decides, not the
+// average). On their own they also pass a big glyph whose lobes happen to
+// cover them (Acuity's heart), which then shows transparent notches at the rim,
+// where a bleed icon has no disc behind it. So the four edge midpoints, 8% in,
+// are checked as well, and at least two must be opaque: a tile reaches them,
+// while a centred glyph leaves all four empty. Two rather than four because a
+// wide tile (YouTube, Best Buy) is letterboxed, with thin transparent strips
+// at top and bottom that the circle shows only as slivers.
+const BLEED_DIAG = Math.round(ICON_PX * 0.18);
+const BLEED_EDGE = Math.round(ICON_PX * 0.08);
 async function isFullBleed(file) {
+    const lo = BLEED_DIAG, hi = ICON_PX - 1 - BLEED_DIAG;
+    const near = BLEED_EDGE, far = ICON_PX - 1 - BLEED_EDGE;
+    const mid = Math.floor(ICON_PX / 2);
+    const px = ([x, y]) => `p{${x},${y}}`;
+    const diag = [[lo, lo], [hi, lo], [lo, hi], [hi, hi]].map(px)
+        .reduce((acc, p) => `min(${acc},${p})`);
+    const edges = [[mid, near], [mid, far], [near, mid], [far, mid]].map(px)
+        .map((p) => `(${p}>0.9)`).join('+');
     try {
         const { stdout } = await execFileAsync('magick', [
             file, '-alpha', 'extract',
-            '-format', `%[fx:(p{0,0}+p{${ICON_PX - 1},0}+p{0,${ICON_PX - 1}}+p{${ICON_PX - 1},${ICON_PX - 1}})/4]`,
+            '-format', `%[fx:${diag}>0.9 && ${edges}>=2]`,
             'info:',
         ], { maxBuffer: 1 << 20 });
-        return parseFloat(stdout) > 0.9;
+        return parseFloat(stdout) === 1;
     } catch {
         return false; // the inset glyph treatment is the safe default
     }
