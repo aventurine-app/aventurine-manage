@@ -15,7 +15,7 @@
  * monogram has a background. Measured from the pixels at build time, since CSS
  * cannot read an image's corner transparency.
  *
- * 1580 icons (1049 full-bleed), 1910 slugs. */
+ * 1580 icons (1048 full-bleed), 1910 slugs. */
 
 window.MERCHANT_ICONS = {
     "100montaditos": "100montaditos",
@@ -2541,7 +2541,6 @@ window.MERCHANT_ICONS_BLEED = [
     "newyorkfries",
     "newyorklife",
     "newyorktimes",
-    "nexon",
     "nijiya",
     "nipsco",
     "noodlesandcompany",
