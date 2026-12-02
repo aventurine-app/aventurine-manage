@@ -137,6 +137,7 @@ test('config: a packaged app ignores the environment', () => {
 test('config: the account server is https', () => {
   assert.match(policy.ACCOUNT_ORIGIN, /^https:\/\/[^/]+$/);
   assert.match(policy.PRICING_URL, /^https:\/\//);
+  assert.match(policy.TRIAL_URL, /^https:\/\/.*[?&]trial=basic\b/);
 });
 
 // ── The saved sign-in ───────────────────────────────────────────────────────

@@ -39,6 +39,9 @@ const MAX_EMAIL_LENGTH = 254;
 //   server        it answered with something unexpected
 //   rate_limited  too many tries; wait a minute
 //   invalid_email, invalid_code
+//   not_found     asking for a code: no subscription has used this address
+//   inactive      asking for a code: this address's subscription has ended
+//   too_many_codes  asking for a code: three sent in 10 minutes already
 //   bad_license   the server's signature doesn't match this build's key
 class AccountError extends Error {
     constructor(code, detail) {
@@ -59,11 +62,15 @@ function initLicense({ getWindow, onTierChange = () => {} }) {
     // still a sign-in: the next check fetches a license it can.
     let checking = false;
     let lastError = null;
+    // A dev run's forced tier (AVENTURINE_DEV_UNLOCK). A deliberate sign-out
+    // ends it for the rest of the run, so signing out locks the app in dev
+    // exactly as it does in a packaged build instead of leaving it open.
+    let devUnlock = config.devUnlock;
 
     function snapshot() {
         const described = policy.describeLicense(payload, Date.now());
         if (saved && !payload) Object.assign(described, { signedIn: true, email: null });
-        if (config.devUnlock) Object.assign(described, { tier: config.devUnlock, unlocked: true, pro: config.devUnlock === 'pro' });
+        if (devUnlock) Object.assign(described, { tier: devUnlock, unlocked: true, pro: devUnlock === 'pro' });
         return { ...described, checking, error: lastError };
     }
 
@@ -154,8 +161,15 @@ function initLicense({ getWindow, onTierChange = () => {} }) {
             throw new AccountError('invalid_email');
         }
         const reply = await post('/api/device/code', { email: email.trim() });
-        if (reply.status === 202) return;
-        if (reply.status === 400 && reply.answer.error === 'invalid_email') throw new AccountError('invalid_email');
+        // `sent` is true when the server says a code really went out. Without
+        // it (the server is over its hourly budget of "not found" answers and
+        // says nothing either way) the page words it as "if".
+        if (reply.status === 202) return { sent: reply.answer.sent === true };
+        const error = reply.answer.error;
+        if (reply.status === 400 && error === 'invalid_email') throw new AccountError('invalid_email');
+        if (reply.status === 404 && error === 'not_found') throw new AccountError('not_found');
+        if (reply.status === 403 && error === 'inactive') throw new AccountError('inactive');
+        if (reply.status === 429 && error === 'too_many_codes') throw new AccountError('too_many_codes');
         throw unexpected('code', reply);
     }
 
@@ -209,6 +223,7 @@ function initLicense({ getWindow, onTierChange = () => {} }) {
     async function signOut() {
         const token = saved && saved.token;
         forget();
+        devUnlock = null;
         stopChecks();
         lastError = null;
         push();
@@ -250,10 +265,11 @@ function initLicense({ getWindow, onTierChange = () => {} }) {
     // constants.
 
     // Runs an action and turns its failure into { ok: false, error: code }.
+    // Whatever the action returns is spread into the success answer.
     async function answer(action) {
         try {
-            await action();
-            return { ok: true };
+            const result = await action();
+            return { ok: true, ...(result || {}) };
         } catch (err) {
             if (!(err instanceof AccountError)) {
                 console.error('[license] unexpected failure:', err);
@@ -274,6 +290,7 @@ function initLicense({ getWindow, onTierChange = () => {} }) {
     ipcMain.handle('license:check', async () => { await check(); return snapshot(); });
     ipcMain.handle('license:sign-out', async () => { await signOut(); return snapshot(); });
     ipcMain.handle('license:open-pricing', () => shell.openExternal(policy.PRICING_URL));
+    ipcMain.handle('license:open-trial', () => shell.openExternal(policy.TRIAL_URL));
 
     // A saved sign-in that no longer opens the app (a month offline, say) is
     // checked at once: the user is looking at the sign-in page meanwhile.

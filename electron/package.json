@@ -9,8 +9,8 @@
   "homepage": "https://aventurine-app.com",
   "license": "PolyForm-Strict-1.0.0",
   "scripts": {
-    "start": "AVENTURINE_DEV_UNLOCK=1 electron .",
-    "start:locked": "electron .",
+    "start": "electron .",
+    "start:pro": "AVENTURINE_DEV_UNLOCK=1 electron .",
     "test": "node --test",
     "lint": "eslint ..",
     "smoke": "electron scripts/smoke.js",

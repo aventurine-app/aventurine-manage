@@ -9,7 +9,11 @@
 // event's occurred_at and only takes effect if it is newer than what is stored.
 // That also makes a repeated delivery a no-op.
 
+// Lookup misses (recordLookupMiss) only feed an hourly budget; a day is plenty.
+const LOOKUP_MISS_KEEP_MS = 24 * 60 * 60 * 1000;
+
 /** Store a customer's email. */
+
 export async function upsertCustomer(db, { id, email, occurredAt }) {
     await db.prepare(
         `INSERT INTO customers (id, email, updated_at) VALUES (?, ?, ?)
@@ -43,6 +47,17 @@ export async function createDeviceCode(db, { email, codeHash, now, ttlMs }) {
     await db.prepare(
         'INSERT INTO device_codes (email, code_hash, created_at, expires_at) VALUES (?, ?, ?, ?)',
     ).bind(email, codeHash, now, now + ttlMs).run();
+}
+
+/** Note one sign-in lookup that found no subscription (devices.js). Only the time. */
+export async function recordLookupMiss(db, now) {
+    await db.prepare('INSERT INTO device_lookup_misses (at) VALUES (?)').bind(now).run();
+}
+
+/** How many lookups found no subscription since `since`, across everyone. */
+export async function countLookupMisses(db, since) {
+    const row = await db.prepare('SELECT COUNT(*) AS n FROM device_lookup_misses WHERE at > ?').bind(since).first();
+    return row.n;
 }
 
 /** How many codes were sent to this email since `since`. */
@@ -259,6 +274,7 @@ const PRIVACY_LOG_KEEP_MS = 750 * 24 * 60 * 60 * 1000;
 export async function pruneExpired(db, now) {
     await db.batch([
         db.prepare('DELETE FROM device_codes WHERE expires_at < ?').bind(now),
+        db.prepare('DELETE FROM device_lookup_misses WHERE at < ?').bind(now - LOOKUP_MISS_KEEP_MS),
         db.prepare('DELETE FROM device_tokens WHERE expires_at < ?').bind(now),
         db.prepare('DELETE FROM privacy_links WHERE created_at < ?').bind(now - PRIVACY_LINK_KEEP_MS),
         db.prepare('DELETE FROM erased_customers WHERE erased_at < ?').bind(now - ERASED_HOLD_MS),

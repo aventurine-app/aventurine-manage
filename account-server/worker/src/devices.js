@@ -14,8 +14,17 @@
 // into the app work everywhere.
 //
 // Choices that matter:
-//   • Requesting a code answers the same for everyone, and only emails an
-//     address that has access, so the form cannot probe for customers.
+//   • Requesting a code says whether the address can sign in: 202 sent,
+//     404 not_found (never subscribed), 403 inactive (a subscription that
+//     ended), 429 too_many_codes. A typo or the wrong address is caught at
+//     once instead of leaving someone waiting for an email that never comes.
+//     That does tell the form's user whether an address subscribes, a trade
+//     made on purpose (2026-12-02). Two things keep it from being used to
+//     check lists of addresses: a strict per-IP limit on this route
+//     (DEVICE_CODE_RATE_LIMIT, 3 a minute), and an hourly budget of
+//     LOOKUP_MISS_BUDGET misses across everyone. Past the budget every
+//     request gets 202 with nothing said and only real subscribers are
+//     emailed, exactly the old behaviour, so a sweep learns nothing.
 //   • A code has a million values, so guessing is limited three ways: each code
 //     takes MAX_CODE_ATTEMPTS wrong guesses before it is burned, an address gets
 //     MAX_CODES_PER_WINDOW codes per CODE_TTL_MS, and each IP is rate limited.
@@ -39,7 +48,7 @@ import { HttpError, json, readJsonBody } from './http.js';
 import { licensePayload, signLicense } from './license.js';
 import {
     claimBetaSpot, claimDeviceCodeAttempt, countDeviceCodes, createDeviceCode, createDeviceToken, deleteDeviceToken,
-    isBetaMember, subscriptionsFor, touchDevice, useDeviceCode,
+    countLookupMisses, isBetaMember, recordLookupMiss, subscriptionsFor, touchDevice, useDeviceCode,
 } from './store.js';
 
 const MINUTE = 60 * 1000;
@@ -48,6 +57,10 @@ const DAY = 24 * 60 * MINUTE;
 export const CODE_TTL_MS = 10 * MINUTE;
 export const MAX_CODE_ATTEMPTS = 5;
 const MAX_CODES_PER_WINDOW = 3;
+// "Not found" / "ended" answers allowed per hour across everyone before the
+// code route stops saying which (see the header).
+export const LOOKUP_MISS_BUDGET = 60;
+const LOOKUP_MISS_WINDOW_MS = 60 * MINUTE;
 // A device that has not checked in for this long is signed out. The app checks
 // every few hours while it is open.
 export const DEVICE_IDLE_MS = 180 * DAY;
@@ -95,20 +108,34 @@ async function issueLicense(deps, { email, subscriptions }) {
     return signLicense(payload, deps.licenseKey);
 }
 
+/**
+ * Email a code if `email` can sign in. Returns what to answer: 'sent',
+ * 'not_found', 'inactive', 'too_many_codes', or 'quiet' (over the miss budget:
+ * say nothing either way, and email only if the address has access).
+ */
 async function requestCode(deps, rawEmail, ip) {
     const email = normalizeEmail(rawEmail);
     if (!email) throw new HttpError(400, 'invalid_email');
-    if (!(await deps.rateLimit(`device-code:${ip}`))) throw new HttpError(429, 'rate_limited');
+    if (!(await deps.rateLimit(`device-code:${ip}`, 'DEVICE_CODE_RATE_LIMIT'))) throw new HttpError(429, 'rate_limited');
 
+    const now = deps.now();
+    const quiet = await countLookupMisses(deps.db, now - LOOKUP_MISS_WINDOW_MS) >= LOOKUP_MISS_BUDGET;
     const subscriptions = await subscriptionsFor(deps.db, email);
     const beta = await isBetaMember(deps.db, email);
-    if (!hasAccess({ email, subscriptions, complimentary: deps.config.complimentary, beta })) return;
+    if (!hasAccess({ email, subscriptions, complimentary: deps.config.complimentary, beta })) {
+        if (quiet) return 'quiet';
+        await recordLookupMiss(deps.db, now);
+        return subscriptions.length ? 'inactive' : 'not_found';
+    }
+    if (await countDeviceCodes(deps.db, { email, since: now - CODE_TTL_MS }) >= MAX_CODES_PER_WINDOW) {
+        return quiet ? 'quiet' : 'too_many_codes';
+    }
     deps.defer(sendCode(deps, email).catch((e) => console.error('[device] sign-in code failed:', e.message)));
+    return quiet ? 'quiet' : 'sent';
 }
 
 async function sendCode(deps, email) {
     const now = deps.now();
-    if (await countDeviceCodes(deps.db, { email, since: now - CODE_TTL_MS }) >= MAX_CODES_PER_WINDOW) return;
     const code = randomCode();
     await createDeviceCode(deps.db, { email, codeHash: await codeHash(email, code), now, ttlMs: CODE_TTL_MS });
     await deps.mail({ to: email, message: deviceCodeMessage(code, CODE_TTL_MS / MINUTE) });
@@ -149,8 +176,12 @@ export async function handleDevice(request, deps, path, ip) {
 
     if (path === '/api/device/code') {
         const body = await readJsonBody(request);
-        await requestCode(deps, body.email, ip);
-        return json({ ok: true }, 202);
+        const outcome = await requestCode(deps, body.email, ip);
+        if (outcome === 'sent') return json({ ok: true, sent: true }, 202);
+        if (outcome === 'quiet') return json({ ok: true }, 202);
+        if (outcome === 'not_found') return json({ ok: false, error: 'not_found' }, 404);
+        if (outcome === 'inactive') return json({ ok: false, error: 'inactive' }, 403);
+        return json({ ok: false, error: 'too_many_codes' }, 429);
     }
 
     if (path === '/api/device/verify') {

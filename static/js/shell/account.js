@@ -35,6 +35,11 @@
     const checkLabel  = checkBtn ? checkBtn.textContent : '';
     const signOutBtn  = section.querySelector('[data-account-signout]');
     const pricingBtns = section.querySelectorAll('[data-account-pricing]');
+    // The sign-in page's trial block sits outside the card, so look page-wide.
+    const trialBtns   = document.querySelectorAll('[data-account-trial]');
+    // Shown only while asking for an email: not mid-code, and not to someone
+    // signed in whose subscription lapsed (their status row has See Plans).
+    const trialBlock  = document.querySelector('[data-account-trial-block]');
     const errorRow    = section.querySelector('[data-account-error-row]');
     const errorText   = section.querySelector('[data-account-error]');
 
@@ -45,15 +50,22 @@
         invalid_email: 'Enter a valid email address.',
         invalid_code:  'That code didn’t work. Check it and try again, or ask for a new one.',
         bad_license:   'This version of Aventurine Manage can’t read your license. Update the app and try again.',
+        // Asking for a code (the server says whether the address can sign in).
+        // The trial and plans buttons sit just below on the sign-in page.
+        not_found:     (email) => `We couldn’t find a subscription for ${email}. Check the spelling, or use the address on your Paddle receipt. If you’ve just subscribed, wait a minute and try again.`,
+        inactive:      (email) => `The subscription for ${email} has ended. You can start a new one from our plans.`,
     };
 
     let pendingEmail = null;
     let current = null;
+    let autoSubmitted = '';   // the last code auto-submitted (codeInput's input handler)
 
     const longDate = (ms) => new Date(ms).toLocaleDateString(undefined, { dateStyle: 'long' });
 
-    function showError(code) {
-        errorText.textContent = code ? (ERRORS[code] || ERRORS.server) : '';
+    // `email` fills in the messages that name the address (not_found, inactive).
+    function showError(code, email) {
+        const message = code ? (ERRORS[code] || ERRORS.server) : '';
+        errorText.textContent = typeof message === 'function' ? message(email || 'this address') : message;
         errorRow.hidden = !code;
     }
 
@@ -85,6 +97,7 @@
         current = s;
         const view = s.signedIn ? 'signed-in' : (pendingEmail ? 'code' : 'email');
         views.forEach(el => { el.hidden = el.dataset.accountView !== view; });
+        if (trialBlock) trialBlock.hidden = view !== 'email';
 
         if (view === 'signed-in') {
             pendingEmail = null;
@@ -102,20 +115,22 @@
         }
     }
 
-    // Runs a bridge action with its button busy, and shows its error if any.
-    async function run(button, busyLabel, action) {
+    // Runs a bridge action with its button busy, and shows its error if any
+    // (unless `quietError` says the caller handles that one). Returns the
+    // bridge's answer, { ok, error?, ... }.
+    async function run(button, busyLabel, action, { quietError, email } = {}) {
         const label = button.textContent;
         button.disabled = true;
         button.textContent = busyLabel;
         showError(null);
         try {
             const result = await action();
-            if (!result.ok) showError(result.error);
-            return result.ok;
+            if (!result.ok && result.error !== quietError) showError(result.error, email);
+            return result;
         } catch (err) {
             console.error('[account]', err);
             showError('server');
-            return false;
+            return { ok: false, error: 'server' };
         } finally {
             button.disabled = false;
             button.textContent = label;
@@ -130,9 +145,22 @@
             emailInput.focus();
             return;
         }
-        if (!(await run(sendBtn, 'Sending…', () => license.requestCode(email)))) return;
+        const result = await run(sendBtn, 'Sending…', () => license.requestCode(email), { quietError: 'too_many_codes', email });
+        // Three codes in 10 minutes already: no new one, but the newest still
+        // works, so go on to the code step and say so.
+        if (!result.ok && result.error !== 'too_many_codes') {
+            emailInput.focus();
+            return;
+        }
         pendingEmail = email;
-        codeDesc.textContent = `If ${email} has an active Aventurine subscription, a 6-digit code is on its way. It expires in 10 minutes.`;
+        autoSubmitted = '';
+        if (result.error === 'too_many_codes') {
+            codeDesc.textContent = `We’ve already sent 3 codes to ${email} in the last 10 minutes. Enter the newest one, or wait a few minutes and ask again.`;
+        } else if (result.sent) {
+            codeDesc.textContent = `We sent a 6-digit code to ${email}. It expires in 10 minutes. If it isn’t in your inbox, check your spam folder.`;
+        } else {
+            codeDesc.textContent = `If ${email} has an active Aventurine subscription, a 6-digit code is on its way. It expires in 10 minutes.`;
+        }
         codeInput.value = '';
         render(current || { signedIn: false });
         codeInput.focus();
@@ -140,17 +168,27 @@
 
     codeForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const code = codeInput.value.replace(/\s/g, '');
+        const code = codeInput.value.replace(/[\s-]/g, '');
         if (!/^\d{6}$/.test(code)) {
             showError('invalid_code');
             codeInput.focus();
             return;
         }
-        if (await run(verifyBtn, 'Signing in…', () => license.verifyCode(pendingEmail, code))) {
+        if ((await run(verifyBtn, 'Signing in…', () => license.verifyCode(pendingEmail, code))).ok) {
             pendingEmail = null;
             codeInput.value = '';
             UI.toast('Signed in to your Aventurine account.');
         }
+    });
+
+    // Six digits typed or pasted signs in without a click. Only once per
+    // value, so a wrong code isn't resent until it's edited, and never while
+    // a check is already running. (autoSubmitted is declared with the state.)
+    codeInput.addEventListener('input', () => {
+        const code = codeInput.value.replace(/[\s-]/g, '');
+        if (!/^\d{6}$/.test(code) || code === autoSubmitted || verifyBtn.disabled) return;
+        autoSubmitted = code;
+        codeForm.requestSubmit();
     });
 
     restartBtn.addEventListener('click', () => {
@@ -181,6 +219,13 @@
         license.openPricingPage().catch(err => {
             console.error('[account] opening the pricing page failed:', err);
             UI.toast('Couldn’t open the pricing page.', { type: 'error' });
+        });
+    }));
+
+    trialBtns.forEach(btn => btn.addEventListener('click', () => {
+        license.openTrialPage().catch(err => {
+            console.error('[account] opening the trial checkout failed:', err);
+            UI.toast('Couldn’t open the website.', { type: 'error' });
         });
     }));
 

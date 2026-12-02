@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { CODE_TTL_MS, DEVICE_IDLE_MS, MAX_CODE_ATTEMPTS } from '../../worker/src/devices.js';
+import { CODE_TTL_MS, DEVICE_IDLE_MS, LOOKUP_MISS_BUDGET, MAX_CODE_ATTEMPTS } from '../../worker/src/devices.js';
 import { OFFLINE_GRACE_MS } from '../../worker/src/license.js';
 import { BASIC_PRICE, createSite, OWNER } from './harness.mjs';
 
@@ -88,17 +88,60 @@ test('complimentary addresses sign in too', async (t) => {
     assert.equal(payload.tier, 'pro');
 });
 
-test('a stranger or lapsed subscriber gets the same answer and no email', async (t) => {
+test('asking for a code says whether the address can sign in: sent, not found, or ended', async (t) => {
     const site = manageSite();
     t.after(site.restore);
-    await site.subscribe({ email: 'gone@example.com', status: 'canceled' });
+    await site.subscribe({ email: 'alice@example.com' });
+    await site.subscribe({ email: 'gone@example.com', status: 'canceled', customerId: 'ctm_01gone', subscriptionId: 'sub_01gone' });
 
-    for (const email of ['stranger@example.com', 'gone@example.com']) {
+    const sent = await requestCode(site, 'alice@example.com');
+    assert.equal(sent.status, 202);
+    assert.deepEqual(await sent.json(), { ok: true, sent: true });
+
+    const stranger = await requestCode(site, 'stranger@example.com');
+    assert.equal(stranger.status, 404);
+    assert.deepEqual(await stranger.json(), { ok: false, error: 'not_found' });
+
+    const lapsed = await requestCode(site, 'gone@example.com');
+    assert.equal(lapsed.status, 403);
+    assert.deepEqual(await lapsed.json(), { ok: false, error: 'inactive' });
+
+    assert.deepEqual(site.sent.emails.map((m) => [m.to].flat()[0]), ['alice@example.com']);
+    // A miss keeps only its time: no address, no IP.
+    assert.deepEqual(Object.keys(site.db.sqlite.prepare('SELECT * FROM device_lookup_misses').get()), ['at']);
+});
+
+test('past the hourly miss budget the route says nothing either way, until the hour passes', async (t) => {
+    const site = manageSite();
+    t.after(site.restore);
+    await site.subscribe({ email: 'alice@example.com' });
+    const insert = site.db.sqlite.prepare('INSERT INTO device_lookup_misses (at) VALUES (?)');
+    for (let i = 0; i < LOOKUP_MISS_BUDGET; i++) insert.run(site.clock.now);
+
+    for (const email of ['stranger@example.com', 'alice@example.com']) {
         const response = await requestCode(site, email);
         assert.equal(response.status, 202);
         assert.deepEqual(await response.json(), { ok: true });
     }
-    assert.equal(site.sent.emails.length, 0);
+    // Only the subscriber is emailed, as before the budget existed.
+    assert.deepEqual(site.sent.emails.map((m) => [m.to].flat()[0]), ['alice@example.com']);
+
+    site.advance(60 * MINUTE + 1);
+    assert.equal((await requestCode(site, 'stranger@example.com')).status, 404);
+});
+
+test('asking for a code uses its own stricter rate limit when it is bound', async (t) => {
+    const site = manageSite();
+    t.after(site.restore);
+    const keys = [];
+    site.env.DEVICE_CODE_RATE_LIMIT = { limit: async ({ key }) => { keys.push(key); return { success: false }; } };
+
+    const response = await requestCode(site, 'stranger@example.com');
+    assert.equal(response.status, 429);
+    assert.deepEqual(await response.json(), { ok: false, error: 'rate_limited' });
+    assert.equal(keys.length, 1);
+    assert.match(keys[0], /^device-code:/);
+    assert.equal(site.db.sqlite.prepare('SELECT COUNT(*) AS n FROM device_lookup_misses').get().n, 0);
 });
 
 test('a code is burned after too many wrong guesses', async (t) => {
@@ -137,7 +180,9 @@ test('only the newest code counts, and an address gets three codes per window', 
     t.after(site.restore);
     await site.subscribe({ email: 'alice@example.com' });
 
-    for (let i = 0; i < 4; i++) await requestCode(site, 'alice@example.com');
+    const statuses = [];
+    for (let i = 0; i < 4; i++) statuses.push((await requestCode(site, 'alice@example.com')).status);
+    assert.deepEqual(statuses, [202, 202, 202, 429]);
     assert.equal(site.sent.emails.length, 3);
     const [first, , newest] = site.sent.emails.map(codeIn);
     if (first !== newest) assert.equal((await verify(site, 'alice@example.com', first)).status, 400);
@@ -260,16 +305,17 @@ test('deleting an account deletes its devices and codes, and the privacy report 
     }
 });
 
-test('the daily job drops expired codes and idle devices', async (t) => {
+test('the daily job drops expired codes, old lookup misses and idle devices', async (t) => {
     const site = manageSite();
     t.after(site.restore);
     await site.subscribe({ email: 'alice@example.com' });
     await signIn(site, 'alice@example.com');
     await requestCode(site, 'alice@example.com');
+    await requestCode(site, 'stranger@example.com');
 
     site.advance(DEVICE_IDLE_MS + MINUTE);
     await site.cron();
-    for (const table of ['device_tokens', 'device_codes']) {
+    for (const table of ['device_tokens', 'device_codes', 'device_lookup_misses']) {
         assert.equal(site.db.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0, table);
     }
 });

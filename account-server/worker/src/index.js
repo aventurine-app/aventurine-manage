@@ -60,8 +60,14 @@ export function createWorker({ now = Date.now } = {}) {
             defer: (promise) => ctx.waitUntil(promise),
             // Signs Aventurine Manage's licenses (license.js). Only devices.js uses it.
             licenseKey: env.LICENSE_SIGNING_KEY,
-            // The rate-limit binding is optional so local development works without it.
-            rateLimit: async (key) => (env.RATE_LIMIT ? (await env.RATE_LIMIT.limit({ key })).success : true),
+            // The rate-limit bindings are optional so local development works
+            // without them. A route may name a stricter binding of its own
+            // (devices.js: DEVICE_CODE_RATE_LIMIT); unbound, it falls back to
+            // the shared RATE_LIMIT.
+            rateLimit: async (key, binding = 'RATE_LIMIT') => {
+                const limiter = env[binding] || env.RATE_LIMIT;
+                return limiter ? (await limiter.limit({ key })).success : true;
+            },
         };
     }
 

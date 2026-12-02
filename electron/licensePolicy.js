@@ -36,7 +36,11 @@ const ACCOUNT_ORIGIN = 'https://aventurine-planner.aventurine-app.workers.dev';
 const LICENSE_PUBLIC_KEY = 'MCowBQYDK2VwAyEAu9vc7WziU1RPmZnxB7M4Xxd/RGNFmH2ozQGKjOt5doc=';
 
 // Fixed, not taken from any server answer: it is opened in the user's browser.
-const PRICING_URL = 'https://aventurine-app.com/#pricing';
+const PRICING_URL = 'https://aventurine-app.com/pricing.html#pricing';
+// The sign-in page's Start Free Trial: the same page, which opens Basic's
+// checkout (the plan with the 14-day trial) on arrival because of ?trial=basic
+// (js/prism-checkout.js on the site).
+const TRIAL_URL = 'https://aventurine-app.com/pricing.html?trial=basic#pricing';
 
 const ACCOUNT_FILE = 'account.json';
 
@@ -183,6 +187,7 @@ module.exports = {
     ACCOUNT_ORIGIN,
     LICENSE_PUBLIC_KEY,
     PRICING_URL,
+    TRIAL_URL,
     ACCOUNT_FILE,
     TOKEN_SHAPE,
     TIERS,

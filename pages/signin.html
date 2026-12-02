@@ -21,7 +21,7 @@
     <main class="signin">
         <img class="signin-logo" src="/static/icons/logo/logo.svg" alt="" width="56" height="56" draggable="false">
         <h1 class="signin-title">Sign in to Aventurine Manage</h1>
-        <p class="signin-lede">Aventurine Manage needs a Basic or Pro subscription. Sign in with the email you subscribed with, and we’ll send you a code.</p>
+        <p class="signin-lede">Sign in with the email you subscribed with, and we’ll send you a code.</p>
 
         <div class="settings-card signin-card" data-account-section>
             <form class="settings-row" data-account-view="email" novalidate>
@@ -68,17 +68,23 @@
                 </div>
             </div>
 
-            <div class="settings-row" data-account-view="email">
-                <div class="settings-row-label">
-                    <div class="settings-row-name">No Subscription Yet?</div>
-                    <div class="settings-row-desc">Basic is Aventurine Manage. Pro adds Aventurine Planner.</div>
-                </div>
-                <button class="button-secondary" type="button" data-account-pricing>See Plans</button>
-            </div>
             <div class="settings-row account-error-row" data-account-error-row hidden>
                 <div class="update-error" data-account-error role="alert"></div>
             </div>
         </div>
+
+        <!-- For someone without a subscription: the 14-day Basic trial, as
+             its own block so it reads as the other way in, not a footnote.
+             Start Free Trial opens the site's pricing page with Basic's
+             checkout already open (licensePolicy.js TRIAL_URL); See All Plans
+             opens it without. Shown only on the email step (account.js). -->
+        <section class="settings-card signin-card signin-trial" data-account-trial-block aria-labelledby="signin-trial-title">
+            <h2 class="signin-trial-title" id="signin-trial-title">New to Aventurine?</h2>
+            <div class="signin-trial-actions">
+                <button class="button-primary" type="button" data-account-trial>Start Free Trial</button>
+                <button class="button-secondary" type="button" data-account-pricing>See All Plans</button>
+            </div>
+        </section>
     </main>
 
     <!-- Only what the sign-in form needs: toasts (ui.js, which uses escape.js),

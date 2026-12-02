@@ -44,6 +44,14 @@ type = "ratelimit"
 namespace_id = "2001"
 simple = { limit = 10, period = 60 }
 
+# Stricter, for asking for a sign-in code only: that answer says whether an
+# address has a subscription (devices.js), so it gets 3 a minute per IP.
+[[unsafe.bindings]]
+name = "DEVICE_CODE_RATE_LIMIT"
+type = "ratelimit"
+namespace_id = "2002"
+simple = { limit = 3, period = 60 }
+
 # Once a day: drop expired codes and links, and finish queued deletions.
 [triggers]
 crons = ["17 4 * * *"]

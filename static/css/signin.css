@@ -48,3 +48,15 @@
 }
 
 .signin-card .account-form { max-width: none; }
+
+/* The trial block under the sign-in card: the way in for someone with no
+   subscription yet. Its own card, padded like a settings row. */
+.signin-trial { box-sizing: border-box; margin-top: var(--space-8); padding: 16px 20px 18px; }
+.signin-trial[hidden] { display: none; }
+.signin-trial-title {
+    margin: 0;
+    font-size: var(--size-body);
+    font-weight: var(--weight-semibold);
+    color: var(--text-primary);
+}
+.signin-trial-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

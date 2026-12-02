@@ -101,6 +101,7 @@ contextBridge.exposeInMainWorld('electronLicense', {
     check:           () => ipcRenderer.invoke('license:check'),
     signOut:         () => ipcRenderer.invoke('license:sign-out'),
     openPricingPage: () => ipcRenderer.invoke('license:open-pricing'),
+    openTrialPage:   () => ipcRenderer.invoke('license:open-trial'),
     // Same lifetime as onStatus above: one per document.
     onStatus:        (fn) => ipcRenderer.on('license:status', (_e, status) => fn(status)),
 });
