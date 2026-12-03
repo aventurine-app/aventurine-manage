@@ -442,17 +442,17 @@ app.whenReady().then(async () => {
       await shotPage('firstrun-hero', '.dashboard-firstrun');
       await click('#dashboard-firstrun-start');
       await sleep(600);
-      await shotEl('firstrun-account-picker', '.onb-dialog');
+      await shotEl('firstrun-account-picker', '.tx-import-firstrun');
       await js(`(() => {
-        const r = document.querySelector('.onb-dialog input[value="new:checking"]');
+        const r = document.querySelector('.tx-import-firstrun input[value="new:checking"]');
         r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
         const n = document.querySelector('.acct-custom-name');
         n.value = 'Everyday Checking';
         n.dispatchEvent(new Event('input', { bubbles: true }));
       })()`);
       await sleep(300);
-      await shotEl('firstrun-account-named', '.onb-dialog');
-      await click('.onb-close');
+      await shotEl('firstrun-account-named', '.tx-import-firstrun');
+      await click('.tx-import-firstrun .ant-modal-close');
       await sleep(400);
     }
 
@@ -594,7 +594,7 @@ app.whenReady().then(async () => {
       })()`);
 
       // The import is one Ant Design Modal stepping through Account, File,
-      // Columns and Review; the file input's click (patched above) is what the
+      // Columns, Review and Done; the file input's click (patched above) is what the
       // drop zone triggers.
       await js('window.__p = TxFileImport.run(); "started"');
       await sleep(900);
@@ -623,8 +623,9 @@ app.whenReady().then(async () => {
       } else missing.push('import-duplicate-rows');
       await click('.tx-import-modal [data-act="import"]');
       await sleep(1200);
-      // An import from the ledger ends with a message, not a dialog.
-      await shotEl('import-success', '.ant-message-notice', 6);
+      // Every import ends on the Done step.
+      await shotEl('import-success', '.tx-import-modal');
+      await click('.tx-import-modal [data-act="finish"]');
       await sleep(2000);
     }
 

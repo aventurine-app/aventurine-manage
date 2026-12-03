@@ -67,19 +67,131 @@
 
 
 /* ─── 2. Account ────────────────────────────────────────────────────────────
-   The user's accounts and "A new account" as one column of radios; a new one
-   opens a small card for its kind and its name. */
-.tx-import-question { margin: 0; }
-.tx-import-accounts {
+   What to export and from where, the accounts already imported in this
+   modal, then the question as radio tiles (drawn by txfileimport.js's
+   accountChoicesHtml): the user's accounts, then the kinds a new one can be.
+   The same step in the ordinary import and in first-run setup. */
+.tx-import-intro {
+    margin: 0;
+    color: var(--text-secondary);
+    font-family: var(--font-h3);
+    font-size: var(--size-small);
+    line-height: var(--lh-relaxed);
+}
+
+/* Accounts already imported in this modal, so a multi-account run shows
+   which are done while the progress bar starts over for the next. */
+.tx-import-done-list {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tx-import-done-chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--frost-2);
+    color: var(--text-secondary);
+    font-family: var(--font-menu);
+    font-size: var(--size-micro);
+}
+
+/* ── Account tiles ─────────────────────────────────────────────────────────── */
+/* Two sections — the accounts the user already has, then the kinds they can add
+   (each named on the spot). Radio tiles; only an EXISTING account is ever
+   pre-selected, so a new account can't be created by clicking through. */
+
+.acct-section-label {
+    margin-bottom: 8px;
+    color: var(--text-tertiary);
+    font-family: var(--font-menu);
+    font-size: var(--size-micro);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--track-widest);
+    text-transform: uppercase;
+}
+
+/* Breathing room between the two groups, so "your accounts" and "add new account"
+   read as separate answers to the same question rather than one long list. */
+.acct-tiles + .acct-section-label { margin-top: 18px; }
+
+.acct-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 8px;
 }
-.tx-import-new .ant-card-body {
-    display: grid;
-    grid-template-columns: minmax(160px, 1fr) minmax(200px, 2fr);
-    gap: 12px;
+
+.acct-tile {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: var(--border-width) solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    /* Colour/border only: no transform, so a tile never shifts under the
+       pointer (see the no-movement rule buttons.css follows). */
+    transition: background 0.15s ease, border-color 0.15s ease;
 }
+
+.acct-tile:hover { background: var(--frost-2); }
+
+.acct-tile input {
+    margin: 2px 0 0;
+    accent-color: var(--accent-primary);
+    flex-shrink: 0;
+}
+
+.acct-tile:has(input:checked) {
+    border-color: var(--accent-primary);
+    background: var(--frost-2);
+}
+
+.acct-tile:focus-within { border-color: var(--accent-primary); }
+
+.acct-tile-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.acct-tile-name {
+    color: var(--text-primary);
+    font-family: var(--font-h3);
+    font-size: var(--size-small);
+    font-weight: var(--weight-medium);
+}
+
+.acct-tile-hint {
+    color: var(--text-tertiary);
+    font-family: var(--font-menu);
+    font-size: var(--size-micro);
+    line-height: var(--lh-snug);
+}
+
+/* The name for a new account — revealed only when a KIND is picked, and required
+   before the caller's primary action enables. This is the personalization moment:
+   the kind says what it is, the user says what they call it.
+   The [hidden] override is required: display:flex outranks the UA's [hidden] rule
+   (the trap buttons.css documents), so without it the field never hides. */
+.acct-custom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.acct-custom[hidden] { display: none; }
+
+.acct-custom-label {
+    color: var(--text-secondary);
+    font-family: var(--font-menu);
+    font-size: var(--size-small);
+    flex-shrink: 0;
+}
+
+.acct-custom .acct-custom-name { flex: 1; min-width: 0; }
 
 
 /* ─── 3. File ───────────────────────────────────────────────────────────────
@@ -89,12 +201,24 @@
 
 
 /* ─── 4. Columns ────────────────────────────────────────────────────────────
-   Which column is which, as many to a row as fit, over the preview. */
-.tx-import-map {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px 16px;
+   Which column is which: each Select sits in the preview's header cell, over
+   the column it fills, its label above it. */
+.tx-import-preview .tx-map-th {
+    vertical-align: bottom;
+    padding-block: 8px;
 }
+.tx-map-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.tx-map-label { line-height: var(--ant-line-height-sm, 1.4); }
+.tx-map-field .ant-select { width: 100%; min-width: 0; }
+.tx-map-field .ant-select-selector { font-weight: normal; }
+.tx-import-preview .tx-p-date { width: 120px; }
+.tx-import-preview .tx-p-amt { width: 115px; }
+.tx-import-preview .tx-p-notes { width: 125px; }
 .tx-import-map-error { margin: 0; }
 
 

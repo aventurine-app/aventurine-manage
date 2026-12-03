@@ -8,9 +8,7 @@
     <link rel="stylesheet" href="/static/css/ant.css">
     <link rel="stylesheet" href="/static/css/echart.css">
     <link rel="stylesheet" href="/static/css/dashboard.css">
-    <!-- First-run setup (onboarding.css) hands its file to the ordinary
-         import wizard: tximport.css for the wizard's own rows. -->
-    <link rel="stylesheet" href="/static/css/onboarding.css">
+    <!-- First-run setup is the ordinary import wizard (tximport.css). -->
     <link rel="stylesheet" href="/static/css/tximport.css">
 </head>
 <body>
@@ -34,12 +32,10 @@
         <section class="ant-card dashboard-firstrun-card">
             <div class="ant-card-body">
                 <img class="dashboard-firstrun-logo" src="/static/icons/logo/logo.svg" alt="" width="56" height="56" draggable="false">
-                <h1 class="dashboard-firstrun-title">Your dashboard is empty. Let’s fix that.</h1>
-                <p class="dashboard-firstrun-sub">Point Aventurine Manage at one transaction export and it
-                    builds your ledger, statements and charts from it. Everything is read and
-                    categorized on this computer; nothing is uploaded.</p>
+                <h1 class="dashboard-firstrun-title">Welcome to Aventurine!</h1>
+                <p class="dashboard-firstrun-sub">Import your first account, or skip for now and explore the app</p>
                 <div class="dashboard-firstrun-actions">
-                    <button type="button" class="ant-btn ant-btn-primary ant-btn-lg" id="dashboard-firstrun-start">Set up my accounts</button>
+                    <button type="button" class="ant-btn ant-btn-primary ant-btn-lg" id="dashboard-firstrun-start">Import Transactions</button>
                     <button type="button" class="ant-btn ant-btn-text ant-btn-lg" id="dashboard-firstrun-skip">Skip for now</button>
                 </div>
             </div>

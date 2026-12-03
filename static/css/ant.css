@@ -2286,6 +2286,70 @@ textarea.ant-input {
 .ant-steps-item-finish .ant-steps-item-title { color: var(--ant-color-text); }
 .ant-steps-item-finish .ant-steps-item-title::after { background: var(--ant-color-primary); }
 
+/* Steps as a progress bar (Ant.progressSteps): the titles in equal columns
+ * over a rounded track, filled to the middle of the current title. The fill
+ * slides when the step changes and a soft sheen runs along it, so the bar
+ * reads as moving rather than as a static figure. */
+.ant-progress-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.ant-progress-steps-titles {
+    display: grid;
+    grid-template-columns: repeat(var(--ant-progress-steps-n), minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.ant-progress-steps-title {
+    overflow: hidden;
+    color: var(--ant-color-text-tertiary);
+    font-size: var(--ant-font-size-sm);
+    line-height: 20px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color var(--ant-motion-slow) ease;
+}
+.ant-progress-steps-title-finish { color: var(--ant-color-text-secondary); }
+.ant-progress-steps-title-process {
+    color: var(--ant-color-primary-text);
+    font-weight: var(--ant-font-weight-strong);
+}
+.ant-progress-steps-track {
+    position: relative;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--ant-color-fill-secondary);
+}
+.ant-progress-steps-fill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    background: var(--ant-color-primary);
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ant-progress-steps-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    transform: translateX(-100%);
+    animation: ant-progress-steps-sheen 2.4s ease-in-out infinite;
+}
+@keyframes ant-progress-steps-sheen {
+    60%, 100% { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ant-progress-steps-fill { transition: none; }
+    .ant-progress-steps-fill::after { animation: none; }
+}
+
 
 /* ─── 20. Pagination ────────────────────────────────────────────────────────
  * The total, the page numbers with « • • • » jumps, the arrows, and the page

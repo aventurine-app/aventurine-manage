@@ -1,8 +1,8 @@
 'use strict';
 
 // UI probe for the first-run onboarding flow. Boots the real app entry against
-// an isolated (fresh) userData dir, then drives Dashboard → hero → account picker →
-// the import wizard (file, columns, review, done), capturing a screenshot at
+// an isolated (fresh) userData dir, then drives Dashboard → hero → the one setup
+// modal (account, file, columns, review, done), capturing a screenshot at
 // each step, then an ordinary import from the ledger.
 //
 //   electron scratchpad/probe-onboarding.js
@@ -96,7 +96,7 @@ app.whenReady().then(async () => {
     // ── Step 2: the account picker ──
     await js('document.getElementById("dashboard-firstrun-start").click()');
     await sleep(500);
-    check('picker modal open', await js('!!document.querySelector(".onb-dialog .acct-tiles")'));
+    check('picker modal open', await js('!!document.querySelector(".tx-import-firstrun .acct-tiles")'));
     const tiles = await js(`[...document.querySelectorAll('.acct-tile-name')].map(e => e.textContent)`);
     check('the four account types are the only kinds offered',
       tiles.join('|') === 'Cash|Retirement|Investment|Debt', tiles.join(' | '));
@@ -105,14 +105,14 @@ app.whenReady().then(async () => {
     check('the name field is hidden until a kind is picked',
       await js('document.querySelector(".acct-custom").hidden === true'));
     check('nothing pre-selected',
-      await js('!document.querySelector(".onb-dialog input[name=\'onb-account\']:checked")'));
+      await js('!document.querySelector(".tx-import-firstrun input[name=\'tx-import-acct\']:checked")'));
     check('primary action blocked until a choice is made',
-      await js('document.querySelector(".onb-next").disabled === true'));
+      await js('document.querySelector(".tx-import-firstrun [data-act=next]").disabled === true'));
     await shot('02-picker');
 
     // Select Checking.
     await js(`(() => {
-      const r = document.querySelector('.onb-dialog input[value="new:checking"]');
+      const r = document.querySelector('.tx-import-firstrun input[value="new:checking"]');
       r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
     })()`);
     await sleep(200);
@@ -121,7 +121,7 @@ app.whenReady().then(async () => {
     check('placeholder teaches that the name is theirs',
       await js(`document.querySelector('.acct-custom-name').placeholder`) === 'e.g. Joint Checking');
     check('an unnamed new account cannot proceed',
-      await js('document.querySelector(".onb-next").disabled === true'));
+      await js('document.querySelector(".tx-import-firstrun [data-act=next]").disabled === true'));
 
     // Name it — this is what makes the ledger the user's rather than generic.
     await js(`(() => {
@@ -131,7 +131,7 @@ app.whenReady().then(async () => {
     })()`);
     await sleep(200);
     check('naming the new account enables the action',
-      await js('document.querySelector(".onb-next").disabled === false'));
+      await js('document.querySelector(".tx-import-firstrun [data-act=next]").disabled === false'));
     await shot('02b-naming');
 
     // ── Step 3: intercept the native file dialog and inject the CSV ──
@@ -147,18 +147,28 @@ app.whenReady().then(async () => {
       };
     })()`);
 
-    // The import wizard (an Ant Design Modal stepping through File, Columns and
-    // Review here, since first-run has asked the account already). Its drop
-    // zone clicks the file input, which the patch above answers with the CSV.
-    await js('document.querySelector(".onb-next").click()');
-    await sleep(1200);
-    check('the wizard opens at the file, the account already settled',
-      await js(`[...document.querySelectorAll('.tx-import-modal .ant-steps-item-title')].map(e => e.textContent).join('|')`) === 'File|Columns|Review');
-    check('account is not re-asked', await js(`!document.querySelector('.tx-import-modal input[type="radio"]')`));
+    // The same modal moves on to the file: one progress bar runs Account →
+    // Done. Its drop zone clicks the file input, which the patch above
+    // answers with the CSV.
+    await js('document.querySelector(".tx-import-firstrun [data-act=next]").click()');
+    await sleep(800);
+    check('one progress bar covers the whole setup',
+      await js(`[...document.querySelectorAll('.tx-import-firstrun .ant-progress-steps-title')].map(e => e.textContent).join('|')`) === 'Account|File|Columns|Review|Done');
+    check('the same modal moves on to the file',
+      await js(`document.querySelectorAll('.ant-modal-wrap').length === 1
+        && document.querySelector('.tx-import-firstrun .ant-progress-steps-title-process')?.textContent === 'File'`));
+    check('nothing created before Import',
+      (await js('apiFetch("/api/balance/columns?include_hidden=true").then(r => r.json())')).find((c) => c.key === 'checking')?.label === 'Checking');
+    check('account is not re-asked', await js(`!document.querySelector('.tx-import-modal .tx-import-body input[type="radio"]')`));
     await js('document.querySelector(".tx-import-modal .ant-upload-drag").click()');
     await sleep(1200);
     const mapped = (f) => `document.querySelector('.tx-import-modal [data-map="${f}"]')?.selectedOptions[0]?.textContent`;
-    check('column-mapping step reached', await js(`!!document.querySelector('.tx-import-map')`));
+    check('column-mapping step reached', await js(`!!document.querySelector('.tx-import-preview [data-map]')`));
+    check('each column Select sits over its preview column',
+      await js(`[...document.querySelectorAll('.tx-import-preview thead th')].every((th) => {
+        const sel = th.querySelector('select').getBoundingClientRect(), r = th.getBoundingClientRect();
+        return sel.left >= r.left && sel.right <= r.right;
+      })`));
     const detected = await js(`({ date: ${mapped('date')}, description: ${mapped('description')}, amount: ${mapped('amount')}, balance: ${mapped('balance')} })`);
     check('columns auto-detected, including the balance column',
       detected.date === 'Posting Date' && detected.description === 'Description'
@@ -182,7 +192,7 @@ app.whenReady().then(async () => {
     })()`);
     await setMap('notes', 'Balance');
     await sleep(200);
-    const notesCell = await js(cell(3));
+    const notesCell = await js(cell(4));
     check('changing a column selection live-updates the preview', notesCell === '2413.19', notesCell);
     await shot('03b-mapping-live-update');
     // Back to skip, so the rest of the run matches the file's real shape.
@@ -228,26 +238,28 @@ app.whenReady().then(async () => {
         === 'Import another account|Finish');
     await shot('05-done');
 
-    // "Import another account" is onboarding's path back to the picker
-    // (the account just imported shows up as a chip there).
+    // "Import another account" goes back to the Account step in the same
+    // modal (the account just imported shows up as a chip there).
     await js('document.querySelector(".tx-import-modal [data-act=more]").click()');
     await sleep(600);
     check('back at the picker',
-      await js('!!document.querySelector(".onb-dialog .acct-tiles")'));
+      await js('!!document.querySelector(".tx-import-firstrun .acct-tiles")'));
     check('the adopted account appears under "your accounts", by its name',
       (await js(`[...document.querySelectorAll('.acct-tile-name')].map(e => e.textContent)`))[0] === 'Everyday Checking');
     check('both sections present on the second pass',
       await js(`[...document.querySelectorAll('.acct-section-label')].map(e => e.textContent).join('|')`) === 'Your accounts|Add New Account');
     check('progress chip for the finished account',
-      await js(`document.querySelector('.onb-done-chip')?.textContent`) === 'Everyday Checking');
+      await js(`document.querySelector('.tx-import-done-chip')?.textContent`) === 'Everyday Checking');
     check('"Finish" is offered as the deliberate way out on a second pass',
-      await js(`document.querySelector('.onb-skip')?.textContent`) === 'Finish');
+      await js(`document.querySelector('.tx-import-firstrun [data-act=finish]')?.textContent`) === 'Finish');
+    check('the progress bar starts over at Account',
+      await js(`document.querySelector('.tx-import-firstrun .ant-progress-steps-title-process')?.textContent`) === 'Account');
     check('the × close button is still present (skip is never taken away)',
-      await js('!!document.querySelector(".onb-close")'));
+      await js('!!document.querySelector(".tx-import-firstrun .ant-modal-close")'));
     await shot('06-second-pass');
 
     // Finish and confirm the dashboard comes back populated.
-    await js('document.querySelector(".onb-skip").click()');
+    await js('document.querySelector(".tx-import-firstrun [data-act=finish]").click()');
     await sleep(2500);
     check('dashboard restored after finishing',
       await js('document.querySelectorAll(".dash-shell.is-preempted").length === 0'));
@@ -276,10 +288,14 @@ app.whenReady().then(async () => {
     await js('window.__runP = TxFileImport.run(); "started"');
     await sleep(900);
     check('normal import asks the account FIRST, before the file',
-      await js(`document.querySelector('.tx-import-modal .ant-steps-item-process .ant-steps-item-title')?.textContent`) === 'Account');
+      await js(`document.querySelector('.tx-import-modal .ant-progress-steps-title-process')?.textContent`) === 'Account');
     check('pre-filled from the account used last (an EXISTING account)',
       await js(`document.querySelector('.tx-import-modal input[name="tx-import-acct"]:checked')?.value`) === 'checking',
       'checked=' + await js(`document.querySelector('.tx-import-modal input[name="tx-import-acct"]:checked')?.value`));
+    check('normal import asks in the same tiles as first-run setup',
+      await js(`!!document.querySelector('.tx-import-modal .acct-tiles') && !!document.querySelector('.tx-import-modal .tx-import-intro')`));
+    check('normal import has the same five steps',
+      await js(`[...document.querySelectorAll('.tx-import-modal .ant-progress-steps-title')].map(e => e.textContent).join('|')`) === 'Account|File|Columns|Review|Done');
     check('primary action is ready (routine path is one click)',
       await js(`document.querySelector('.tx-import-modal [data-act=next]').disabled === false`));
     await shot('08-normal-import-account');
@@ -289,7 +305,7 @@ app.whenReady().then(async () => {
     await js('document.querySelector(".tx-import-modal .ant-upload-drag").click()');
     await sleep(1400);
     check('proceeds to mapping after the account step',
-      await js(`!!document.querySelector('.tx-import-map')`));
+      await js(`!!document.querySelector('.tx-import-preview [data-map]')`));
     check('no manual split toggle — this file has one Amount column, so only that field shows',
       await js(`!!document.querySelector('.tx-import-modal [data-map="amount"]')
                  && !document.querySelector('.tx-import-modal [data-map="debit"]')`));
@@ -303,12 +319,30 @@ app.whenReady().then(async () => {
     // review.
     await js('document.querySelector(".tx-import-modal [data-act=back]").click()');
     await sleep(800);
-    check('Back returns to the columns', await js(`!!document.querySelector('.tx-import-map')`));
+    check('Back returns to the columns', await js(`!!document.querySelector('.tx-import-preview [data-map]')`));
     check('previous column selections are retained', await js(mapped('date')) === 'Posting Date');
     await js('document.querySelector(".tx-import-modal [data-act=continue]").click()');
     await sleep(1400);
     check('continuing again lands back on the review', await js(`!!document.querySelector('.tx-import-stats')`));
     await shot('10-normal-import-back');
+
+    // The normal import ends on the same Done step. The file is the one
+    // imported above, so every row is a duplicate: tick one to import anyway.
+    await js(`(() => { const c = document.querySelector('.tx-import-modal [data-keep]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await sleep(200);
+    await js('document.querySelector(".tx-import-modal [data-act=import]").click()');
+    await sleep(2000);
+    check('normal import ends on the Done step, worded for an existing account',
+      await js(`document.querySelector('.tx-import-done-title')?.textContent`) === 'Imported into Everyday Checking');
+    check('with the same two actions',
+      await js(`[...document.querySelectorAll('.tx-import-modal .ant-modal-footer button')].map(b => b.textContent.trim()).join('|')`)
+        === 'Import another account|Finish');
+    await shot('11-normal-import-done');
+    await js('document.querySelector(".tx-import-modal [data-act=more]").click()');
+    await sleep(800);
+    check('"Import another account" returns to the tiles, nothing pre-picked',
+      await js(`!!document.querySelector('.tx-import-modal .acct-tiles') && !document.querySelector('.tx-import-modal input[name="tx-import-acct"]:checked')`));
+    await shot('12-normal-import-again');
 
     const failed = results.filter((r) => !r.ok);
     console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

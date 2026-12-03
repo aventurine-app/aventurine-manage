@@ -59,6 +59,8 @@
 //   Ant.notification({ key, title, description, icon, iconClass, actions:
 //                     [{ label, primary, onClick }], duration }) → { close }
 //   Ant.steps(titles, current)    → small Steps markup
+//   Ant.progressSteps(host, titles) → { set(current) }; the step titles over a
+//                                   bar whose fill slides to the current one
 //   Ant.slider(rangeInput)        → sync(); the filled part follows the value
 //   Ant.spin(tip)                 → Spin markup
 //   Ant.dropdown(anchor, { items: [{ label, icon, danger, disabled }], onPick(item, i), align })
@@ -1512,6 +1514,48 @@
         }).join('')}</ol>`;
     }
 
+    /**
+     * Steps drawn as a progress bar: the titles in a row, a track under them,
+     * and a fill that reaches the current title. Drawn once into `host`, then
+     * moved by set(i), so the fill's width change can animate. The last step
+     * fills the bar. → { set(current) }
+     */
+    function progressSteps(host, titles) {
+        const n = titles.length;
+        host.innerHTML = `<div class="ant-progress-steps" role="progressbar" aria-valuemin="1" aria-valuemax="${n}">
+            <ol class="ant-progress-steps-titles" style="--ant-progress-steps-n:${n}">
+                ${titles.map((t) => `<li class="ant-progress-steps-title">${escapeHtml(t)}</li>`).join('')}
+            </ol>
+            <div class="ant-progress-steps-track"><div class="ant-progress-steps-fill"></div></div></div>`;
+        const bar = host.firstElementChild;
+        const items = [...bar.querySelectorAll('.ant-progress-steps-title')];
+        const fill = bar.querySelector('.ant-progress-steps-fill');
+        let first = true;
+        function set(current) {
+            items.forEach((li, i) => {
+                li.classList.toggle('ant-progress-steps-title-finish', i < current);
+                li.classList.toggle('ant-progress-steps-title-process', i === current);
+                if (i === current) li.setAttribute('aria-current', 'step');
+                else li.removeAttribute('aria-current');
+            });
+            bar.setAttribute('aria-valuenow', String(current + 1));
+            bar.setAttribute('aria-valuetext', `Step ${current + 1} of ${n}: ${titles[current]}`);
+            // To the middle of the current title, whose column is 1/n wide;
+            // the last step fills the bar.
+            const pct = current >= n - 1 ? 100 : ((current + 0.5) / n) * 100;
+            if (first) {
+                // Grow in from empty on the first draw, once the empty bar
+                // has painted.
+                first = false;
+                fill.style.width = '0%';
+                requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = `${pct}%`; }));
+            } else {
+                fill.style.width = `${pct}%`;
+            }
+        }
+        return { set };
+    }
+
     /** Keep a native range's filled part in step with its value. → sync() */
     function slider(input) {
         const sync = () => {
@@ -1725,7 +1769,7 @@
 
     window.Ant = {
         icon, empty, modal, confirm, popconfirm, monthPicker, monthPanel, message, tabs, isLoading, whileLoading,
-        popover, listbox, multiSelect, autocomplete, rangePicker, pagination, notification, steps, slider, spin,
+        popover, listbox, multiSelect, autocomplete, rangePicker, pagination, notification, steps, progressSteps, slider, spin,
         dropdown, drawer, categoryHue,
     };
 }());

@@ -601,8 +601,7 @@ div.page::-webkit-scrollbar-thumb:hover {
    blur, padding — stay in each component file. */
 .db-modal-overlay,
 .settings-modal-overlay,
-.confirm-overlay,
-.onb-overlay {
+.confirm-overlay {
     position: fixed;
     inset: 0;
     display: flex;
@@ -611,13 +610,11 @@ div.page::-webkit-scrollbar-thumb:hover {
 }
 
 /* Modal frame surface — the fill, line, corner and elevation of every modal and
-   dialog. The confirm and onboarding dialogs used to carry their own copy on a
-   separate pair of tokens that only differed on dark; they take the modal's
-   now. Sizes and layout stay with each one. */
+   dialog. The confirm dialog used to carry its own copy on a separate pair of
+   tokens that only differed on dark; it takes the modal's now. Sizes and layout stay with each one. */
 .db-modal,
 .settings-modal,
-.confirm-dialog,
-.onb-dialog {
+.confirm-dialog {
     background: var(--surface1);
     border: var(--border-width) solid var(--border);
     border-radius: 10px;

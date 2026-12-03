@@ -1712,7 +1712,7 @@
     // The Settings and database modals live in the page hidden, so only an
     // overlay that is showing counts.
     const dialogOpen = () => !!document.querySelector(
-        ':is(.confirm-overlay, .onb-overlay, .settings-modal-overlay, .db-modal-overlay):not([hidden])');
+        ':is(.confirm-overlay, .settings-modal-overlay, .db-modal-overlay):not([hidden])');
 
     function onCanvasClick(e) {
         const act = e.target.closest('[data-act]');

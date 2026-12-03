@@ -18,8 +18,9 @@
 //      does not identify which account the user means, and someone who changes
 //      banks mid-year still has one logical "Checking".
 //   2. The file goes through the ordinary import (widgets/txfileimport.js) —
-//      same parser, same mapping step, same row preview. Committing it is what
-//      ADOPTS the account, so backing out here leaves nothing behind.
+//      same modal, parser, mapping step and row preview, the account question
+//      being its first step. Committing it is what ADOPTS (or creates) the
+//      account, so backing out leaves nothing behind.
 //   3. "Here's what we found. Does this look right?" — the import summary, with
 //      the user's merchants in their categories.
 //   4. Offer the next account, or finish.
@@ -37,22 +38,6 @@
 (function () {
     const Onboarding = (() => {
 
-        const esc = escapeHtml;
-
-        // The account question — tiles, the "Something else" fields, and the
-        // create-on-resolve behaviour — comes from TxFileImport, so first-run and an
-        // ordinary import use identical wording and layout. This file provides only
-        // the surrounding first-run chrome.
-        async function fetchAccounts() {
-            try {
-                const r = await apiFetch('/api/balance/columns?include_hidden=true');
-                if (!r.ok) return [];
-                return await r.json().catch(() => []);
-            } catch {
-                return [];
-            }
-        }
-
         async function dismiss() {
             try {
                 await apiFetch('/api/app-settings/onboarding_dismissed', {
@@ -66,128 +51,24 @@
             }
         }
 
-        // ── Modal shell ───────────────────────────────────────────────────────────
-        // A separate shell from txfileimport's: this one is never busy-gated, and
-        // it must stay mounted while the import modals open on top of it, since the
-        // flow returns here afterwards.
-        function buildModal() {
-            const overlay = document.createElement('div');
-            overlay.className = 'onb-overlay';
-            const dialog = document.createElement('div');
-            dialog.className = 'onb-dialog';
-            overlay.append(dialog);
-            document.body.append(overlay);
-            return {
-                overlay, dialog,
-                hide: () => { overlay.style.display = 'none'; },
-                show: () => { overlay.style.display = ''; },
-                close: () => overlay.remove(),
-            };
-        }
-
-        // ── Step 1: which account? ────────────────────────────────────────────────
-        // Radio tiles, nothing pre-selected. A pre-selected "Checking" would be
-        // accepted by clicking through, and importing a card statement into
-        // Checking is a wrong result that has to be undone manually.
-        //
-        // The only way to skip is the × in the corner (matching the import modals'
-        // close button) — first-run has no "enter things myself" link. First run
-        // must always be skippable, so if that × ever goes, skipping has to
-        // reappear somewhere else in the same step.
-        function renderPicker(dialog, { accounts, imported, onChosen, onSkip, onDone }) {
-            const again = imported.length > 0;
-
-            dialog.innerHTML = `
-                <button type="button" class="onb-close" title="Close" aria-label="Close">&times;</button>
-
-                <div class="onb-head">
-                    <h2 class="onb-title">${again ? 'Add another account' : 'Let’s start with one account'}</h2>
-                    <p class="onb-sub">${again
-                        ? 'Which account is this one from? Pick it, then drop in its export.'
-                        : 'Download a transaction export from your bank — CSV, Excel, OFX/QFX, or QIF — and Aventurine Manage will read it, sort it, and build your statements.'}</p>
-                </div>
-
-                ${imported.length ? `<div class="onb-done-list">
-                    ${imported.map(a => `<span class="onb-done-chip">${esc(a.label)}</span>`).join('')}
-                </div>` : ''}
-
-                ${TxFileImport.accountChoicesHtml(accounts, { name: 'onb-account' })}
-
-                <div class="onb-foot">
-                    ${again ? '<button type="button" class="onb-skip">Finish</button>' : ''}
-                    <button type="button" class="button-primary onb-next" disabled>Choose file…</button>
-                </div>
-            `;
-
-            const nextBtn = dialog.querySelector('.onb-next');
-            const choices = TxFileImport.wireAccountChoices(dialog, accounts, {
-                onValidityChange: (ok) => { nextBtn.disabled = !ok; },
-            });
-
-            dialog.querySelector('.onb-close').addEventListener('click', () => {
-                if (again) onDone();
-                else onSkip();
-            });
-            dialog.querySelector('.onb-skip')?.addEventListener('click', onDone);
-
-            nextBtn.addEventListener('click', async () => {
-                nextBtn.disabled = true;
-                try {
-                    onChosen(await choices.resolve());
-                } catch (err) {
-                    UI.toast(err.message, { type: 'error' });
-                    nextBtn.disabled = false;
-                }
-            });
-        }
-
         // ── Flow ──────────────────────────────────────────────────────────────────
-        async function start({ onFinished = null } = {}) {
-            const modal = buildModal();
-            const imported = [];
-
-            const finish = async ({ skipped = false } = {}) => {
-                // Skipping is remembered so relaunching doesn't nag; completing
-                // needs no flag, because a database with data is never fresh.
-                if (skipped) await dismiss();
-                modal.close();
-                if (onFinished) onFinished({ imported: imported.length, skipped });
-            };
-
-            const showPicker = async () => {
-                const accounts = await fetchAccounts();
-                modal.show();
-                renderPicker(modal.dialog, {
-                    accounts,
-                    imported,
-                    onSkip: () => finish({ skipped: true }),
-                    onDone: () => finish(),
-                    onChosen: (account) => {
-                        // Hand off to the ordinary import wizard with the account
-                        // already resolved, so it starts at the file instead of
-                        // asking again. Its Done step offers the two choices
-                        // onboarding needs next: add another account (back to the
-                        // picker, with this one added to the imported chips) or
-                        // finish.
-                        modal.hide();
-                        TxFileImport.run({
-                            account,
-                            onCancel: () => modal.show(),
-                            onUploadMore: () => {
-                                imported.push(account);
-                                modal.show();
-                                showPicker();
-                            },
-                            onFinish: () => {
-                                imported.push(account);
-                                finish();
-                            },
-                        });
-                    },
-                });
-            };
-
-            showPicker();
+        // One modal, start to finish: the import wizard in its first-run mode
+        // (TxFileImport.run({ firstRun })), whose Account step is the tile
+        // question above and whose Done step loops back to it for the next
+        // account. The only way to skip is the modal's ×; first run must always
+        // be skippable, so if that × ever goes, skipping has to reappear in
+        // the Account step.
+        function start({ onFinished = null } = {}) {
+            TxFileImport.run({
+                firstRun: true,
+                onFinish: async ({ imported, skipped }) => {
+                    // Skipping is remembered so relaunching doesn't nag;
+                    // completing needs no flag, because a database with data is
+                    // never fresh.
+                    if (skipped) await dismiss();
+                    if (onFinished) onFinished({ imported, skipped });
+                },
+            });
         }
 
         return { start };

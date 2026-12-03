@@ -2,7 +2,7 @@
 
 // ─── txfileimport.js ──────────────────────────────────────────────────────────
 // Multi-format transaction import — the UI half, drawn in Ant Design: one Modal
-// that walks through Steps.
+// that walks through its steps under a progress bar (Ant.progressSteps).
 //
 // All parsing (format sniffing, CSV/OFX/QIF/JSON/XLSX, date/amount
 // normalisation, column detection, dup fingerprints) lives in txparse.js
@@ -12,11 +12,11 @@
 // dependency.
 //
 // The steps:
-//   1. Account  — which account the export is from: one of the user's, or a
-//                 new one of a kind they name. Pre-picked from the account used
-//                 last. Asked once; every later step uses it, the file's
-//                 month-end balances included. Skipped when the caller already
-//                 knows (first-run setup asks it in its own words)
+//   1. Account  — which account the export is from, in tiles: one of the
+//                 user's, or a new one of a kind they name. Pre-picked from
+//                 the account used last (not in first-run setup). Asked once;
+//                 every later step uses it, the file's month-end balances
+//                 included
 //   2. File     — Upload.Dragger: drop a file or pick one. The format is found
 //                 from the bytes, so a misnamed file still imports
 //   3. Columns  — which column is which, shown for every format (a fixed schema
@@ -33,10 +33,9 @@
 // user changes there rides along with its row and is kept (and remembered for
 // next time); the rest are filled in by the same passes again.
 //
-// Importing closes the wizard with a message. First-run setup passes
-// onUploadMore / onFinish instead, and the wizard ends on a Done step offering
-// both. The account question in first-run setup's own dialog is drawn by
-// accountChoicesHtml / wireAccountChoices below.
+// Importing ends on a Done step that offers another account (back to Account,
+// in the same modal) or Finish; Done is a step on the progress bar too.
+// First-run setup (onboarding.js) runs this same modal, step for step.
 
 (function () {
     const TxFileImport = (() => {
@@ -163,10 +162,12 @@
             return { key: col.key, label: col.label };
         }
 
-        // ── First-run setup's account question ────────────────────────────────────
-        // Tiles in first-run setup's own dialog (onboarding.css): the user's
+        // ── The account question ──────────────────────────────────────────────────
+        // Radio tiles (tximport.css §2), the wizard's Account step: the user's
         // accounts, then the kinds a new one can be, a new one named before it
-        // can be chosen. `onValidityChange(ok)` lets the caller gate its button.
+        // can be chosen. Nothing is created here; the choice is settled by
+        // resolveAccount at Import, so backing out leaves nothing behind.
+        // `onValidityChange(ok)` lets the caller gate its button.
         function accountChoicesHtml(accounts, { name = 'acct-choice', preselect = null } = {}) {
             const adopted = accounts.filter((a) => !a.hidden);
             const tile = (value, label, hint, checked) => `
@@ -177,36 +178,45 @@
                         ${hint ? `<span class="acct-tile-hint">${esc(hint)}</span>` : ''}
                     </span>
                 </label>`;
+            const pre = preselect?.key ? preselect.key : preselect?.kind ? `new:${preselect.kind}` : null;
             return `
                 ${adopted.length ? `
                 <div class="acct-section-label">Your accounts</div>
                 <div class="acct-tiles">
-                    ${adopted.map((a) => tile(a.key, a.label, kindLabel(a.type), a.key === preselect)).join('')}
+                    ${adopted.map((a) => tile(a.key, a.label, kindLabel(a.type), a.key === pre)).join('')}
                 </div>` : ''}
                 <div class="acct-section-label">${adopted.length ? 'Add New Account' : 'Add your first account'}</div>
                 <div class="acct-tiles">
-                    ${ACCOUNT_KINDS.map((k) => tile(`new:${k.kind}`, k.label, '', false)).join('')}
+                    ${ACCOUNT_KINDS.map((k) => tile(`new:${k.kind}`, k.label, '', `new:${k.kind}` === pre)).join('')}
                 </div>
                 <div class="acct-custom" hidden>
                     <label class="acct-custom-label" for="${esc(name)}-new-name">What do you call it?</label>
                     <input type="text" id="${esc(name)}-new-name" class="tx-input acct-custom-name" maxlength="100"
-                        placeholder="Account name" aria-label="Name for the new account">
+                        placeholder="Account name" aria-label="Name for the new account" value="${esc(preselect?.label || '')}">
                 </div>`;
         }
 
-        function wireAccountChoices(root, accounts, { onValidityChange = () => {} } = {}) {
+        /** → { choice() }: { key } or { kind, label }, or null while incomplete. */
+        function wireAccountChoices(root, { onValidityChange = () => {} } = {}) {
             const custom = root.querySelector('.acct-custom');
             const nameInput = root.querySelector('.acct-custom-name');
             const chosen = () => root.querySelector('input[type="radio"]:checked');
             const kindOf = (sel) => (sel && sel.value.startsWith('new:'))
                 ? ACCOUNT_KINDS.find((k) => k.kind === sel.value.slice(4))
                 : null;
-            const refresh = () => {
+            const choice = () => {
                 const sel = chosen();
+                if (!sel) return null;
                 const kind = kindOf(sel);
+                if (!kind) return { key: sel.value };
+                const label = nameInput.value.trim();
+                return label ? { kind: kind.kind, label } : null;
+            };
+            const refresh = () => {
+                const kind = kindOf(chosen());
                 custom.hidden = !kind;
                 if (kind) nameInput.placeholder = kind.placeholder;
-                onValidityChange(!!sel && (!kind || !!nameInput.value.trim()));
+                onValidityChange(!!choice());
             };
             root.querySelectorAll('input[type="radio"]').forEach((r) => {
                 r.addEventListener('change', () => {
@@ -216,26 +226,14 @@
             });
             nameInput.addEventListener('input', refresh);
             refresh();
-            return {
-                async resolve() {
-                    const sel = chosen();
-                    if (!sel) throw new Error('Please choose the account this import is for.');
-                    const kind = kindOf(sel);
-                    if (!kind) return resolveAccount(accounts, { key: sel.value });
-                    const label = nameInput.value.trim();
-                    if (!label) {
-                        nameInput.focus();
-                        throw new Error('Please give the new account a name.');
-                    }
-                    return resolveAccount(accounts, { kind: kind.kind, label });
-                },
-            };
+            return { choice };
         }
 
         // ── Small pieces ──────────────────────────────────────────────────────────
         const nextPaint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
         const money = (n) => (typeof formatCurrency === 'function' ? formatCurrency(Math.abs(n)) : Math.abs(n).toFixed(2));
+        const signedMoney = (n) => (typeof formatCurrency === 'function' ? formatCurrency(n) : n.toFixed(2));
         const fmtDate = (iso) => (typeof formatDate === 'function' ? formatDate(iso) : iso);
         const flowAmount = (r) => `<span class="tx-amount tx-amount-${esc(r.tx_type)}">${r.tx_type === 'income' ? '+' : '-'} ${esc(money(r.amount))}</span>`;
         const selectHtml = (inner, attrs = '', small = false) =>
@@ -259,20 +257,24 @@
         }
 
         // ── The wizard ────────────────────────────────────────────────────────────
-        // opts.account      — { key, label } already settled by the caller (first-
-        //                     run setup), so the wizard starts at File
-        // opts.onUploadMore — the Done step's "Import another account"
-        // opts.onFinish     — the Done step's "Finish"
-        // opts.onCancel     — called when the wizard is left before importing
+        // Every import runs the same steps, Account to Done, and Done can go
+        // round again for another account in the same modal. First-run setup
+        // (widgets/onboarding.js) differs only in its opening title and in
+        // not pre-picking an account:
+        // opts.firstRun — first-run setup
+        // opts.onFinish — called once as the modal closes, with
+        //                 { imported, skipped }: how many accounts were imported,
+        //                 and whether it was left before any was
         async function run(opts = {}) {
-            const firstRun = !!(opts.onUploadMore || opts.onFinish);
-            const stepTitles = opts.account ? ['File', 'Columns', 'Review'] : ['Account', 'File', 'Columns', 'Review'];
+            const firstRun = !!opts.firstRun;
+            const stepTitles = ['Account', 'File', 'Columns', 'Review', 'Done'];
+            const openingTitle = firstRun ? 'Let’s start with one account' : 'Import transactions';
             const w = {
-                step: opts.account ? 'File' : 'Account',
+                step: 'Account',
                 accounts: [],
                 categories: [],
                 choice: null,          // { key } or { kind, label }
-                account: opts.account || null,
+                account: null,         // { key, label }, settled at Import
                 file: null,            // { name }
                 table: null,           // TxParse.parseFile's result
                 firstRowNum: 2,
@@ -281,25 +283,24 @@
                 review: null,          // see buildReview()
                 busy: false,
                 done: false,           // imported
-                left: false,           // the Done step's choice was made
+                imported: [],          // the accounts imported so far
             };
+            // The account as it will be named: the one chosen, or the new one.
+            const accountLabel = () => w.account?.label
+                || (w.choice?.key ? w.accounts.find((a) => a.key === w.choice.key)?.label : w.choice?.label) || '';
 
-            const { dialog, close } = Ant.modal({
-                title: opts.account ? `Import into ${opts.account.label}` : 'Import transactions',
+            const { dialog, close, setTitle } = Ant.modal({
+                title: openingTitle,
                 width: 820,
-                className: 'tx-import-modal',
+                className: `tx-import-modal${firstRun ? ' tx-import-firstrun' : ''}`,
                 canClose: () => !w.busy,
-                // Leaving before importing is backing out; leaving the Done
-                // step by its × is the same as Finish.
-                onClose: () => {
-                    if (!w.done) opts.onCancel?.();
-                    else if (firstRun && !w.left) opts.onFinish?.(w.result);
-                },
+                onClose: () => opts.onFinish?.({ imported: w.imported.length, skipped: !w.imported.length }),
                 body: '<div class="tx-steps"></div><div class="tx-import-body"></div>',
                 footer: '<div class="tx-modal-buttons"></div>',
             });
             let bodyEl = dialog.querySelector('.tx-import-body');
             const footEl = dialog.querySelector('.tx-modal-buttons');
+            const progress = Ant.progressSteps(dialog.querySelector('.tx-steps'), stepTitles);
 
             function setBusy(on, tip = '') {
                 w.busy = on;
@@ -318,8 +319,10 @@
              *  puts on it leave with it. */
             function show(step, arg) {
                 w.step = step;
-                const i = stepTitles.indexOf(step);
-                dialog.querySelector('.tx-steps').innerHTML = i >= 0 ? Ant.steps(stepTitles, i) : '';
+                progress.set(stepTitles.indexOf(step));
+                setTitle(step === 'Account'
+                    ? (w.imported.length ? 'Add another account' : openingTitle)
+                    : `Import into ${accountLabel()}`);
                 const fresh = document.createElement('div');
                 fresh.className = 'tx-import-body';
                 bodyEl.replaceWith(fresh);
@@ -328,52 +331,40 @@
             }
 
             // ── Account ──
+            // Radio tiles. Only an EXISTING account is ever pre-picked — the
+            // one the last import went to, on an ordinary import's first pass —
+            // since a new "Checking" accepted by clicking through, or a card
+            // statement imported into Checking, has to be undone by hand.
+            // First-run setup pre-picks nothing, and leaving it by the × with
+            // nothing imported is skipping setup.
             function renderAccount() {
-                const adopted = w.accounts.filter((a) => !a.hidden);
-                const last = lastUsedAccount();
-                // Pre-picked from the last import, or when there is only one
-                // account; otherwise nothing is, since an account clicked
-                // through by mistake is a wrong import to undo by hand. With no
-                // accounts yet, a new one is the only choice.
-                if (!w.choice) {
-                    const pre = adopted.find((a) => a.key === last) || (adopted.length === 1 ? adopted[0] : null);
-                    w.choice = pre ? { key: pre.key } : adopted.length ? null : { kind: 'checking', label: '' };
+                const again = w.imported.length > 0;
+                if (!w.choice && !firstRun && !again) {
+                    const last = w.accounts.find((a) => !a.hidden && a.key === lastUsedAccount());
+                    if (last) w.choice = { key: last.key };
                 }
-                const isNew = !!w.choice && !w.choice.key;
                 bodyEl.innerHTML = `
-                    <div class="ant-typography-strong tx-import-question" id="tx-import-acct-q">Which account is this export from?</div>
-                    <div class="tx-import-accounts" role="radiogroup" aria-labelledby="tx-import-acct-q">
-                        ${adopted.map((a) => `<label class="ant-radio-wrapper"><input type="radio" class="ant-radio" name="tx-import-acct" value="${esc(a.key)}"${w.choice?.key === a.key ? ' checked' : ''}>
-                            <span>${esc(a.label)} <span class="ant-typography-secondary">· ${esc(kindLabel(a.type))}</span></span></label>`).join('')}
-                        <label class="ant-radio-wrapper"><input type="radio" class="ant-radio" name="tx-import-acct" value="__new"${isNew ? ' checked' : ''}><span>A new account</span></label>
-                    </div>
-                    <div class="ant-card ant-card-small tx-import-new"${isNew ? '' : ' hidden'}><div class="ant-card-body">
-                        <label class="ant-form-item"><span class="ant-form-item-label">Kind</span>
-                            ${selectHtml(ACCOUNT_KINDS.map((k) => `<option value="${k.kind}"${w.choice?.kind === k.kind ? ' selected' : ''}>${k.label}</option>`).join(''), 'data-new="kind"')}</label>
-                        <label class="ant-form-item tx-import-new-name"><span class="ant-form-item-label">Name</span>
-                            <input type="text" class="ant-input" data-new="name" maxlength="100" value="${esc(w.choice?.label || '')}"
-                                placeholder="${esc(ACCOUNT_KINDS.find((k) => k.kind === (w.choice?.kind || 'checking')).placeholder)}"></label>
-                    </div></div>`;
-                footer([{ act: 'cancel', label: 'Cancel' }, { act: 'next', label: 'Next', primary: true }]);
-
-                const card = bodyEl.querySelector('.tx-import-new');
-                const kindSel = bodyEl.querySelector('[data-new="kind"]');
-                const nameIn = bodyEl.querySelector('[data-new="name"]');
-                const sync = () => {
-                    const v = bodyEl.querySelector('input[name="tx-import-acct"]:checked')?.value;
-                    w.choice = !v ? null : v !== '__new' ? { key: v } : { kind: kindSel.value, label: nameIn.value.trim() };
-                    card.hidden = !w.choice || !!w.choice.key;
-                    nameIn.placeholder = ACCOUNT_KINDS.find((k) => k.kind === kindSel.value).placeholder;
-                    footEl.querySelector('[data-act="next"]').disabled = !w.choice || (!w.choice.key && !w.choice.label);
-                };
-                bodyEl.addEventListener('change', (e) => {
-                    sync();
-                    if (e.target.value === '__new') nameIn.focus();
+                    <p class="tx-import-intro">${again
+                        ? 'Which account is this one from? Pick it, then drop in its export.'
+                        : 'Download a transaction export from your bank — CSV, Excel, OFX/QFX, or QIF — and Aventurine Manage will read it, sort it, and build your statements.'}</p>
+                    ${again ? `<div class="tx-import-done-list">
+                        ${w.imported.map((a) => `<span class="tx-import-done-chip">${esc(a.label)}</span>`).join('')}
+                    </div>` : ''}
+                    <div>${accountChoicesHtml(w.accounts, { name: 'tx-import-acct', preselect: w.choice })}</div>`;
+                footer([
+                    ...(again ? [{ act: 'finish', label: 'Finish' }] : []),
+                    { act: 'next', label: 'Next', primary: true, disabled: true },
+                ]);
+                const nextBtn = footEl.querySelector('[data-act="next"]');
+                let picker = null;
+                picker = wireAccountChoices(bodyEl, {
+                    onValidityChange: (ok) => {
+                        if (picker) w.choice = picker.choice();
+                        nextBtn.disabled = !ok;
+                    },
                 });
-                nameIn.addEventListener('input', sync);
-                sync();
-                (bodyEl.querySelector('input[name="tx-import-acct"]:checked')
-                    || (isNew ? nameIn : bodyEl.querySelector('input[name="tx-import-acct"]'))).focus();
+                w.choice = picker.choice();
+                (bodyEl.querySelector('input[type="radio"]:checked') || bodyEl.querySelector('input[type="radio"]'))?.focus();
             }
 
             // ── File ──
@@ -386,10 +377,7 @@
                         <span class="ant-upload-hint">CSV, TSV, TXT, OFX, QFX, QIF, JSON or Excel. The file is read on this computer and never uploaded.</span>
                     </button>
                     <input type="file" hidden accept=".csv,.tsv,.txt,.ofx,.qfx,.qif,.json,.xlsx,text/csv,application/json">`;
-                footer([
-                    ...(opts.account ? [] : [{ act: 'back', label: 'Back' }]),
-                    { act: 'cancel', label: 'Cancel' },
-                ]);
+                footer([{ act: 'back', label: 'Back' }, { act: 'cancel', label: 'Cancel' }]);
                 const zone = bodyEl.querySelector('.ant-upload-drag');
                 const input = bodyEl.querySelector('input[type="file"]');
                 zone.addEventListener('click', () => input.click());
@@ -465,6 +453,8 @@
                 return out;
             }
 
+            // Each column's Select sits in the preview's header, over the column
+            // it fills, so what a choice does shows directly under it.
             function renderColumns() {
                 const m = w.mapping;
                 if (m.split === undefined) m.split = m.debit !== null && m.credit !== null;
@@ -473,19 +463,26 @@
                     + headers.map((h, i) => `<option value="${i}"${m[field] === i ? ' selected' : ''}>${esc(h || `Column ${i + 1}`)}</option>`).join('');
                 // A required field shows some column, so it holds one.
                 ['date', 'description'].concat(m.split ? [] : ['amount']).forEach((f) => { if (m[f] == null) m[f] = 0; });
-                const field = (label, f, required) => `<label class="ant-form-item"><span class="ant-form-item-label">${label}</span>
-                    ${selectHtml(options(f, required), `data-map="${f}"`)}</label>`;
+                const th = (label, f, required, cls = '') => `<th class="tx-map-th ${cls}"><label class="tx-map-field">
+                    <span class="tx-map-label">${label}</span>
+                    ${selectHtml(options(f, required), `data-map="${f}" aria-label="${label} column"`, true)}</label></th>`;
                 bodyEl.innerHTML = `
                     ${alertHtml('success', 'check-circle', `${w.file.name}: ${plural(w.table.rows.length, 'row')}`, 'Check which column holds what. The preview below updates as you change them.')}
-                    <div class="tx-import-map">
-                        ${field('Date', 'date', true)}
-                        ${field('Description', 'description', true)}
-                        ${m.split ? field('Money out', 'debit', false) + field('Money in', 'credit', false) : field('Amount', 'amount', true)}
-                        ${field('Notes', 'notes', false)}
-                        ${field('Balance', 'balance', false)}
+                    <div class="ant-table-wrapper tx-import-preview">
+                        <table class="ant-table ant-table-small ant-table-fixed">
+                            <thead><tr>
+                                ${th('Date', 'date', true, 'tx-p-date')}
+                                ${th('Description', 'description', true)}
+                                ${m.split
+                                    ? th('Money out', 'debit', false, 'tx-p-amt') + th('Money in', 'credit', false, 'tx-p-amt')
+                                    : th('Amount', 'amount', true, 'tx-p-amt')}
+                                ${th('Notes', 'notes', false, 'tx-p-notes')}
+                                ${th('Balance', 'balance', false, 'tx-p-amt')}
+                            </tr></thead>
+                            <tbody></tbody>
+                        </table>
                     </div>
                     ${m.split ? '' : `<label class="ant-checkbox-wrapper"><input type="checkbox" class="ant-checkbox" data-flip${w.flip ? ' checked' : ''}>This bank writes money out as a positive number</label>`}
-                    <div class="ant-table-wrapper tx-import-preview"></div>
                     <div class="ant-form-item-explain tx-import-map-error" role="alert"></div>`;
                 footer([{ act: 'back', label: 'Back' }, { act: 'cancel', label: 'Cancel' }, { act: 'continue', label: 'Continue', primary: true }]);
                 bodyEl.addEventListener('change', (e) => {
@@ -502,15 +499,19 @@
                 const { error } = mappingFor();
                 bodyEl.querySelector('.tx-import-map-error').textContent = error || '';
                 footEl.querySelector('[data-act="continue"]').disabled = !!error;
+                const split = w.mapping.split;
+                const cols = split ? 6 : 5;
                 const rows = readRows(w.table.rows.slice(0, 20), w.firstRowNum).parsed.slice(0, PREVIEW_ROWS);
-                bodyEl.querySelector('.tx-import-preview').innerHTML = rows.length ? `
-                    <table class="ant-table ant-table-small ant-table-fixed">
-                        <thead><tr><th class="tx-p-date">Date</th><th>Description</th><th class="tx-p-notes">Notes</th><th class="tx-p-amt ant-table-cell-end">Amount</th></tr></thead>
-                        <tbody>${rows.map((r) => `<tr><td class="tx-num">${esc(fmtDate(r.date))}</td>
-                            <td class="ant-table-cell-ellipsis" title="${esc(r.description)}">${esc(r.description)}</td>
-                            <td class="ant-table-cell-ellipsis ant-typography-secondary">${esc(r.notes || '')}</td>
-                            <td class="ant-table-cell-end">${flowAmount(r)}</td></tr>`).join('')}</tbody>
-                    </table>` : Ant.empty({ title: 'Nothing reads with these columns', desc: 'Pick the columns that hold the date, the description and the amount.', compact: true });
+                const amountCells = (r) => (split
+                    ? `<td class="ant-table-cell-end">${r.tx_type === 'income' ? '' : flowAmount(r)}</td><td class="ant-table-cell-end">${r.tx_type === 'income' ? flowAmount(r) : ''}</td>`
+                    : `<td class="ant-table-cell-end">${flowAmount(r)}</td>`);
+                bodyEl.querySelector('.tx-import-preview tbody').innerHTML = rows.length
+                    ? rows.map((r) => `<tr><td class="tx-num">${esc(fmtDate(r.date))}</td>
+                        <td class="ant-table-cell-ellipsis" title="${esc(r.description)}">${esc(r.description)}</td>
+                        ${amountCells(r)}
+                        <td class="ant-table-cell-ellipsis ant-typography-secondary">${esc(r.notes || '')}</td>
+                        <td class="ant-table-cell-end tx-num ant-typography-secondary">${r.balance == null ? '' : esc(signedMoney(r.balance))}</td></tr>`).join('')
+                    : `<tr><td colspan="${cols}">${Ant.empty({ title: 'Nothing reads with these columns', desc: 'Pick the columns that hold the date, the description and the amount.', compact: true })}</td></tr>`;
             }
 
             async function toReview() {
@@ -670,52 +671,55 @@
                     if (result.balances_applied || result.account_adopted) window.Store.invalidate('balance');
                 }
                 window.dispatchEvent(new Event('transactions:reload'));
-                w.result = result;
                 w.summary = `${plural(result.inserted, 'transaction')} imported. ${result.auto_categorized.toLocaleString()} categorized automatically.`;
-                if (firstRun) {
-                    show('Done');
-                } else {
-                    close();
-                    Ant.message.success(w.summary);
-                }
+                w.imported.push(w.account);
+                show('Done');
             }
 
-            // ── Done (first-run setup) ──
+            // ── Done ──
+            // A new account "is set up"; an existing one was imported into.
             function renderDone() {
-                dialog.querySelector('.tx-steps').innerHTML = '';
                 bodyEl.innerHTML = `<div class="tx-import-done">
                     <span class="tx-import-done-icon">${Ant.icon('check-circle')}</span>
-                    <div class="tx-import-done-title">${esc(w.account.label)} is set up</div>
+                    <div class="tx-import-done-title">${w.choice?.key ? `Imported into ${esc(w.account.label)}` : `${esc(w.account.label)} is set up`}</div>
                     <div class="ant-typography-secondary">${esc(w.summary)}</div></div>`;
                 footer([{ act: 'more', label: 'Import another account' }, { act: 'finish', label: 'Finish', primary: true }]);
                 footEl.querySelector('[data-act="finish"]').focus();
             }
 
-            footEl.addEventListener('click', (e) => {
-                const act = e.target.closest('[data-act]')?.dataset.act;
-                if (!act || w.busy) return;
-                if (act === 'cancel') close();
-                if (act === 'next') show('File');
-                if (act === 'back') show({ File: 'Account', Columns: 'File', Review: 'Columns' }[w.step]);
-                if (act === 'continue') toReview();
-                if (act === 'import') commit();
-                if (act === 'more' || act === 'finish') {
-                    w.left = true;
-                    close();
-                    if (act === 'more') opts.onUploadMore?.(w.result);
-                    else opts.onFinish?.(w.result);
-                }
-            });
-
-            if (!opts.account) {
+            // The accounts the Account step offers, fetched again before each
+            // round, since an import adopts or adds one.
+            async function loadAccounts() {
                 setBusy(true);
                 w.accounts = await fetchBalanceColumns();
                 setBusy(false);
             }
+
+            /** "Import another account": the same modal, from
+             *  the Account step, with nothing carried over but the list of
+             *  accounts already imported. */
+            async function again() {
+                Object.assign(w, { choice: null, account: null, file: null, table: null, mapping: null, flip: false, review: null, done: false });
+                await loadAccounts();
+                show('Account');
+            }
+
+            footEl.addEventListener('click', (e) => {
+                const act = e.target.closest('[data-act]')?.dataset.act;
+                if (!act || w.busy) return;
+                if (act === 'cancel' || act === 'finish') close();
+                if (act === 'next') show('File');
+                if (act === 'back') show({ File: 'Account', Columns: 'File', Review: 'Columns' }[w.step]);
+                if (act === 'continue') toReview();
+                if (act === 'import') commit();
+                if (act === 'more') again();
+            });
+
+            await loadAccounts();
             show(w.step);
         }
 
-        return { run, accountChoicesHtml, wireAccountChoices };
+        return { run };
     })();
 
     window.TxFileImport = TxFileImport;
