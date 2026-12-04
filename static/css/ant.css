@@ -711,6 +711,17 @@ a.ant-btn { text-decoration: none; }
     outline: 2px solid var(--ant-color-primary);
     outline-offset: 2px;
 }
+/* Disabled: greyed, no hover, so an unavailable box does not look clickable. */
+.ant-checkbox-wrapper:has(> .ant-checkbox:disabled) {
+    color: var(--ant-color-text-disabled);
+    cursor: not-allowed;
+}
+.ant-checkbox:disabled,
+.ant-checkbox-wrapper:hover .ant-checkbox:disabled {
+    border-color: var(--ant-color-border);
+    background: var(--ant-color-fill-tertiary);
+    cursor: not-allowed;
+}
 
 /* Segmented: a track of options, the chosen one lifted onto the surface.
    Its items are toggle buttons (aria-pressed). */

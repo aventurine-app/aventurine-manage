@@ -1068,39 +1068,34 @@
         let fetchToken = 0;
 
         const keepLabel = 'Keep current';
+        // Each field sits in the preview's header cell, over the column it
+        // changes, as in the import wizard's column mapping. Date, Description
+        // and Amount are editable for one row only; for several they are labels.
+        const th = (cls, name, control = '', explain = '') => `<th class="tx-edit-th ${cls}">${control
+            ? `<label class="tx-edit-field"><span class="tx-edit-label">${name}</span>${control}${explain ? `<span class="ant-form-item-explain" data-explain="${explain}"></span>` : ''}</label>`
+            : `<span class="tx-edit-label">${name}</span>`}</th>`;
         const fieldsHtml = `
-            <div class="tx-edit-grid">
-                ${single ? `
-                <label class="ant-form-item"><span class="ant-form-item-label">Date</span>
-                    <input type="date" class="ant-input" data-e="date" value="${esc(single.date)}" required></label>
-                <label class="ant-form-item"><span class="ant-form-item-label">Amount</span>
-                    <span class="ant-input-affix-wrapper"><span class="ant-input-prefix ant-input-prefix-text">${esc(window.CURRENCY_SYMBOL || '$')}</span>
-                    <input type="text" class="ant-input" data-e="amount" inputmode="decimal" autocomplete="off" value="${Number(single.amount).toFixed(2)}"></span>
-                    <span class="ant-form-item-explain" data-explain="amount"></span></label>
-                <label class="ant-form-item tx-edit-wide"><span class="ant-form-item-label">Description</span>
-                    <input type="text" class="ant-input" data-e="description" maxlength="200" value="${esc(single.description)}" spellcheck="false">
-                    <span class="ant-form-item-explain" data-explain="description"></span></label>` : ''}
-                <label class="ant-form-item"><span class="ant-form-item-label">Account</span>
-                    ${selectHtml(`<option value="${KEEP}">${keepLabel}</option><option value="">No account</option>${state.accounts.map((a) => `<option value="${esc(a.key)}">${esc(a.label)}</option>`).join('')}`, 'data-e="account"')}</label>
-                <label class="ant-form-item"><span class="ant-form-item-label">Category</span>
-                    ${selectHtml(flow
-                        ? `<option value="${KEEP}">${keepLabel}</option><option value="none">Uncategorized</option>${categoryOptionsHtml(flow)}`
-                        : '<option value="">Mixed money in and out</option>', `data-e="category"${flow ? '' : ' disabled'}`)}</label>
-                <label class="ant-form-item"><span class="ant-form-item-label">Tag</span>
-                    ${tagFieldHtml('data-e="tag"')}</label>
-                <label class="ant-form-item"><span class="ant-form-item-label">Notes</span>
-                    <input type="text" class="ant-input" data-e="notes" maxlength="500" placeholder="${single ? '' : keepLabel}" value="${esc(single ? single.notes || '' : '')}"></label>
-            </div>
             <div class="ant-table-wrapper tx-edit-preview">
                 <table class="ant-table ant-table-small ant-table-fixed">
-                    <thead><tr><th class="tx-p-date">Date</th><th>Description</th><th class="tx-p-acct">Account</th><th class="tx-p-cat">Category</th><th class="tx-p-tag">Tag</th><th class="tx-p-amt ant-table-cell-end">Amount</th></tr></thead>
+                    <thead><tr>
+                        ${th('tx-p-date', 'Date', single ? `<input type="date" class="ant-input" data-e="date" value="${esc(single.date)}" required>` : '')}
+                        ${th('', 'Description', single ? `<input type="text" class="ant-input" data-e="description" maxlength="200" value="${esc(single.description)}" spellcheck="false">` : '', 'description')}
+                        ${th('tx-p-acct', 'Account', selectHtml(`<option value="${KEEP}">${keepLabel}</option><option value="">No account</option>${state.accounts.map((a) => `<option value="${esc(a.key)}">${esc(a.label)}</option>`).join('')}`, 'data-e="account"'))}
+                        ${th('tx-p-cat', 'Category', selectHtml(flow
+                            ? `<option value="${KEEP}">${keepLabel}</option><option value="none">Uncategorized</option>${categoryOptionsHtml(flow)}`
+                            : '<option value="">Mixed money in and out</option>', `data-e="category"${flow ? '' : ' disabled'}`))}
+                        ${th('tx-p-tag', 'Tag', tagFieldHtml('data-e="tag"'))}
+                        ${th('tx-p-notes', 'Notes', `<input type="text" class="ant-input" data-e="notes" maxlength="500" placeholder="${single ? '' : keepLabel}" value="${esc(single ? single.notes || '' : '')}">`)}
+                        ${th('tx-p-amt ant-table-cell-end', 'Amount', single ? `<span class="ant-input-affix-wrapper"><span class="ant-input-prefix ant-input-prefix-text">${esc(window.CURRENCY_SYMBOL || '$')}</span>
+                            <input type="text" class="ant-input" data-e="amount" inputmode="decimal" autocomplete="off" value="${Number(single.amount).toFixed(2)}"></span>` : '', 'amount')}
+                    </tr></thead>
                     <tbody></tbody>
                 </table>
             </div>`;
 
         const { dialog, close, setTitle } = Ant.modal({
             title: '',
-            width: 860,
+            width: 1200,
             className: 'tx-wizard',
             canClose: () => !saving,
             body: `<div class="tx-steps"></div><div class="tx-step" data-step="edit">${fieldsHtml}</div>
@@ -1124,7 +1119,17 @@
         });
         const nextBtn = $('[data-act="next"]');
 
-        const target = () => (edit.category && edit.category !== 'none' ? Number(edit.category) : null);
+        // The category similar rows take: the one picked, or, while Category is
+        // "Keep current", the one every edited row already shares, so a row
+        // that is already categorized can pass it on without re-picking it.
+        const sharedCategory = (() => {
+            const ids = new Set(rows.map((t) => t.category_id ?? null));
+            return ids.size === 1 ? [...ids][0] : null;
+        })();
+        const target = () => {
+            if (edit.category === undefined) return flow ? sharedCategory : null;
+            return edit.category !== 'none' ? Number(edit.category) : null;
+        };
         const stepNames = () => (cascade && target() ? ['Edit', 'Find similar', 'Review'] : ['Edit', 'Review']);
 
         /** Read the controls into `edit`; undefined means keep. */
@@ -1188,12 +1193,15 @@
                 const amount = single && edit.amount > 0 ? edit.amount : t.amount;
                 const tagName = edit.tag !== undefined ? (edit.tag.name ?? null) : tagById(t.tag_id)?.name ?? null;
                 const tagChanged = edit.tag !== undefined && tagIdOf(edit.tag) !== (t.tag_id ?? null);
+                const notes = edit.notes !== undefined ? edit.notes : t.notes || '';
+                const notesChanged = notes !== (t.notes || '');
                 return `<tr>
                     <td class="tx-num">${changed(date !== t.date, esc(formatDate(date)))}</td>
                     <td class="ant-table-cell-ellipsis" title="${esc(desc)}">${changed(single && edit.description !== t.description, esc(desc))}</td>
                     <td>${edit.account !== undefined ? changed(true, esc(accountLabel(acct) ?? 'No account')) : accountTag(acct)}</td>
                     <td>${categoryTag(cat)}</td>
                     <td>${tagName ? changed(tagChanged, TxTags.tagHtml(tagName)) : changed(tagChanged, 'No tag')}</td>
+                    <td class="ant-table-cell-ellipsis" title="${esc(notes)}">${notes ? changed(notesChanged, esc(notes)) : changed(notesChanged, '<span class="ant-typography-secondary">No note</span>')}</td>
                     <td class="ant-table-cell-end">${amountHtml({ ...t, amount })}</td></tr>`;
             }).join('');
         }
@@ -1203,6 +1211,10 @@
             renderPreview();
             cascadeBox.disabled = !target();
             if (!target()) cascadeBox.checked = false;
+            const why = !flow ? 'The rows mix money in and out, so they cannot share a category'
+                : !target() ? 'Pick a category to give the similar transactions' : '';
+            if (why) $('.tx-cascade').dataset.tip = why;
+            else delete $('.tx-cascade').dataset.tip;
             cascade = cascadeBox.checked;
             nextBtn.disabled = !(changes().length || (cascade && target()));
             renderSteps();
@@ -1354,7 +1366,7 @@
                         </ul></div>
                     </div>
                 </div>
-                ${target() ? '<div class="ant-typography-secondary tx-review-note">Their descriptions are remembered, so future imports that match are categorized for you.</div>' : ''}`;
+                ${target() && (extra || edit.category !== undefined) ? '<div class="ant-typography-secondary tx-review-note">Their descriptions are remembered, so future imports that match are categorized for you.</div>' : ''}`;
             nextBtn.disabled = total === 0;
         }
 

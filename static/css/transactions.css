@@ -328,14 +328,6 @@ html[data-theme="dark"] .tx-tag-btn:hover .tx-tag { filter: brightness(1.15); }
     flex-wrap: wrap;
 }
 
-.tx-edit-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 12px 16px;
-    margin-bottom: 16px;
-}
-.tx-edit-wide { grid-column: 1 / -1; }
-
 .tx-edit-preview,
 .tx-match-table {
     max-height: 260px;
@@ -343,15 +335,37 @@ html[data-theme="dark"] .tx-tag-btn:hover .tx-tag { filter: brightness(1.15); }
     border: var(--ant-line-width) solid var(--ant-color-border-secondary);
     border-radius: var(--ant-radius-lg);
 }
+.tx-edit-preview { max-height: 360px; }
 .tx-match-table { max-height: 320px; }
 .tx-match-table:has(.ant-empty) { border: 0; }
-.tx-edit-preview .ant-table,
 .tx-match-table .ant-table { min-width: 600px; }
-/* The preview carries a Tag column the import tables do not, so its account
-   and category columns give up some width to keep Description readable. */
+/* The fields sit in the header cells, over the columns they change (as in
+   the import wizard's column mapping): each label on top, its control under
+   it, so a header with no control (several rows) still lines up its label. */
+.tx-edit-preview .ant-table { min-width: 960px; }
+.tx-edit-preview .tx-edit-th {
+    vertical-align: top;
+    padding-block: 8px;
+}
+.tx-edit-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.tx-edit-label { display: block; line-height: var(--ant-line-height-sm, 1.4); }
+.tx-edit-field .ant-select,
+.tx-edit-field .ant-input-affix-wrapper { width: 100%; min-width: 0; }
+.tx-edit-field .ant-select-selector,
+.tx-edit-field .ant-input { font-weight: normal; }
+.tx-edit-field .ant-form-item-explain:empty { display: none; }
+.tx-edit-preview .tx-p-date { width: 140px; }
 .tx-edit-preview .tx-p-acct,
 .tx-edit-preview .tx-p-cat { width: 140px; }
 .tx-edit-preview .tx-p-tag { width: 120px; }
+.tx-edit-preview .tx-p-notes { width: 140px; }
+.tx-edit-preview .tx-p-amt { width: 110px; }
+.tx-edit-preview .tx-p-amt .ant-input { text-align: end; }
 .tx-edit-preview thead th,
 .tx-match-table thead th {
     position: sticky;
