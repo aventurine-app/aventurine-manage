@@ -12,7 +12,7 @@
 // exactly as it contributes nothing there. Top Merchants still reads the ledger
 // directly: it ranks merchants, and the statement has no per-merchant cell.
 
-const { addMonthKey } = require('../services/forecast');
+const { addMonthKey, currentMonthKey } = require('../services/forecast');
 const { statementCells } = require('../services/statement');
 const { monthNumber } = require('../validate');
 
@@ -27,12 +27,6 @@ const DEFAULT_WINDOW = 12;
 // out rather than leaking a bucket the category selector never showed.
 const UNCAT_CELL = 'uncat_expense';
 const UNCAT_KEY = '__uncategorized__';
-
-/** Current local 'YYYY-MM'. */
-function currentMonthKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
 
 function trendsGet(ctx, { query }) {
   const db = ctx.db();

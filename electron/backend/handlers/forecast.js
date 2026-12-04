@@ -118,9 +118,15 @@ function directionSplit(db, { includeTransfers, accountKey }) {
   const catTypes = new Map(
     db.prepare('SELECT id, cat_type FROM categories').all().map((c) => [c.id, c.cat_type])
   );
-  const all = db.prepare('SELECT * FROM transactions ORDER BY date').all();
-  const owned = accountKey ? all.filter((t) => t.account_key === accountKey) : [];
-  const rows = owned.length ? owned : all;
+  // Only the columns the projection reads, and the account filter in SQL, so
+  // a large ledger is not copied out row by row just to be discarded.
+  const cols = 'date, description, amount, category_id, tx_type';
+  const owned = accountKey
+    ? db.prepare(`SELECT ${cols} FROM transactions WHERE account_key = ? ORDER BY date`).all(accountKey)
+    : [];
+  const rows = owned.length
+    ? owned
+    : db.prepare(`SELECT ${cols} FROM transactions ORDER BY date`).all();
 
   const income = [];
   const expense = [];

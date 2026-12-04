@@ -18,17 +18,12 @@
 
 const { merchantKey, resolvedName } = require('../services/merchantKey');
 const { commonSearchTerm } = require('../services/merchantSearch');
-const { addMonthKey } = require('../services/forecast');
+const { addMonthKey, currentMonthKey } = require('../services/forecast');
 const { buildInflation, buildCategoryTrends } = require('../services/inflation');
 const { buildBeta } = require('../services/lifestyleBeta');
 
 const UNCAT_KEY = '__uncategorized__';
 const DIRECTION = `(CASE WHEN t.category_id IS NULL THEN t.tx_type ELSE c.cat_type END)`;
-
-function currentMonthKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
 
 function inflationGet(ctx) {
   const db = ctx.db();
@@ -68,10 +63,11 @@ function inflationGet(ctx) {
     const ck = r.cat_key || UNCAT_KEY;
     g.cats.set(ck, (g.cats.get(ck) || 0) + amount);
     g.descs.push(r.description);
-    // Date-ordered rows: the newest label wins, as on Top Merchants.
-    g.name = resolvedName(r) || String(r.description || '').trim();
+    g.newest = r; // date-ordered rows, so this ends on the newest
   }
   for (const g of groups.values()) {
+    // The newest label wins, as on Top Merchants.
+    g.name = resolvedName(g.newest) || String(g.newest.description || '').trim();
     g.category = [...g.cats.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
   }
 

@@ -63,9 +63,23 @@ function makeKeyResolver() {
 
 // ── ISO-date arithmetic (dates stay 'YYYY-MM-DD' strings) ────────────────────
 
+// Detection and the forecast measure the gap between every pair of
+// neighbouring charges, so one date string is parsed many times: ~140k parses
+// for a 20k-row ledger holding under 2,000 distinct dates. Parsed values are
+// kept (a pure function of the string, so never stale). The cap only stops
+// unbounded growth; past it the cache starts over.
+const UTC_CACHE_MAX = 20000;
+const utcCache = new Map();
+
 function toUTC(iso) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return Date.UTC(y, m - 1, d);
+  let ms = utcCache.get(iso);
+  if (ms === undefined) {
+    const [y, m, d] = iso.split('-').map(Number);
+    ms = Date.UTC(y, m - 1, d);
+    if (utcCache.size >= UTC_CACHE_MAX) utcCache.clear();
+    utcCache.set(iso, ms);
+  }
+  return ms;
 }
 
 function fromUTC(ms) {

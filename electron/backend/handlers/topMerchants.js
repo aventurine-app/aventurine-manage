@@ -75,7 +75,7 @@
 
 const { merchantKey, resolvedName } = require('../services/merchantKey');
 const { commonSearchTerm } = require('../services/merchantSearch');
-const { addMonthKey } = require('../services/forecast');
+const { addMonthKey, currentMonthKey } = require('../services/forecast');
 const { round2, bad } = require('../validate');
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -93,12 +93,6 @@ const TOP_N = 20;
 // this endpoint has to answer to the same string; the ledger side of it is
 // simply "no category".
 const UNCAT_KEY = '__uncategorized__';
-
-/** Current local 'YYYY-MM'. */
-function currentMonthKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
 
 function topMerchantsGet(ctx, { query }) {
   const db = ctx.db();
@@ -205,11 +199,16 @@ function topMerchantsGet(ctx, { query }) {
     // both cards of this tab colour it from the same entry in the ramp.
     const catKey = r.cat_key || UNCAT_KEY;
     g.cats.set(catKey, (g.cats.get(catKey) || 0) + amount);
-    // Rows arrive date-ordered, so the newest label is kept — for an unnamed
-    // group that is the most recent raw description, the same row the ledger
-    // shows at the top of the merchant's history.
-    g.name = resolvedName(r) || String(r.description || '').trim();
+    // Rows arrive date-ordered, so the newest row is kept and named once
+    // after the loop (see below).
+    g.newest = r;
     g.last_date = r.date;
+  }
+  // The newest label wins — for an unnamed group that is the most recent raw
+  // description, the same row the ledger shows at the top of the merchant's
+  // history.
+  for (const g of groups.values()) {
+    g.name = resolvedName(g.newest) || String(g.newest.description || '').trim();
   }
 
   // The ONE category each bar is drawn in, resolved before the ranking because

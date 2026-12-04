@@ -30,7 +30,10 @@ test('inflation: the latest 3 months against the same 3 months a year earlier', 
   assert.equal(t.change, 0.2);
   assert.equal(t.rate, 0.2);
   assert.equal(t.steady, true);
-  assert.equal(t.points.length, 24);
+  // Only the visits the chart plots: Sep 2024 through Nov 2025.
+  assert.equal(t.points.length, 15);
+  assert.deepEqual(t.points[0], ['2024-09-27', 10]);
+  assert.deepEqual(t.points.at(-1), ['2025-11-21', 12]);
 });
 
 test('inflation: an explicit as-of month moves both windows', () => {

@@ -645,6 +645,29 @@ async function createWindow() {
         else if (cmd === 'browser-forward') win.webContents.send('nav-command', 'forward');
     });
 
+    // A crashed renderer (out of memory, a GPU fault) leaves a blank window
+    // with no way back short of quitting. Reload the page instead, unless it
+    // keeps crashing: past the cap the page itself is the fault, and the
+    // error box says so rather than reloading forever. The database lives in
+    // this process, so every write that already returned is safe either way.
+    const CRASH_WINDOW_MS = 60_000;
+    const CRASH_RELOADS_MAX = 3;
+    let crashTimes = [];
+    win.webContents.on('render-process-gone', (_e, details) => {
+        if (details.reason === 'clean-exit' || win.isDestroyed()) return;
+        console.error('[electron] renderer gone:', details.reason, details.exitCode);
+        const now = Date.now();
+        crashTimes = crashTimes.filter((t) => now - t < CRASH_WINDOW_MS);
+        crashTimes.push(now);
+        if (crashTimes.length > CRASH_RELOADS_MAX) {
+            dialog.showErrorBox('Aventurine Manage',
+                `The window stopped responding several times in a row (${details.reason}). `
+                + 'Restart Aventurine Manage. Changes you already saved are safe.');
+            return;
+        }
+        win.webContents.reload();
+    });
+
     mainWindow = win;
     win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
 

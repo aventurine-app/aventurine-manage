@@ -81,7 +81,12 @@ function profile(visits) {
  * qualify. `visits` is [{ date: 'YYYY-MM-DD', amount }] in any order.
  */
 function merchantTrend(visits, asOf) {
-  const p = profile(visits);
+  return trendOf(profile(visits), asOf);
+}
+
+/** merchantTrend from an already-built profile(), for a caller that needs the
+ *  profile too (buildInflation), so the visits are cleaned and sorted once. */
+function trendOf(p, asOf) {
   if (!p) return null;
   const { v, amounts, med, cv } = p;
   const w = windowsFor(asOf || ymOf(v[v.length - 1].date));
@@ -110,7 +115,13 @@ function merchantTrend(visits, asOf) {
     rate: round(change, 4),
     cv: round(cv, 3),
     steady: cv <= VARIED_CV,
-    points: v.map((x) => [x.date, round(x.amount)]),
+    // The visits chart (pages/insights.js drawVisits) plots only the span from
+    // the year-ago window to the recent one, so only those visits are sent. A
+    // category's full history is tens of thousands of rows, most of a 1 MB
+    // response that the page would discard.
+    points: v
+      .filter((x) => { const ym = ymOf(x.date); return ym >= w.prior[0] && ym <= w.recent[1]; })
+      .map((x) => [x.date, round(x.amount)]),
   };
 }
 
@@ -194,7 +205,7 @@ function buildInflation(groupsIn, asOf) {
   for (const g of groups) {
     const p = profile(g.visits);
     if (p && p.cv <= VARIED_CV) steadyProfiles.push(p);
-    const t = p && merchantTrend(g.visits, at);
+    const t = trendOf(p, at);
     if (t) merchants.push({ key: g.key, name: g.name, category: g.category || null, ...t });
   }
   merchants.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));

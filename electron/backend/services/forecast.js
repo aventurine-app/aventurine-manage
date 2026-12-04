@@ -40,7 +40,7 @@
 // lowering it (see windowAverages' `activeMonths`).
 
 const {
-  localTodayIso, normaliseDesc, classifyCycle, median,
+  localTodayIso, makeKeyResolver, classifyCycle, median,
   addMonths, addDays, daysBetween, CYCLE_MONTHS,
 } = require('./predictions');
 const { round2 } = require('../validate');
@@ -89,6 +89,11 @@ function addMonthKey(key, n) {
   const year = Math.floor(total / 12);
   const month = (total % 12) + 1;
   return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+/** The current LOCAL month, 'YYYY-MM' (see predictions.localTodayIso). */
+function currentMonthKey() {
+  return monthKey(localTodayIso());
 }
 
 // ── Historical baseline ──────────────────────────────────────────────────────
@@ -185,9 +190,10 @@ function stepDate(iso, name, days) {
  */
 function recurringPatterns(rows, todayIso) {
   const groups = new Map();
+  const keyOf = makeKeyResolver(); // memoized normaliseDesc; descriptions repeat
   for (const t of rows) {
     if (!t.date) continue;
-    const key = normaliseDesc(t.description);
+    const key = keyOf(t);
     if (!key) continue;
     let arr = groups.get(key);
     if (!arr) { arr = []; groups.set(key, arr); }
@@ -496,6 +502,7 @@ module.exports = {
   recurringMonthlyRate,
   placeRecurring,
   addMonthKey,
+  currentMonthKey,
   horizonEnd,
   weekCount,
   weekIndexOf,

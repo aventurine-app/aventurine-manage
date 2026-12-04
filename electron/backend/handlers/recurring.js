@@ -28,7 +28,7 @@ const {
   detectRecurringSeries, normaliseDesc, makeKeyResolver, localTodayIso, addDays,
   daysBetween, CYCLE_DAYS,
 } = require('../services/predictions');
-const { addMonthKey } = require('../services/forecast');
+const { addMonthKey, currentMonthKey } = require('../services/forecast');
 // Cadence lives here now. placeRecurring (services/forecast.js) is deliberately
 // NOT used any more: it steps a nominal gap, which is all the Balance Forecast's
 // own privately detected patterns need, and it has no model of a chosen weekday,
@@ -46,12 +46,6 @@ const { suggestMerchants } = require('../services/merchantSuggest');
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const CYCLE_NAMES = Object.keys(CYCLE_DAYS);
 const DIRECTION_NAMES = ['income', 'expense', 'transfer'];
-
-/** Current local 'YYYY-MM'. */
-function currentMonthKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
 
 /**
  * The cadence rule stored on an override row, or null when the row carries no

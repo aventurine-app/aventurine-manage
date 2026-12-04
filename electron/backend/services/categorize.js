@@ -34,6 +34,60 @@ const AUTO_APPLY_CONFIDENCE = 0.8;
 // prefix of it ("uber"); computed once at load.
 const MERCHANTS_BY_LEN = [...MERCHANTS].sort((a, b) => b[0].length - a[0].length);
 
+// ── Needle index ─────────────────────────────────────────────────────────────
+// Reports name merchants at read time (merchantKey.resolvedName), once per
+// ledger row, so this lookup is hot. Checking all ~2,900 needles with
+// includes() for every row cost ~30 µs a row, most of a second on a 20k-row
+// ledger. Instead each needle is filed under its first PREFIX_LEN characters,
+// and a lookup only tries the needles that could start at each position of
+// the description.
+//
+// The answer is identical to the full scan: a needle is a substring exactly
+// when it starts at some position. "First in list order wins" is kept by
+// giving each needle its list position (rank) and returning the lowest-ranked
+// match found at any position.
+const PREFIX_LEN = 3; // the shortest needle's length; checked at load below
+
+function buildNeedleIndex(list, extra = () => null) {
+  const buckets = new Map();
+  list.forEach(([needle, key], rank) => {
+    if (needle.length < PREFIX_LEN) {
+      throw new Error(`lexicon needle "${needle}" is shorter than ${PREFIX_LEN} characters`);
+    }
+    const prefix = needle.slice(0, PREFIX_LEN);
+    let bucket = buckets.get(prefix);
+    if (!bucket) buckets.set(prefix, (bucket = []));
+    bucket.push({ needle, key, rank, extra: extra(needle) });
+  });
+  // Rank order inside a bucket lets a lookup stop at the bucket's first match.
+  for (const bucket of buckets.values()) bucket.sort((a, b) => a.rank - b.rank);
+  return buckets;
+}
+
+/** The lowest-ranked entry whose needle occurs in `cleaned` and passes
+ *  `accept`, or null. */
+function findNeedle(index, cleaned, accept = () => true) {
+  let best = null;
+  for (let i = 0; i + PREFIX_LEN <= cleaned.length; i++) {
+    const bucket = index.get(cleaned.slice(i, i + PREFIX_LEN));
+    if (!bucket) continue;
+    for (const e of bucket) {
+      if (best && e.rank >= best.rank) break;
+      if (cleaned.startsWith(e.needle, i) && accept(e)) {
+        best = e;
+        break;
+      }
+    }
+  }
+  return best;
+}
+
+// Merchants carry their display name (null for generic needles that
+// categorize but must not rename), so a lookup never re-derives it.
+const MERCHANT_INDEX = buildNeedleIndex(MERCHANTS_BY_LEN, merchantDisplayFor);
+const KEYWORD_INDEX = buildNeedleIndex(KEYWORDS);
+const hasDisplayName = (e) => e.extra != null;
+
 /** Tiers 1-2 only (merchant lexicon, then keyword rules) — the deterministic,
  *  substring-matched layer. Exposed separately from categorize() so the trainer
  *  can measure what the lexicon alone leaves blank without running tier 3,
@@ -43,15 +97,13 @@ function lexiconCategorize(description) {
   const cleaned = normaliseMerchant(description);
   if (!cleaned) return null;
 
-  for (const [needle, key] of MERCHANTS_BY_LEN) {
-    if (cleaned.includes(needle)) {
-      return { categoryKey: key, confidence: MERCHANT_CONFIDENCE, source: 'merchant' };
-    }
+  const merchant = findNeedle(MERCHANT_INDEX, cleaned);
+  if (merchant) {
+    return { categoryKey: merchant.key, confidence: MERCHANT_CONFIDENCE, source: 'merchant' };
   }
-  for (const [needle, key] of KEYWORDS) {
-    if (cleaned.includes(needle)) {
-      return { categoryKey: key, confidence: KEYWORD_CONFIDENCE, source: 'keyword' };
-    }
+  const keyword = findNeedle(KEYWORD_INDEX, cleaned);
+  if (keyword) {
+    return { categoryKey: keyword.key, confidence: KEYWORD_CONFIDENCE, source: 'keyword' };
   }
   return null;
 }
@@ -126,13 +178,8 @@ function applyBuiltinCategorize(db, transactions) {
 function merchantDisplayName(description) {
   const cleaned = normaliseMerchant(description);
   if (!cleaned) return null;
-  for (const [needle] of MERCHANTS_BY_LEN) {
-    if (cleaned.includes(needle)) {
-      const name = merchantDisplayFor(needle);
-      if (name) return name;
-    }
-  }
-  return null;
+  const hit = findNeedle(MERCHANT_INDEX, cleaned, hasDisplayName);
+  return hit ? hit.extra : null;
 }
 
 /**

@@ -192,21 +192,26 @@
         return Number.isFinite(v) ? v : null;
     };
 
-    function matches(t) {
+    /** The current filters as a row predicate. Built once per pass so the
+     *  query and the amount bounds are parsed once, not once per row: the
+     *  predicate runs over the whole ledger on every keystroke. */
+    function rowFilter() {
         const f = state.filters;
         const q = f.name.trim().toLowerCase();
-        if (q && !`${t.description || ''}\n${t.display_name || ''}\n${t.notes || ''}`.toLowerCase().includes(q)) return false;
-        if (f.dateFrom && t.date < f.dateFrom) return false;
-        if (f.dateTo && t.date > f.dateTo) return false;
-        if (f.type.length && !f.type.includes(t.tx_type)) return false;
-        if (f.account.length && !f.account.includes(t.account_key ?? 'none')) return false;
-        if (f.category.length && !f.category.includes(t.category_id == null ? 'none' : String(t.category_id))) return false;
-        if (f.tag.length && !f.tag.includes(t.tag_id == null ? 'none' : String(t.tag_id))) return false;
         const min = parseAmount(f.amountMin);
         const max = parseAmount(f.amountMax);
-        if (min !== null && t.amount < min) return false;
-        if (max !== null && t.amount > max) return false;
-        return true;
+        return (t) => {
+            if (q && !`${t.description || ''}\n${t.display_name || ''}\n${t.notes || ''}`.toLowerCase().includes(q)) return false;
+            if (f.dateFrom && t.date < f.dateFrom) return false;
+            if (f.dateTo && t.date > f.dateTo) return false;
+            if (f.type.length && !f.type.includes(t.tx_type)) return false;
+            if (f.account.length && !f.account.includes(t.account_key ?? 'none')) return false;
+            if (f.category.length && !f.category.includes(t.category_id == null ? 'none' : String(t.category_id))) return false;
+            if (f.tag.length && !f.tag.includes(t.tag_id == null ? 'none' : String(t.tag_id))) return false;
+            if (min !== null && t.amount < min) return false;
+            if (max !== null && t.amount > max) return false;
+            return true;
+        };
     }
 
     const signed = (t) => (t.tx_type === 'income' ? t.amount : -t.amount);
@@ -218,7 +223,7 @@
 
     /** The filtered rows in the order on screen. */
     function visibleRows() {
-        const rows = state.rows.filter(matches);
+        const rows = state.rows.filter(rowFilter());
         const { key, order } = state.sort;
         if (key) {
             const by = SORTERS[key];
@@ -321,13 +326,14 @@
         pager.hidden = !visible.length;
         ui.pager.update({ current: state.page, pageSize: state.pageSize, total: visible.length });
 
-        syncSelectionUi();
+        syncSelectionUi(page);
         syncFilterChrome();
         document.getElementById('tx-export-btn').disabled = !state.rows.length;
     }
 
-    function syncSelectionUi() {
-        const page = pageOf(visibleRows());
+    /** `page` is the rows on screen; render() passes the page it just drew
+     *  rather than filtering and sorting the whole ledger a second time. */
+    function syncSelectionUi(page = pageOf(visibleRows())) {
         const onPage = page.filter((t) => state.selected.has(t.id)).length;
         const all = document.getElementById('tx-select-all');
         if (all) {
