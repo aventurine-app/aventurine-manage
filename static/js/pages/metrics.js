@@ -88,7 +88,9 @@
   // as zeroes, which is what the year scope already does with an empty year.
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'];
-  const ENTIRE_YEAR = 'Entire year';
+  const ENTIRE_YEAR = I18N.t('Entire year');
+  // MONTHS are the data's keys (English); what a person reads for each.
+  const monthLabel = (m) => I18N.monthLong(MONTHS.indexOf(m));
 
   const state = {
     years: [],    // the /api/report-card year rows, newest first
@@ -200,7 +202,7 @@
    * as good news.)
    */
   function changePill(change, goodWhenUp) {
-    if (!change) return '<span class="met-change met-change-none">first year</span>';
+    if (!change) return `<span class="met-change met-change-none">${I18N.t('first year')}</span>`;
     const usePct = change.pct != null && Number.isFinite(change.pct);
     const delta = usePct ? change.pct : change.abs;
     const epsilon = usePct ? 0.0005 : 0.005;
@@ -218,8 +220,8 @@
     const text = usePct ? fmtPct(Math.abs(change.pct)) : fmtMoney(Math.abs(change.abs));
     // The caret is a picture of the direction; the words say it for a screen
     // reader, since the sign of the figure is dropped beside the caret.
-    const word = up ? 'up ' : down ? 'down ' : '';
-    return `<span class="met-change met-change-${tone}">${caret}<span class="ant-visually-hidden">${word}</span>${escapeHtml(text)}<span class="met-change-suffix">YoY</span></span>`;
+    const word = up ? `${I18N.t('up')} ` : down ? `${I18N.t('down')} ` : '';
+    return `<span class="met-change met-change-${tone}">${caret}<span class="ant-visually-hidden">${word}</span>${escapeHtml(text)}<span class="met-change-suffix">${I18N.t('YoY')}</span></span>`;
   }
 
   /** One headline figure as Ant's Statistic: the title, the value, the change
@@ -240,7 +242,7 @@
   // stop the verdict from being carried by colour alone; they go in the one
   // aria-label the gauge exposes, not on screen, because the ticks and the pin's
   // position already say it visually.
-  const TONE_WORD = { good: 'on target', caution: 'caution', bad: 'off target' };
+  const TONE_WORD = { good: I18N.t('on target'), caution: I18N.t('caution'), bad: I18N.t('off target') };
 
   /**
    * The range a ratio lands in: the FIRST band whose `to` it does not exceed, so
@@ -276,13 +278,13 @@
     if (!bands || !bands.length) return '';
     const hit = bandFor(bands, ratio);
     const reading = hit
-      ? `${fmtPct(ratio)}, ${TONE_WORD[hit.tone]}, in the ${fmtPct(hit.from)} to ${fmtPct(hit.to)} range`
-      : 'no value for this year';
+      ? I18N.t('{value}, {verdict}, in the {from} to {to} range', { value: fmtPct(ratio), verdict: TONE_WORD[hit.tone], from: fmtPct(hit.from), to: fmtPct(hit.to) })
+      : I18N.t('no value for this year');
     pending.gauges.push({ key, ratio, bands, hit });
     // A ratio with no value has nowhere on the track to stand, so it says so
     // above the track instead of leaving the tile with a label and an empty gauge.
     return `<div class="met-gauge" role="img" aria-label="${escapeHtml(`${label}: ${reading}`)}">
-      ${hit ? '' : '<span class="met-gauge-none">N/A</span>'}
+      ${hit ? '' : `<span class="met-gauge-none">${I18N.t('N/A')}</span>`}
       <div class="met-gauge-chart" data-gauge="${key}"></div>
     </div>`;
   }
@@ -409,27 +411,27 @@
 
   function figuresBody(y) {
     return `<div class="met-figures">
-      ${figure('Income', y.income, y.changes.income, true, 'income')}
-      ${figure('Expenses', y.expenses, y.changes.expenses, false, 'expenses')}
-      ${figure('Net', y.net, y.changes.net, true, 'net')}
-      ${figure('Savings', y.saved, y.changes.saved, true, 'saved')}
-      ${figure('Invested', y.invested, y.changes.invested, true, 'invested')}
+      ${figure(I18N.t('Income'), y.income, y.changes.income, true, 'income')}
+      ${figure(I18N.t('Expenses'), y.expenses, y.changes.expenses, false, 'expenses')}
+      ${figure(I18N.t('Net'), y.net, y.changes.net, true, 'net')}
+      ${figure(I18N.t('Savings'), y.saved, y.changes.saved, true, 'saved')}
+      ${figure(I18N.t('Invested'), y.invested, y.changes.invested, true, 'invested')}
     </div>`;
   }
 
   function vitalsBody(y) {
     return `<div class="met-metrics">
-      ${metric('Expense-to-Income', y.metrics.expenseToIncome,
-        'Total expenses divided by total income.',
+      ${metric(I18N.t('Expense-to-Income'), y.metrics.expenseToIncome,
+        I18N.t('Total expenses divided by total income.'),
         { key: 'expenseToIncome' })}
-      ${metric('Debt-to-Income', y.metrics.debtToIncome,
-        'Total debt from your Balance Sheet (latest month this year) divided by the year’s income.',
+      ${metric(I18N.t('Debt-to-Income'), y.metrics.debtToIncome,
+        I18N.t('Total debt from your Balance Sheet (latest month this year) divided by the year’s income.'),
         { key: 'debtToIncome' })}
-      ${metric('Savings Rate', y.metrics.savingsRate,
-        'The share of income you moved into your own savings or brokerage accounts, across every transfer category.',
+      ${metric(I18N.t('Savings Rate'), y.metrics.savingsRate,
+        I18N.t('The share of income you moved into your own savings or brokerage accounts, across every transfer category.'),
         { key: 'savingsRate' })}
-      ${metric('Investing Rate', y.metrics.investedRate,
-        'The share of income that went to the Investing category specifically. Money moved to any other transfer category counts towards the savings rate, not this one.',
+      ${metric(I18N.t('Investing Rate'), y.metrics.investedRate,
+        I18N.t('The share of income that went to the Investing category specifically. Money moved to any other transfer category counts towards the savings rate, not this one.'),
         { key: 'investedRate' })}
     </div>`;
   }
@@ -448,9 +450,9 @@
     if (vitals) vitals.hidden = !y;
     if (!y) {
       host.innerHTML = Ant.empty({
-        title: 'No metrics yet',
-        desc: 'Add a year of income and expenses and Aventurine Manage works out the ratios behind it, and grades the year against six money goals.',
-        action: { label: 'Add transactions', href: '/transactions' },
+        title: I18N.t('No metrics yet'),
+        desc: I18N.t('Add a year of income and expenses and Aventurine Manage works out the ratios behind it, and grades the year against six money goals.'),
+        action: { label: I18N.t('Add transactions'), href: '/transactions' },
       });
       return;
     }
@@ -481,11 +483,11 @@
     const monthBtn = document.getElementById('metrics-month-btn');
     const heading = document.getElementById('metrics-year-heading');
     const none = state.year == null;
-    if (btn) UI.setPickerLabel(btn, none ? 'No data' : String(state.year));
-    if (monthBtn) UI.setPickerLabel(monthBtn, state.month || ENTIRE_YEAR);
+    if (btn) UI.setPickerLabel(btn, none ? I18N.t('No data') : String(state.year));
+    if (monthBtn) UI.setPickerLabel(monthBtn, state.month ? monthLabel(state.month) : ENTIRE_YEAR);
     if (heading) {
       heading.textContent = none ? ''
-        : state.month ? `${state.month} ${state.year}` : String(state.year);
+        : state.month ? I18N.t('{month} {year}', { month: monthLabel(state.month), year: state.year }) : String(state.year);
     }
   }
 
@@ -516,12 +518,12 @@
     // data-month is empty for the whole-year option, which is what state.month
     // being null means — one attribute covers both cases with no sentinel.
     menu.innerHTML = [`<button type="button" data-month="">${ENTIRE_YEAR}</button>`]
-      .concat(MONTHS.map((m) => `<button type="button" data-month="${m}">${m}</button>`))
+      .concat(MONTHS.map((m) => `<button type="button" data-month="${m}">${monthLabel(m)}</button>`))
       .join('');
     // Pin the half to its widest caption, so picking September does not widen
     // the pair and shove the seam sideways under the year beside it.
     UI.lockPickerWidth(document.getElementById('metrics-month-btn'),
-      [ENTIRE_YEAR].concat(MONTHS));
+      [ENTIRE_YEAR].concat(MONTHS.map(monthLabel)));
   }
 
   function wirePickers() {

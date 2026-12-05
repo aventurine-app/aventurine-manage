@@ -386,7 +386,7 @@
             if (zIndex) overlay.style.zIndex = String(zIndex);
             overlay.innerHTML = `
             <div class="confirm-dialog${className ? ' ' + className : ''}">
-                <button class="dialog-close-btn" aria-label="Close">×</button>
+                <button class="dialog-close-btn" aria-label="${I18N.t('Close')}">×</button>
                 ${bodyHtml}
             </div>`;
 
@@ -420,13 +420,13 @@
         // confirm button is pressed, false on every other way out. `message`
         // is trusted markup (see dialog). `danger` picks the red button, for
         // destructive actions; otherwise the primary one.
-        function confirm({ message, confirmLabel = 'Delete', danger = true, zIndex = null }) {
+        function confirm({ message, confirmLabel = I18N.t('Delete'), danger = true, zIndex = null }) {
             return new Promise((resolve) => {
                 let confirmed = false;
                 const { overlay, close } = dialog(`
                 ${message}
                 <div class="confirm-actions">
-                    <button class="button-secondary confirm-cancel">Cancel</button>
+                    <button class="button-secondary confirm-cancel">${I18N.t('Cancel')}</button>
                     <button class="${danger ? 'db-btn db-btn-danger confirm-delete' : 'button-primary confirm-add'}">${escapeHtml(confirmLabel)}</button>
                 </div>`, { zIndex, dismissOnBackdrop: true, onClose: () => resolve(confirmed) });
                 overlay.querySelector('.confirm-actions > :last-child').addEventListener('click', () => {

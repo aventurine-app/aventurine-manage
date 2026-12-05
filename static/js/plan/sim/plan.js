@@ -187,8 +187,16 @@
     // strings (not month offsets) so moving the plan's start leaves a dated
     // event on its date.
     const YM_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
-    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    // Words a person reads are in the app's language in the renderer
+    // (core/i18n.js) and English under Node (the backend and the tests). T_
+    // also marks them for the translation catalog (electron/scripts/i18n.js).
+    const LOCAL = typeof I18N !== 'undefined' ? I18N : null;
+    const T_ = (text, vars) => {
+        const words = LOCAL ? LOCAL.t(text) : text;
+        return vars ? words.replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? String(vars[k]) : m)) : words;
+    };
+    const MONTHS = LOCAL ? Array.from({ length: 12 }, (_, i) => LOCAL.monthShort(i))
+        : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     function ymParse(ym) {
         const m = typeof ym === 'string' ? YM_RE.exec(ym) : null;
@@ -226,7 +234,7 @@
     /** 'Oct 2026'. */
     function ymLabel(ym) {
         const p = ymParse(ym);
-        return p ? `${MONTHS[p.m - 1]} ${p.y}` : '';
+        return p ? T_('{month} {year}', { month: MONTHS[p.m - 1], year: p.y }) : '';
     }
 
     // ── Ids ────────────────────────────────────────────────────────────────
@@ -374,7 +382,7 @@
      *  any of `fields` over it. */
     function createGoal(fields = {}) {
         const goal = {
-            id: newId('g'), name: 'New goal',
+            id: newId('g'), name: T_('New goal'),
             metric: 'net-worth', op: 'gte', unit: 'amount', value: 100000, of: 'expenses',
             due: 'date', by: defaultBy(), age: null, color: GOAL_COLORS[0],
         };
@@ -395,7 +403,7 @@
 
     // ── Construction ───────────────────────────────────────────────────────
 
-    function createPlan({ name = 'Untitled plan', start = ymNow(), years = 5 } = {}) {
+    function createPlan({ name = T_('Untitled plan'), start = ymNow(), years = 5 } = {}) {
         const now = new Date().toISOString();
         return {
             id: newId('p'),

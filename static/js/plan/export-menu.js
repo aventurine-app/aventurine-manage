@@ -17,16 +17,16 @@
 (function () {
     const CHOICES = [
         {
-            format: 'pdf', icon: 'file-pdf', title: 'PDF Report',
-            desc: 'Charts, figures, goals and a year-by-year table.',
+            format: 'pdf', icon: 'file-pdf', title: I18N.t('PDF Report'),
+            desc: I18N.t('Charts, figures, goals and a year-by-year table.'),
         },
         {
-            format: 'csv', icon: 'file-csv', title: 'Spreadsheet (CSV)',
-            desc: 'Every month\'s income, spending and balances, for Excel, Numbers or Google Sheets.',
+            format: 'csv', icon: 'file-csv', title: I18N.t('Spreadsheet (CSV)'),
+            desc: I18N.t('Every month’s income, spending and balances, for Excel, Numbers or Google Sheets.'),
         },
         {
-            format: 'json', icon: 'file-code', title: 'Plan File (JSON)',
-            desc: 'The whole plan, to import into Aventurine again.',
+            format: 'json', icon: 'file-code', title: I18N.t('Plan File (JSON)'),
+            desc: I18N.t('The whole plan, to import into Aventurine again.'),
         },
     ];
 
@@ -38,7 +38,7 @@
         if (!entries.length) return;
         const r = await PlanReport.save({ entries, goals: PlanStore.state.goals, title });
         if (r.error) planNotice(r.error, { type: 'error' });
-        else if (r.saved) planNotice('Report saved.', { type: 'success' });
+        else if (r.saved) planNotice(I18N.t('Report saved.'), { type: 'success' });
     }
 
     /** Run `work`, telling the user if it fails. */
@@ -47,7 +47,7 @@
             await work();
         } catch (e) {
             console.error('[export] failed:', e);
-            planNotice('The export did not finish. Try again in a moment.', { type: 'error' });
+            planNotice(I18N.t('The export did not finish. Try again in a moment.'), { type: 'error' });
         }
     }
 
@@ -59,7 +59,7 @@
     /** A plan's Export…: pick a format, and it is made at once. */
     function plan(id) {
         const { dialog, close } = Ant.modal({
-            title: `Export ${PlanStore.planName(id)}`,
+            title: I18N.t('Export {name}', { name: PlanStore.planName(id) }),
             body: `<div class="export-choices">${CHOICES.map((c) => `
                 <button class="export-choice" type="button" data-format="${c.format}">
                     ${planIcon(c.icon)}
@@ -68,7 +68,7 @@
                         <span class="export-choice-desc">${escapeHtml(c.desc)}</span>
                     </span>
                 </button>`).join('')}</div>`,
-            footer: '<button type="button" class="ant-btn ant-btn-default" data-cancel>Cancel</button>',
+            footer: `<button type="button" class="ant-btn ant-btn-default" data-cancel>${I18N.t('Cancel')}</button>`,
             width: 440,
         });
         dialog.addEventListener('click', (e) => {
@@ -82,7 +82,7 @@
     }
 
     const all = () => guarded(() => PlanStore.exportAll());
-    const reportAll = () => guarded(() => saveReport(PlanStore.state.tabs, 'Aventurine plans report'));
+    const reportAll = () => guarded(() => saveReport(PlanStore.state.tabs, I18N.t('Aventurine plans report')));
 
     window.ExportMenu = { plan, all, reportAll };
 }());

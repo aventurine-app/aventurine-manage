@@ -6,6 +6,14 @@
 
 const { SYSTEM_CATEGORY_KEYS, insertPos } = require('./services/categories');
 
+// The default names below are English: the stable form tests and the
+// translation catalog use. T_ only marks them for the catalog
+// (electron/scripts/i18n.js); seedDefaults' `label` puts each one into the
+// app's language as it is written to a database. A name, once written, is the
+// user's own data and stays as it is — with one exception, the two system
+// Uncategorized buckets, which nobody can rename, so they follow the language.
+const T_ = (text) => text;
+
 // (key, name, cat_type, position)
 //
 // The default category set: a standard personal-finance taxonomy shipped with a
@@ -18,20 +26,20 @@ const { SYSTEM_CATEGORY_KEYS, insertPos } = require('./services/categories');
 // (NULL-category sums) — see services/statement.js NULL_KEYS — and
 // must not be removed.
 const DEFAULT_CATEGORIES = [
-  ['income',         'Primary Income',      'income',    0],
-  ['other_income',   'Other Income',        'income',    1],
-  ['uncat_income',   'Uncategorized',       'income',    2],
-  ['rent',           'Rent / Mortgage',     'expense',   3],
-  ['utilities',      'Utilities',           'expense',   4],
-  ['food',           'Food',                'expense',   5],
-  ['automobile',     'Auto & Transport',    'expense',   6],
-  ['health',         'Health & Wellness',   'expense',   7],
-  ['entertainment',  'Entertainment',       'expense',   8],
-  ['shopping',       'Shopping',            'expense',   9],
-  ['travel',         'Travel',              'expense',   10],
-  ['insurance',      'Insurance',           'expense',   11],
-  ['general',        'General',             'expense',   12],
-  ['uncat_expense',  'Uncategorized',       'expense',   13],
+  ['income',         T_('Primary Income'),      'income',    0],
+  ['other_income',   T_('Other Income'),        'income',    1],
+  ['uncat_income',   T_('Uncategorized'),       'income',    2],
+  ['rent',           T_('Rent / Mortgage'),     'expense',   3],
+  ['utilities',      T_('Utilities'),           'expense',   4],
+  ['food',           T_('Food'),                'expense',   5],
+  ['automobile',     T_('Auto & Transport'),    'expense',   6],
+  ['health',         T_('Health & Wellness'),   'expense',   7],
+  ['entertainment',  T_('Entertainment'),       'expense',   8],
+  ['shopping',       T_('Shopping'),            'expense',   9],
+  ['travel',         T_('Travel'),              'expense',   10],
+  ['insurance',      T_('Insurance'),           'expense',   11],
+  ['general',        T_('General'),             'expense',   12],
+  ['uncat_expense',  T_('Uncategorized'),       'expense',   13],
   // Transfers: money moved between the user's own accounts (savings, brokerage).
   // Excluded from every income/spend surface. Keys are unchanged so the import
   // categorizer's merchant lexicon (which targets these keys) still maps here.
@@ -41,8 +49,8 @@ const DEFAULT_CATEGORIES = [
   // since the destination account is the same either way. It can be re-added as
   // a custom category. (Renamed 2026-07-25; `savings` and `investing` keep their
   // keys, so the lexicon and the trained classifier are unaffected.)
-  ['savings',        'Savings',             'transfer',  14],
-  ['investing',      'Investing',           'transfer',  15],
+  ['savings',        T_('Savings'),             'transfer',  14],
+  ['investing',      T_('Investing'),           'transfer',  15],
 ];
 
 // (key, label, col_type, position)
@@ -60,17 +68,22 @@ const DEFAULT_CATEGORIES = [
 // order in the onboarding picker is a separate concern (Credit Card is one of
 // the most-imported accounts but sorts last here, under debt).
 const DEFAULT_BALANCE_COLUMNS = [
-  ['checking',    'Checking',    'cash',       0],
-  ['savings',     'Savings',     'cash',       1],
-  ['investments', 'Investments', 'investment', 2],
-  ['retirement',  'Retirement',  'retirement', 3],
-  ['credit_card', 'Credit Card', 'debt',       4],
-  ['debt',        'Loan',        'debt',       5],
+  ['checking',    T_('Checking'),    'cash',       0],
+  ['savings',     T_('Savings'),     'cash',       1],
+  ['investments', T_('Investments'), 'investment', 2],
+  ['retirement',  T_('Retirement'),  'retirement', 3],
+  ['credit_card', T_('Credit Card'), 'debt',       4],
+  ['debt',        T_('Loan'),        'debt',       5],
 ];
 
 const DEFAULT_APP_SETTINGS = { tx_auto_match: 'on' };
 
-function seedDefaults(db) {
+/**
+ * @param {object} [options]
+ * @param {(english: string) => string} [options.label] the app's wording for a
+ *   default name (main.js passes the i18n lookup); English when omitted.
+ */
+function seedDefaults(db, { label = (text) => text } = {}) {
   const year = new Date().getFullYear();
 
   if (!db.prepare('SELECT 1 FROM active_years LIMIT 1').get()) {
@@ -87,7 +100,7 @@ function seedDefaults(db) {
       'INSERT INTO categories ("key", name, cat_type, position) VALUES (?, ?, ?, ?)'
     );
     for (const [key, name, catType, pos] of DEFAULT_CATEGORIES) {
-      insCat.run(key, name, catType, pos);
+      insCat.run(key, label(name), catType, pos);
     }
   }
 
@@ -96,12 +109,15 @@ function seedDefaults(db) {
   // disappears from Cash Flow), so a DB written before the API lock existed gets
   // them re-created if deleted, and repaired if renamed or re-typed. Applied
   // here at the storage boundary, on every open, so every read path gets the
-  // canonical rows. Position is not repaired: reordering is allowed.
+  // canonical rows. "Canonical" includes the name in the app's language, so a
+  // language change renames them too (conn.refreshDefaults re-runs this).
+  // Position is not repaired: reordering is allowed.
   const healCat = db.prepare(
     'UPDATE categories SET name = ?, cat_type = ? WHERE "key" = ? AND (name != ? OR cat_type != ?)'
   );
-  for (const [key, name, catType] of DEFAULT_CATEGORIES) {
+  for (const [key, english, catType] of DEFAULT_CATEGORIES) {
     if (!SYSTEM_CATEGORY_KEYS.has(key)) continue;
+    const name = label(english);
     if (db.prepare('SELECT 1 FROM categories WHERE "key" = ?').get(key)) {
       healCat.run(name, catType, key, name, catType);
     } else {
@@ -124,13 +140,13 @@ function seedDefaults(db) {
     const insCol = db.prepare(
       'INSERT INTO balance_columns ("key", label, col_type, position, hidden) VALUES (?, ?, ?, ?, 1)'
     );
-    for (const [key, label, colType, pos] of DEFAULT_BALANCE_COLUMNS) {
-      insCol.run(key, label, colType, pos);
+    for (const [key, english, colType, pos] of DEFAULT_BALANCE_COLUMNS) {
+      insCol.run(key, label(english), colType, pos);
     }
   }
 
   if (!db.prepare('SELECT 1 FROM portfolio_accounts LIMIT 1').get()) {
-    db.prepare('INSERT INTO portfolio_accounts (name) VALUES (?)').run('My Portfolio');
+    db.prepare('INSERT INTO portfolio_accounts (name) VALUES (?)').run(label(T_('My Portfolio')));
   }
 
   const hasSetting = db.prepare('SELECT 1 FROM app_settings WHERE "key" = ?');

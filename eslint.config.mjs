@@ -32,6 +32,8 @@ const globals = require('globals');
 // `window.X = X` at its bottom, and is read-only everywhere (shadowing
 // inside the defining file's IIFE is fine). Grouped by defining file:
 const appGlobals = {
+  // core/i18n.js (I18N.t / I18N.tn / I18N.locale; reads window.I18N_STRINGS)
+  I18N: 'readonly',
   // core/escape.js
   escapeHtml: 'readonly',
   // core/avatar.js (core/merchant-icons.js is generated and only sets
@@ -111,6 +113,7 @@ const appGlobals = {
   MONTHS_SHORT: 'readonly',
   todayIso: 'readonly',
   fmtShortDate: 'readonly',
+  formatDayMonth: 'readonly',
   // widgets/tables.js (the Statements grid)
   bootstrapYearTablePage: 'readonly',
   // pages/stmtmanagers.js (the Statements page's Manage Years / Manage Columns,

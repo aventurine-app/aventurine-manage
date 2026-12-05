@@ -42,18 +42,19 @@ const fs = require('fs');
 const path = require('path');
 const { app, ipcMain, net, shell } = require('electron');
 const policy = require('./updatePolicy');
+const i18n = require('./i18n');
 
 const FIRST_CHECK_DELAY_MS = 10 * 1000;
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 20 * 1000;
 
-// What the user sees when a step fails. The full error goes to the log; the UI
-// gets a sentence that says what to do next.
-const FAILURE_MESSAGES = {
-    check:    'Couldn’t check for updates. Check your internet connection and try again.',
-    download: 'The update couldn’t be downloaded. Try again later.',
-    install:  'The update couldn’t be installed. Try again, or download it from the website.',
-};
+// What the user sees when a step fails, in their language (i18n.js). The full
+// error goes to the log; the UI gets a sentence that says what to do next.
+const failureMessage = (step) => ({
+    check:    i18n.t('Couldn’t check for updates. Check your internet connection and try again.'),
+    download: i18n.t('The update couldn’t be downloaded. Try again later.'),
+    install:  i18n.t('The update couldn’t be installed. Try again, or download it from the website.'),
+})[step];
 
 // electron-updater tags each update-metadata request with a random ID it keeps
 // per install ('x-user-staging-id', for staged rollouts, which this project
@@ -161,7 +162,7 @@ function initUpdater({ getWindow }) {
 
     function fail(step, err) {
         console.error(`[updater] ${step} failed:`, err);
-        const error = FAILURE_MESSAGES[step];
+        const error = failureMessage(step);
         // A failed install leaves the download in place, so keep offering it
         // (a cancelled password prompt is the common case) instead of making
         // the user check and download all over again.

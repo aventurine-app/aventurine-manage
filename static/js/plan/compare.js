@@ -41,67 +41,67 @@
 
     // The tint each podium place wears (--heat in compare.css), best first.
     const HEAT = [1, 0.6, 0.32];
-    const PLACES = ['Best', '2nd', '3rd'];
+    const PLACES = [I18N.t('Best'), I18N.t('2nd'), I18N.t('3rd')];
     // The medal the runners-up's trophies wear (--medal-* in style.css). Best
     // wears the success green instead.
     const MEDALS = [null, 'silver', 'bronze'];
 
     // The four picks: each one's letter and chart colour.
     const SLOTS = ['a', 'b', 'c', 'd'];
-    const SLOT_NAMES = ['First plan', 'Second plan', 'Third plan', 'Fourth plan'];
+    const SLOT_NAMES = [I18N.t('First plan'), I18N.t('Second plan'), I18N.t('Third plan'), I18N.t('Fourth plan')];
     const colorOf = (i) => `--chart-plan-${SLOTS[i]}`;
 
-    const VIEWS = [['worth', 'Net worth', 'chart-line'], ['metrics', 'Metrics', 'table'], ['goals', 'Goals', 'target']];
+    const VIEWS = [['worth', I18N.t('Net worth'), 'chart-line'], ['metrics', I18N.t('Metrics'), 'table'], ['goals', I18N.t('Goals'), 'target']];
 
     const LENGTHS = PlanStore.LENGTHS;
     const PREFS = { years: 'compare-years', picks: 'compare-plans', pair: 'compare-pair', view: 'compare-view' };
-    const yearsWord = (y) => `${y} year${y === 1 ? '' : 's'}`;
+    const yearsWord = (y) => I18N.tn(y, '{n} year', '{n} years', { n: y });
 
     let view = PlanPrefs.get(PREFS.view, 'worth');
     if (!VIEWS.some(([v]) => v === view)) view = 'worth';
 
     /** Months until debt-free, in words. */
-    const payoff = (v) => (v === Infinity ? 'Not paid off' : v === 0 ? 'No debt' : D.duration(v));
+    const payoff = (v) => (v === Infinity ? I18N.t('Not paid off') : v === 0 ? I18N.t('No debt') : D.duration(v));
 
     // Metrics' rows: their name, how to read them off a run, and which end is
     // best ('max', 'min'; Infinity, debt still owed at the end, never places).
     const MEASURES = [
-        { id: 'worth', name: 'Net worth', note: 'At the end', best: 'max', show: (v) => money(v), signed: true },
-        { id: 'owed', name: 'Owed', note: 'At the end', best: 'min', show: (v) => money(v) },
-        { id: 'payoff', name: 'Debt payoff', note: 'Until debt-free', best: 'min', show: payoff },
-        { id: 'expenses', name: 'Expenses', note: 'Over the whole run', best: 'min', show: (v) => money(v) },
-        { id: 'interest', name: 'Interest paid', note: 'Over the whole run', best: 'min', show: (v) => money(v) },
-        { id: 'growth', name: 'Growth', note: 'Interest and rewards', best: 'max', show: (v) => money(v) },
-        { id: 'taxes', name: 'Taxes paid', note: 'Over the whole run', best: 'min', show: (v) => money(v) },
-        { id: 'goalsMet', name: 'Goals met on time', goals: true, best: 'max', show: (v, f) => `${v} of ${f.goalCount}` },
+        { id: 'worth', name: I18N.t('Net worth'), note: I18N.t('At the end'), best: 'max', show: (v) => money(v), signed: true },
+        { id: 'owed', name: I18N.t('Owed'), note: I18N.t('At the end'), best: 'min', show: (v) => money(v) },
+        { id: 'payoff', name: I18N.t('Debt payoff'), note: I18N.t('Until debt-free'), best: 'min', show: payoff },
+        { id: 'expenses', name: I18N.t('Expenses'), note: I18N.t('Over the whole run'), best: 'min', show: (v) => money(v) },
+        { id: 'interest', name: I18N.t('Interest paid'), note: I18N.t('Over the whole run'), best: 'min', show: (v) => money(v) },
+        { id: 'growth', name: I18N.t('Growth'), note: I18N.t('Interest and rewards'), best: 'max', show: (v) => money(v) },
+        { id: 'taxes', name: I18N.t('Taxes paid'), note: I18N.t('Over the whole run'), best: 'min', show: (v) => money(v) },
+        { id: 'goalsMet', name: I18N.t('Goals met on time'), goals: true, best: 'max', show: (v, f) => I18N.t('{n} of {total}', { n: v, total: f.goalCount }) },
     ];
 
     root.innerHTML = `
         <div class="ws-page scroll-y">
-            <section class="ant-card compare-pick" aria-label="Plans to compare">
+            <section class="ant-card compare-pick" aria-label="${I18N.t('Plans to compare')}">
                 <div class="compare-pick-body">${SLOTS.map((s, i) => `
                     <div class="compare-slot" style="--slot: var(${colorOf(i)})">
                         ${K.planPick({ act: `pick-${i}`, label: SLOT_NAMES[i] })}
                     </div>`).join('')}
                 </div>
             </section>
-            <section class="ant-card compare-card" aria-label="Plans compared">
+            <section class="ant-card compare-card" aria-label="${I18N.t('Plans compared')}">
                 <div class="outlook-bar">
-                    ${K.tabs(VIEWS, view, { label: 'Compare view' })}
+                    ${K.tabs(VIEWS, view, { label: I18N.t('Compare view') })}
                     <div class="outlook-tools compare-over">
-                        <span class="page-label" aria-hidden="true">Over</span>
-                        ${K.segmented(LENGTHS.map((y) => [y, `${y}Y`]), null, { attr: 'years', label: 'Length every plan runs over', chips: true })}
+                        <span class="page-label" aria-hidden="true">${I18N.t('Over')}</span>
+                        ${K.segmented(LENGTHS.map((y) => [y, I18N.t('{n}Y', { n: y })]), null, { attr: 'years', label: I18N.t('Length every plan runs over'), chips: true })}
                     </div>
                 </div>
-                <div class="compare-pane" data-pane="worth" role="tabpanel" aria-label="Net worth">
+                <div class="compare-pane" data-pane="worth" role="tabpanel" aria-label="${I18N.t('Net worth')}">
                     <div class="chart-pane">
                         <div class="chart-legend compare-legend"></div>
                         <div class="chart-box compare-chart"></div>
                     </div>
                     <div class="compare-none" hidden></div>
                 </div>
-                <div class="compare-pane ant-table-wrapper" data-pane="metrics" role="tabpanel" aria-label="Metrics"></div>
-                <div class="compare-pane ant-table-wrapper" data-pane="goals" role="tabpanel" aria-label="Goals"></div>
+                <div class="compare-pane ant-table-wrapper" data-pane="metrics" role="tabpanel" aria-label="${I18N.t('Metrics')}"></div>
+                <div class="compare-pane ant-table-wrapper" data-pane="goals" role="tabpanel" aria-label="${I18N.t('Goals')}"></div>
             </section>
         </div>`;
 
@@ -214,7 +214,7 @@
     function runTicks(y) {
         const step = Math.ceil((y + 1) / 8);
         const ticks = [];
-        for (let j = 0; j <= y; j += step) ticks.push({ i: j * 12, label: j ? `${j}y` : 'Start' });
+        for (let j = 0; j <= y; j += step) ticks.push({ i: j * 12, label: j ? I18N.t('{n}y', { n: j }) : I18N.t('Start') });
         return ticks;
     }
 
@@ -222,7 +222,7 @@
         chartPane.hidden = !chosen.length;
         noneEl.hidden = !!chosen.length;
         if (!chosen.length) {
-            noneEl.innerHTML = K.empty({ icon: 'files', title: 'No plans to compare' });
+            noneEl.innerHTML = K.empty({ icon: 'files', title: I18N.t('No plans to compare') });
             return;
         }
         if (view !== 'worth') return;
@@ -232,7 +232,7 @@
             `<span class="chart-legend-item"><i class="is-line" style="--swatch: var(${colorOf(p.slot)})"></i>${esc(p.plan.name)}</span>`).join('');
         PlanChart.draw(chartBox, {
             kind: 'area',
-            label: `Net worth of ${chosen.map((p) => p.plan.name).join(', ')} over ${yearsWord(y)}`,
+            label: I18N.t('Net worth of {plans} over {years}', { plans: chosen.map((p) => p.plan.name).join(', '), years: yearsWord(y) }),
             count,
             xTicks: runTicks(y),
             bands: [],
@@ -240,10 +240,10 @@
             between: two,
             format: (v) => money(v, { compact: true }),
             tooltip: (k) => ({
-                title: k === 0 ? 'At the start' : `${D.duration(k)} in`,
+                title: k === 0 ? I18N.t('At the start') : I18N.t('{duration} in', { duration: D.duration(k) }),
                 rows: [
                     ...chosen.map((p) => ({ label: p.plan.name, color: colorOf(p.slot), value: money(p.f.worthSeries[k]) })),
-                    ...(two ? [{ label: 'Difference', color: '--chart-grid', value: money(chosen[0].f.worthSeries[k] - chosen[1].f.worthSeries[k], { sign: true }), total: true }] : []),
+                    ...(two ? [{ label: I18N.t('Difference'), color: '--chart-grid', value: money(chosen[0].f.worthSeries[k] - chosen[1].f.worthSeries[k], { sign: true }), total: true }] : []),
                 ],
             }),
         });
@@ -252,7 +252,7 @@
     // ── Metrics ────────────────────────────────────────────────────────────
 
     function renderMetrics(chosen, y) {
-        if (!chosen.length) { metricsEl.innerHTML = K.empty({ icon: 'files', title: 'No plans to compare' }); return; }
+        if (!chosen.length) { metricsEl.innerHTML = K.empty({ icon: 'files', title: I18N.t('No plans to compare') }); return; }
         const rows = MEASURES.filter((m) => !m.goals || chosen[0].f.goalCount);
         /** A figure's podium place in its row (0 = best), or -1 off the podium
          *  or last. Figures within half a unit tie and share a place. */
@@ -276,11 +276,11 @@
         };
         // Each plan's first and last months, as the plan builder's scrubber names them.
         const head = (p) => `<th scope="col" class="is-num"><span class="compare-col">
-            <button class="ant-btn ant-btn-link compare-plan" type="button" data-open="${esc(p.plan.id)}" title="Analyze ${esc(p.plan.name)}">${esc(p.plan.name)}</button>
+            <button class="ant-btn ant-btn-link compare-plan" type="button" data-open="${esc(p.plan.id)}" title="${I18N.t('Analyze {name}', { name: esc(p.plan.name) })}">${esc(p.plan.name)}</button>
             <span class="compare-col-note">${esc(`${D.monthLabel(p.plan, 0)} to ${D.monthLabel(p.plan, y * 12 - 1)}`)}</span></span></th>`;
         metricsEl.innerHTML = `<table class="ant-table plan-table compare-table">
-            <caption class="ant-visually-hidden">${esc(chosen.map((p) => p.plan.name).join(', '))} compared over ${esc(yearsWord(y))}</caption>
-            <thead><tr><th scope="col" class="is-sticky">Measure</th>${chosen.map(head).join('')}</tr></thead>
+            <caption class="ant-visually-hidden">${esc(I18N.t('{plans} compared over {years}', { plans: chosen.map((p) => p.plan.name).join(', '), years: yearsWord(y) }))}</caption>
+            <thead><tr><th scope="col" class="is-sticky">${I18N.t('Measure')}</th>${chosen.map(head).join('')}</tr></thead>
             <tbody>${rows.map((m) => {
                 const place = placer(m);
                 return `<tr><th scope="row" class="is-sticky"><span class="compare-measure">${esc(m.name)}${m.note ? `<span class="compare-col-note">${esc(m.note)}</span>` : ''}</span></th>
@@ -296,20 +296,20 @@
     function shortStatus(ev, plan) {
         const full = D.goalStatus(ev, plan);
         const title = full.detail ? `${full.text} · ${full.detail}` : full.text;
-        if (ev.status === 'blocked') return { text: 'Cannot measure', tone: '', icon: 'minus-circle', title };
-        if (ev.status === 'met') return { text: ev.month === 0 ? 'Already' : D.monthLabel(plan, ev.month), tone: 'success', icon: 'check-circle', title };
-        if (ev.status === 'late') return { text: `${D.monthLabel(plan, ev.month)} · late`, tone: 'warning', icon: 'clock', title };
-        return { text: 'Never met', tone: 'error', icon: 'x-circle', title };
+        if (ev.status === 'blocked') return { text: I18N.t('Cannot measure'), tone: '', icon: 'minus-circle', title };
+        if (ev.status === 'met') return { text: ev.month === 0 ? I18N.t('Already') : D.monthLabel(plan, ev.month), tone: 'success', icon: 'check-circle', title };
+        if (ev.status === 'late') return { text: I18N.t('{month} · late', { month: D.monthLabel(plan, ev.month) }), tone: 'warning', icon: 'clock', title };
+        return { text: I18N.t('Never met'), tone: 'error', icon: 'x-circle', title };
     }
 
     function renderGoals(chosen) {
         const goals = PlanStore.state.goals;
         if (!goals.length) {
-            goalsEl.innerHTML = K.empty({ icon: 'target', title: 'No goals yet',
-                text: 'Add goals to see when each plan meets them.', action: { act: 'goals', label: 'Open Goals', icon: 'target' } });
+            goalsEl.innerHTML = K.empty({ icon: 'target', title: I18N.t('No goals yet'),
+                text: I18N.t('Add goals to see when each plan meets them.'), action: { act: 'goals', label: I18N.t('Open Goals'), icon: 'target' } });
             return;
         }
-        if (!chosen.length) { goalsEl.innerHTML = K.empty({ icon: 'files', title: 'No plans to compare' }); return; }
+        if (!chosen.length) { goalsEl.innerHTML = K.empty({ icon: 'files', title: I18N.t('No plans to compare') }); return; }
         const cell = (p, i) => {
             const ev = p.f.evs && p.f.evs[i];
             if (!ev) return '<td class="is-muted">—</td>';
@@ -317,10 +317,10 @@
             return `<td>${K.tag(s.text, { tone: s.tone, icon: s.icon, title: s.title })}</td>`;
         };
         goalsEl.innerHTML = `<table class="ant-table plan-table ant-table-middle compare-goals">
-            <caption class="ant-visually-hidden">When each plan meets each goal</caption>
-            <thead><tr><th scope="col" class="is-sticky">Goal</th>${chosen.map((p) => `<th scope="col">${esc(p.plan.name)}</th>`).join('')}</tr></thead>
+            <caption class="ant-visually-hidden">${I18N.t('When each plan meets each goal')}</caption>
+            <thead><tr><th scope="col" class="is-sticky">${I18N.t('Goal')}</th>${chosen.map((p) => `<th scope="col">${esc(p.plan.name)}</th>`).join('')}</tr></thead>
             <tbody>${goals.map((g, i) => `<tr>
-                <th scope="row" class="is-sticky">${esc(g.name || 'Goal')}</th>
+                <th scope="row" class="is-sticky">${esc(g.name || I18N.t('Goal'))}</th>
                 ${chosen.map((p) => cell(p, i)).join('')}</tr>`).join('')}</tbody>
         </table>`;
     }
@@ -334,10 +334,10 @@
             const btn = pickBtns[i];
             const name = id ? PlanStore.planName(id) : '';
             const nameEl = btn.querySelector('.plan-pick-name');
-            nameEl.textContent = name || 'None';
+            nameEl.textContent = name || I18N.t('None');
             nameEl.classList.toggle('is-placeholder', !id);
             btn.disabled = i > 0 && !many;
-            btn.setAttribute('aria-label', `${SLOT_NAMES[i]}: ${name || 'None'}`);
+            btn.setAttribute('aria-label', `${SLOT_NAMES[i]}: ${name || I18N.t('None')}`);
         });
     }
 
@@ -390,7 +390,7 @@
             label: PlanStore.planName(id), iconHtml: planIcon(id === now ? 'check' : 'file'), selected: id === now,
             onClick: () => choose(id),
         }));
-        if (slot > 0) items.push({ type: 'divider' }, { label: 'None', iconHtml: planIcon(now ? 'minus' : 'check'), selected: !now, onClick: () => choose(null) });
+        if (slot > 0) items.push({ type: 'divider' }, { label: I18N.t('None'), iconHtml: planIcon(now ? 'minus' : 'check'), selected: !now, onClick: () => choose(null) });
         Ant.dropdown(btn, { items });
     }
 

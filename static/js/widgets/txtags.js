@@ -42,7 +42,6 @@
     }
 
     const sameName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;
-    const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 
     async function api(url, { method = 'GET', body } = {}) {
         const r = await apiFetch(url, body === undefined ? { method } : {
@@ -80,8 +79,8 @@
             const query = searching ? cleanName(input.value) : '';
             const out = [];
             if (!query) {
-                if (allowKeep) out.push({ value: 'keep', label: 'Keep current', choice: KEEP });
-                out.push({ value: 'none', label: 'No tag', choice: NONE });
+                if (allowKeep) out.push({ value: 'keep', label: I18N.t('Keep current'), choice: KEEP });
+                out.push({ value: 'none', label: I18N.t('No tag'), choice: NONE });
             }
             const needle = query.toLowerCase();
             for (const t of tags()) {
@@ -89,14 +88,14 @@
                 out.push({ value: `tag:${t.id}`, label: t.name, choice: { kind: 'tag', id: t.id, name: t.name } });
             }
             if (query && !tags().some((t) => sameName(t.name, query))) {
-                out.push({ value: 'new', label: `Create "${query}"`, choice: { kind: 'new', name: query } });
+                out.push({ value: 'new', label: I18N.t('Create "{name}"', { name: query }), choice: { kind: 'new', name: query } });
             }
             return out;
         }
 
         function show() {
             input.value = choice.kind === 'tag' || choice.kind === 'new' ? choice.name : '';
-            input.placeholder = choice.kind === 'keep' ? 'Keep current' : 'No tag';
+            input.placeholder = choice.kind === 'keep' ? I18N.t('Keep current') : I18N.t('No tag');
         }
 
         function open() {
@@ -106,7 +105,7 @@
                 isSelected: (v) => v === optionValue(choice),
                 onPick: (it) => pick(it.choice),
                 onDismiss: close,
-                emptyText: 'No tags yet',
+                emptyText: I18N.t('No tags yet'),
             });
             input.setAttribute('aria-expanded', 'true');
         }
@@ -199,16 +198,16 @@
 
         const body = `
             <form class="tx-tags-add" novalidate>
-                <input type="text" class="ant-input" maxlength="${MAX_NAME}" placeholder="New tag"
-                    aria-label="New tag name" autocomplete="off" spellcheck="false">
-                <button type="submit" class="ant-btn ant-btn-default">${Ant.icon('plus')}Add</button>
+                <input type="text" class="ant-input" maxlength="${MAX_NAME}" placeholder="${I18N.t('New tag')}"
+                    aria-label="${I18N.t('New tag name')}" autocomplete="off" spellcheck="false">
+                <button type="submit" class="ant-btn ant-btn-default">${Ant.icon('plus')}${I18N.t('Add')}</button>
             </form>
             <span class="ant-form-item-explain tx-tags-explain" aria-live="polite"></span>
-            <div class="tx-tags-list">${Ant.spin('Loading tags')}</div>`;
+            <div class="tx-tags-list">${Ant.spin(I18N.t('Loading tags'))}</div>`;
         const { dialog, close } = Ant.modal({
-            title: 'Manage tags',
+            title: I18N.t('Manage tags'),
             body,
-            footer: '<button type="button" class="ant-btn ant-btn-default" data-act="close">Close</button>',
+            footer: `<button type="button" class="ant-btn ant-btn-default" data-act="close">${I18N.t('Close')}</button>`,
             width: 480,
             className: 'tx-tags-modal',
             canClose: () => !busy,
@@ -226,7 +225,7 @@
             try {
                 tags = (await api('/api/tags')).tags || [];
             } catch {
-                $('.tx-tags-list').innerHTML = Ant.empty({ title: 'The tags could not be loaded', compact: true });
+                $('.tx-tags-list').innerHTML = Ant.empty({ title: I18N.t('The tags could not be loaded'), compact: true });
                 return;
             }
             render();
@@ -235,17 +234,17 @@
         function render() {
             const el = $('.tx-tags-list');
             if (!tags.length) {
-                el.innerHTML = Ant.empty({ title: 'No tags yet', desc: 'Add one here, or from a transaction\'s Tags cell.', compact: true });
+                el.innerHTML = Ant.empty({ title: I18N.t('No tags yet'), desc: I18N.t('Add one here, or from a transaction’s Tags cell.'), compact: true });
                 return;
             }
             el.innerHTML = `<ul class="tx-tags-rows">${tags.map((t) => `
                 <li class="tx-tags-row" data-id="${t.id}">
                     <span class="tx-tags-name">${tagHtml(t.name)}</span>
-                    <span class="tx-tags-count ant-typography-secondary">${esc(plural(t.transactions, 'transaction'))}</span>
+                    <span class="tx-tags-count ant-typography-secondary">${esc(I18N.tn(t.transactions, '{n} transaction', '{n} transactions', { n: I18N.count(t.transactions) }))}</span>
                     <button type="button" class="ant-btn ant-btn-text ant-btn-sm ant-btn-icon-only" data-act="rename"
-                        aria-label="Rename ${esc(t.name)}" data-tip="Rename">${Ant.icon('edit')}</button>
+                        aria-label="${I18N.t('Rename {name}', { name: esc(t.name) })}" data-tip="${I18N.t('Rename')}">${Ant.icon('edit')}</button>
                     <button type="button" class="ant-btn ant-btn-text ant-btn-sm ant-btn-icon-only ant-btn-dangerous" data-act="delete"
-                        aria-label="Delete ${esc(t.name)}" data-tip="Delete">${Ant.icon('delete')}</button>
+                        aria-label="${I18N.t('Delete {name}', { name: esc(t.name) })}" data-tip="${I18N.t('Delete')}">${Ant.icon('delete')}</button>
                 </li>`).join('')}</ul>`;
         }
 
@@ -264,18 +263,18 @@
 
         async function add() {
             const name = cleanName(addInput.value);
-            if (!name) { explain(addInput.value.trim() ? `Up to ${MAX_NAME} characters.` : 'Name the tag.'); return; }
-            if (tags.some((t) => sameName(t.name, name))) { explain(`"${name}" is already a tag.`); return; }
+            if (!name) { explain(addInput.value.trim() ? I18N.t('Up to {n} characters.', { n: MAX_NAME }) : I18N.t('Name the tag.')); return; }
+            if (tags.some((t) => sameName(t.name, name))) { explain(I18N.t('“{name}” is already a tag.', { name })); return; }
             explain('');
             addInput.value = '';
-            await write(() => api('/api/tags', { method: 'POST', body: { name } }), 'The tag could not be added.');
+            await write(() => api('/api/tags', { method: 'POST', body: { name } }), I18N.t('The tag could not be added.'));
             addInput.focus();
         }
 
         function startRename(row, tag) {
             const cell = row.querySelector('.tx-tags-name');
             cell.innerHTML = `<input type="text" class="ant-input tx-tags-rename" maxlength="${MAX_NAME}" value="${esc(tag.name)}"
-                aria-label="New name for ${esc(tag.name)}" autocomplete="off" spellcheck="false">`;
+                aria-label="${I18N.t('New name for {name}', { name: esc(tag.name) })}" autocomplete="off" spellcheck="false">`;
             const input = cell.querySelector('input');
             let done = false;
             async function finish(save) {
@@ -286,15 +285,17 @@
                 const other = tags.find((t) => t.id !== tag.id && sameName(t.name, name));
                 if (other) {
                     const ok = await Ant.confirm({
-                        title: `Merge "${tag.name}" into "${other.name}"?`,
-                        content: `<p>${esc(plural(tag.transactions, 'transaction'))} tagged "${esc(tag.name)}" will be tagged "${esc(other.name)}", and "${esc(tag.name)}" is deleted.</p>`,
-                        okText: 'Merge',
+                        title: I18N.t('Merge "{from}" into "{into}"?', { from: tag.name, into: other.name }),
+                        content: `<p>${I18N.tn(tag.transactions, '{n} transaction tagged "{from}" will be tagged "{into}", and "{from}" is deleted.',
+                            '{n} transactions tagged "{from}" will be tagged "{into}", and "{from}" is deleted.',
+                            { n: I18N.count(tag.transactions), from: esc(tag.name), into: esc(other.name) })}</p>`,
+                        okText: I18N.t('Merge'),
                     });
                     if (!ok) { render(); return; }
-                    await write(() => api(`/api/tags/${tag.id}/merge`, { method: 'POST', body: { into: other.id } }), 'The tags could not be merged.');
+                    await write(() => api(`/api/tags/${tag.id}/merge`, { method: 'POST', body: { into: other.id } }), I18N.t('The tags could not be merged.'));
                     return;
                 }
-                await write(() => api(`/api/tags/${tag.id}`, { method: 'PUT', body: { name } }), 'The tag could not be renamed.');
+                await write(() => api(`/api/tags/${tag.id}`, { method: 'PUT', body: { name } }), I18N.t('The tag could not be renamed.'));
             }
             input.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') { e.preventDefault(); finish(true); }
@@ -307,13 +308,13 @@
 
         async function remove(btn, tag) {
             const ok = await Ant.popconfirm(btn, {
-                title: `Delete "${tag.name}"?`,
-                desc: tag.transactions ? `${plural(tag.transactions, 'transaction')} will have no tag.` : '',
-                okText: 'Delete',
+                title: I18N.t('Delete "{name}"?', { name: tag.name }),
+                desc: tag.transactions ? I18N.tn(tag.transactions, '{n} transaction will have no tag.', '{n} transactions will have no tag.', { n: I18N.count(tag.transactions) }) : '',
+                okText: I18N.t('Delete'),
                 danger: true,
             });
             if (!ok) return;
-            await write(() => api(`/api/tags/${tag.id}`, { method: 'DELETE' }), 'The tag could not be deleted.');
+            await write(() => api(`/api/tags/${tag.id}`, { method: 'DELETE' }), I18N.t('The tag could not be deleted.'));
         }
 
         $('.tx-tags-add').addEventListener('submit', (e) => { e.preventDefault(); add(); });

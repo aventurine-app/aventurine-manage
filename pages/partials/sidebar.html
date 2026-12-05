@@ -7,10 +7,12 @@
          ledger's pages) and Plan (Aventurine Planner,
          pages/plan.html, whose workspaces are the hash: /plan#goals). nav.js wires the headers and
          remembers which are folded; theme-init.js restores that before first
-         paint, so a folded section never flashes open on the next page. -->
+         paint, so a folded section never flashes open on the next page.
+         The two section names are the app's own names, kept in English in
+         every language: translate="no" (electron/i18nHtml.js). -->
     <ul class="nav nav-sections">
         <li class="nav-section">
-            <button type="button" class="nav-section-toggle" data-section="manage" aria-expanded="true" aria-controls="nav-section-manage" title="Manage">
+            <button type="button" class="nav-section-toggle" data-section="manage" aria-expanded="true" aria-controls="nav-section-manage" title="Manage" translate="no">
                 <span class="nav-label">Manage</span>
                 <svg class="nav-section-caret" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
             </button>
@@ -59,7 +61,7 @@
             </div>
         </li>
         <li class="nav-section">
-            <button type="button" class="nav-section-toggle" data-section="plan" aria-expanded="true" aria-controls="nav-section-plan" title="Plan">
+            <button type="button" class="nav-section-toggle" data-section="plan" aria-expanded="true" aria-controls="nav-section-plan" title="Plan" translate="no">
                 <span class="nav-label">Plan</span>
                 <svg class="nav-section-caret" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
             </button>

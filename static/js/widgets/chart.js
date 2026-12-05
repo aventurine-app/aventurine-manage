@@ -29,8 +29,7 @@
 // and formatCurrency (currency.js), MONTHS_SHORT (format.js).
 
 (function () {
-  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'];
+  const MONTHS = Array.from({ length: 12 }, (_, i) => I18N.monthLong(i));
 
   const LINE_W = 2.25;
   const DOT = 6;
@@ -41,7 +40,7 @@
 
   const fmtTip = (n) => formatCurrency(n, true);
   const slotKey = (s) => `${s.year}-${s.monthIdx}`;
-  const slotTitle = (s) => `${MONTHS[s.monthIdx]} ${s.year}`;
+  const slotTitle = (s) => I18N.t('{month} {year}', { month: MONTHS[s.monthIdx], year: s.year });
 
   /** The x labels: the short month, or the year in place of January when the
    *  span crosses one, the only date context a 12- or 24-month axis needs. */
@@ -103,7 +102,7 @@
         rows.push({ color: s.color, name: s.label, value: fmtTip(Number(v)) });
       }
       if (!rows.length) return '';
-      if (total && rows.length > 1) rows.push({ name: 'Total', value: fmtTip(sum), total: true });
+      if (total && rows.length > 1) rows.push({ name: I18N.t('Total'), value: fmtTip(sum), total: true });
       return EChartKit.tipHtml({ title: slot ? slotTitle(slot) : '', rows });
     };
   }

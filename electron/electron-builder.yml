@@ -40,6 +40,9 @@ files:
   - licensePolicy.js
   - themes.js
   - themePolicy.js
+  - i18n.js
+  - i18nPolicy.js
+  - i18nHtml.js
   - backend/**/*
   - node_modules/**/*
   - package.json
@@ -51,6 +54,9 @@ extraResources:
     to: pages
   - from: ../static
     to: static
+  # The app's translations (electron/i18n.js reads PROJECT_ROOT/translations).
+  - from: ../translations
+    to: translations
 
 asar: true
 asarUnpack:

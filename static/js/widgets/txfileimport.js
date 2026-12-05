@@ -132,10 +132,10 @@
         // column gets otherwise. The placeholders are generic examples of the
         // user's own names.
         const ACCOUNT_KINDS = [
-            { kind: 'checking',    label: 'Cash',       type: 'cash',       placeholder: 'e.g. Joint Checking' },
-            { kind: 'retirement',  label: 'Retirement', type: 'retirement', placeholder: 'e.g. Work 401(k)' },
-            { kind: 'investments', label: 'Investment', type: 'investment', placeholder: 'e.g. Brokerage' },
-            { kind: 'credit_card', label: 'Debt',       type: 'debt',       placeholder: 'e.g. Everyday Card' },
+            { kind: 'checking',    label: I18N.t('Cash'),       type: 'cash',       placeholder: I18N.t('e.g. Joint Checking') },
+            { kind: 'retirement',  label: I18N.t('Retirement'), type: 'retirement', placeholder: I18N.t('e.g. Work 401(k)') },
+            { kind: 'investments', label: I18N.t('Investment'), type: 'investment', placeholder: I18N.t('e.g. Brokerage') },
+            { kind: 'credit_card', label: I18N.t('Debt'),       type: 'debt',       placeholder: I18N.t('e.g. Everyday Card') },
         ];
         const kindLabel = (type) => ACCOUNT_KINDS.find((k) => k.type === type)?.label || '';
 
@@ -181,18 +181,18 @@
             const pre = preselect?.key ? preselect.key : preselect?.kind ? `new:${preselect.kind}` : null;
             return `
                 ${adopted.length ? `
-                <div class="acct-section-label">Your accounts</div>
+                <div class="acct-section-label">${I18N.t('Your accounts')}</div>
                 <div class="acct-tiles">
                     ${adopted.map((a) => tile(a.key, a.label, kindLabel(a.type), a.key === pre)).join('')}
                 </div>` : ''}
-                <div class="acct-section-label">${adopted.length ? 'Add New Account' : 'Add your first account'}</div>
+                <div class="acct-section-label">${adopted.length ? I18N.t('Add New Account') : I18N.t('Add your first account')}</div>
                 <div class="acct-tiles">
                     ${ACCOUNT_KINDS.map((k) => tile(`new:${k.kind}`, k.label, '', `new:${k.kind}` === pre)).join('')}
                 </div>
                 <div class="acct-custom" hidden>
-                    <label class="acct-custom-label" for="${esc(name)}-new-name">What do you call it?</label>
+                    <label class="acct-custom-label" for="${esc(name)}-new-name">${I18N.t('What do you call it?')}</label>
                     <input type="text" id="${esc(name)}-new-name" class="tx-input acct-custom-name" maxlength="100"
-                        placeholder="Account name" aria-label="Name for the new account" value="${esc(preselect?.label || '')}">
+                        placeholder="${I18N.t('Account name')}" aria-label="${I18N.t('Name for the new account')}" value="${esc(preselect?.label || '')}">
                 </div>`;
         }
 
@@ -231,10 +231,15 @@
 
         // ── Small pieces ──────────────────────────────────────────────────────────
         const nextPaint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
-        const money = (n) => (typeof formatCurrency === 'function' ? formatCurrency(Math.abs(n)) : Math.abs(n).toFixed(2));
+            const money = (n) => (typeof formatCurrency === 'function' ? formatCurrency(Math.abs(n)) : Math.abs(n).toFixed(2));
         const signedMoney = (n) => (typeof formatCurrency === 'function' ? formatCurrency(n) : n.toFixed(2));
         const fmtDate = (iso) => (typeof formatDate === 'function' ? formatDate(iso) : iso);
+        // A row error from txparse.js in the app's language: its template with
+        // the bad value put back, or its fixed reason.
+        const reasonText = (e) => (e.template
+            ? I18N.t(e.template, { value: e.value }) // i18n-dynamic: txparse's T_ reasons
+            : I18N.t(e.reason)); // i18n-dynamic: txparse's T_ reasons
+
         const flowAmount = (r) => `<span class="tx-amount tx-amount-${esc(r.tx_type)}">${r.tx_type === 'income' ? '+' : '-'} ${esc(money(r.amount))}</span>`;
         const selectHtml = (inner, attrs = '', small = false) =>
             `<span class="ant-select${small ? ' ant-select-sm' : ''}"><select class="ant-select-selector" ${attrs}>${inner}</select><span class="ant-select-arrow">${Ant.icon('down')}</span></span>`;
@@ -248,7 +253,7 @@
         /** The categories a row on its side of the ledger can take: income
          *  for money in, expense and transfer for money out. */
         function categoryOptions(categories, txType, selectedId) {
-            const groups = txType === 'income' ? [['income', 'Income']] : [['expense', 'Expenses'], ['transfer', 'Transfers']];
+            const groups = txType === 'income' ? [['income', I18N.t('Income')]] : [['expense', I18N.t('Expenses')], ['transfer', I18N.t('Transfers')]];
             return groups.map(([type, title]) => {
                 const cats = categories.filter((c) => c.cat_type === type && !c.locked).sort((a, b) => a.position - b.position);
                 if (!cats.length) return '';
@@ -268,7 +273,9 @@
         async function run(opts = {}) {
             const firstRun = !!opts.firstRun;
             const stepTitles = ['Account', 'File', 'Columns', 'Review', 'Done'];
-            const openingTitle = firstRun ? 'Let’s start with one account' : 'Import transactions';
+            const openingTitle = firstRun ? I18N.t('Let’s start with one account') : I18N.t('Import transactions');
+            // Step keys (w.step) and the words the progress bar shows for them.
+            const STEP_LABELS = { Account: I18N.t('Account'), File: I18N.t('File'), Columns: I18N.t('Columns'), Review: I18N.t('Review'), Done: I18N.t('Done') };
             const w = {
                 step: 'Account',
                 accounts: [],
@@ -300,7 +307,7 @@
             });
             let bodyEl = dialog.querySelector('.tx-import-body');
             const footEl = dialog.querySelector('.tx-modal-buttons');
-            const progress = Ant.progressSteps(dialog.querySelector('.tx-steps'), stepTitles);
+            const progress = Ant.progressSteps(dialog.querySelector('.tx-steps'), stepTitles.map((s) => STEP_LABELS[s]));
 
             function setBusy(on, tip = '') {
                 w.busy = on;
@@ -321,8 +328,8 @@
                 w.step = step;
                 progress.set(stepTitles.indexOf(step));
                 setTitle(step === 'Account'
-                    ? (w.imported.length ? 'Add another account' : openingTitle)
-                    : `Import into ${accountLabel()}`);
+                    ? (w.imported.length ? I18N.t('Add another account') : openingTitle)
+                    : I18N.t('Import into {account}', { account: accountLabel() }));
                 const fresh = document.createElement('div');
                 fresh.className = 'tx-import-body';
                 bodyEl.replaceWith(fresh);
@@ -345,15 +352,15 @@
                 }
                 bodyEl.innerHTML = `
                     <p class="tx-import-intro">${again
-                        ? 'Which account is this one from? Pick it, then drop in its export.'
-                        : 'Download a transaction export from your bank — CSV, Excel, OFX/QFX, or QIF — and Aventurine Manage will read it, sort it, and build your statements.'}</p>
+                        ? I18N.t('Which account is this one from? Pick it, then drop in its export.')
+                        : I18N.t('Download a transaction export from your bank — CSV, Excel, OFX/QFX, or QIF — and Aventurine Manage will read it, sort it, and build your statements.')}</p>
                     ${again ? `<div class="tx-import-done-list">
                         ${w.imported.map((a) => `<span class="tx-import-done-chip">${esc(a.label)}</span>`).join('')}
                     </div>` : ''}
                     <div>${accountChoicesHtml(w.accounts, { name: 'tx-import-acct', preselect: w.choice })}</div>`;
                 footer([
-                    ...(again ? [{ act: 'finish', label: 'Finish' }] : []),
-                    { act: 'next', label: 'Next', primary: true, disabled: true },
+                    ...(again ? [{ act: 'finish', label: I18N.t('Finish') }] : []),
+                    { act: 'next', label: I18N.t('Next'), primary: true, disabled: true },
                 ]);
                 const nextBtn = footEl.querySelector('[data-act="next"]');
                 let picker = null;
@@ -373,11 +380,11 @@
                     ${error ? alertHtml('error', 'close-circle', error) : ''}
                     <button type="button" class="ant-upload-drag">
                         <span class="ant-upload-drag-icon">${Ant.icon('inbox')}</span>
-                        <span class="ant-upload-text">Drop a bank export here, or click to choose one</span>
-                        <span class="ant-upload-hint">CSV, TSV, TXT, OFX, QFX, QIF, JSON or Excel. The file is read on this computer and never uploaded.</span>
+                        <span class="ant-upload-text">${I18N.t('Drop a bank export here, or click to choose one')}</span>
+                        <span class="ant-upload-hint">${I18N.t('CSV, TSV, TXT, OFX, QFX, QIF, JSON or Excel. The file is read on this computer and never uploaded.')}</span>
                     </button>
                     <input type="file" hidden accept=".csv,.tsv,.txt,.ofx,.qfx,.qif,.json,.xlsx,text/csv,application/json">`;
-                footer([{ act: 'back', label: 'Back' }, { act: 'cancel', label: 'Cancel' }]);
+                footer([{ act: 'back', label: I18N.t('Back') }, { act: 'cancel', label: I18N.t('Cancel') }]);
                 const zone = bodyEl.querySelector('.ant-upload-drag');
                 const input = bodyEl.querySelector('input[type="file"]');
                 zone.addEventListener('click', () => input.click());
@@ -399,7 +406,7 @@
             async function readFile(file) {
                 // Parsing a big file (xlsx inflate, format sniffing) runs here in
                 // the renderer, so the spinner gets a frame to paint first.
-                setBusy(true, 'Reading file…');
+                setBusy(true, I18N.t('Reading file…'));
                 await nextPaint();
                 let table = null;
                 let error = '';
@@ -407,9 +414,9 @@
                     const buf = await file.arrayBuffer();
                     if (!buf.byteLength) throw new Error('the file is empty');
                     table = await parseFile(file.name, buf);
-                    if (!table.headers.length || !table.rows.length) error = `${file.name} has no rows in it.`;
+                    if (!table.headers.length || !table.rows.length) error = I18N.t('{file} has no rows in it.', { file: file.name });
                 } catch (err) {
-                    error = `${file.name} could not be read: ${err.message}`;
+                    error = I18N.t('{file} could not be read: {error}', { file: file.name, error: I18N.t(err.message) }); // i18n-dynamic: a reader message
                 }
                 setBusy(false);
                 if (error) { show('File', error); return; }
@@ -430,14 +437,14 @@
             /** The mapping as applyMapping takes it, or an error to show. */
             function mappingFor() {
                 const m = w.mapping;
-                if (m.date == null) return { error: 'Choose the Date column.' };
-                if (m.description == null) return { error: 'Choose the Description column.' };
+                if (m.date == null) return { error: I18N.t('Choose the Date column.') };
+                if (m.description == null) return { error: I18N.t('Choose the Description column.') };
                 if (m.split) {
-                    if (m.debit == null && m.credit == null) return { error: 'Choose the Money out or Money in column.' };
+                    if (m.debit == null && m.credit == null) return { error: I18N.t('Choose the Money out or Money in column.') };
                     if (m.debit != null && m.debit === m.credit) return { error: 'Money out and Money in have to be different columns.' };
                     return { mapping: { date: m.date, description: m.description, amount: null, debit: m.debit, credit: m.credit, notes: m.notes, balance: m.balance } };
                 }
-                if (m.amount == null) return { error: 'Choose the Amount column.' };
+                if (m.amount == null) return { error: I18N.t('Choose the Amount column.') };
                 return { mapping: { date: m.date, description: m.description, amount: m.amount, debit: null, credit: null, notes: m.notes, balance: m.balance } };
             }
 
@@ -459,32 +466,32 @@
                 const m = w.mapping;
                 if (m.split === undefined) m.split = m.debit !== null && m.credit !== null;
                 const headers = w.table.headers;
-                const options = (field, required) => (required ? '' : '<option value="">— skip —</option>')
-                    + headers.map((h, i) => `<option value="${i}"${m[field] === i ? ' selected' : ''}>${esc(h || `Column ${i + 1}`)}</option>`).join('');
+                const options = (field, required) => (required ? '' : `<option value="">${I18N.t('— skip —')}</option>`)
+                    + headers.map((h, i) => `<option value="${i}"${m[field] === i ? ' selected' : ''}>${esc(h || I18N.t('Column {n}', { n: i + 1 }))}</option>`).join('');
                 // A required field shows some column, so it holds one.
                 ['date', 'description'].concat(m.split ? [] : ['amount']).forEach((f) => { if (m[f] == null) m[f] = 0; });
                 const th = (label, f, required, cls = '') => `<th class="tx-map-th ${cls}"><label class="tx-map-field">
                     <span class="tx-map-label">${label}</span>
                     ${selectHtml(options(f, required), `data-map="${f}" aria-label="${label} column"`, true)}</label></th>`;
                 bodyEl.innerHTML = `
-                    ${alertHtml('success', 'check-circle', `${w.file.name}: ${plural(w.table.rows.length, 'row')}`, 'Check which column holds what. The preview below updates as you change them.')}
+                    ${alertHtml('success', 'check-circle', I18N.tn(w.table.rows.length, '{file}: {n} row', '{file}: {n} rows', { file: w.file.name, n: I18N.count(w.table.rows.length) }), I18N.t('Check which column holds what. The preview below updates as you change them.'))}
                     <div class="ant-table-wrapper tx-import-preview">
                         <table class="ant-table ant-table-small ant-table-fixed">
                             <thead><tr>
-                                ${th('Date', 'date', true, 'tx-p-date')}
-                                ${th('Description', 'description', true)}
+                                ${th(I18N.t('Date'), 'date', true, 'tx-p-date')}
+                                ${th(I18N.t('Description'), 'description', true)}
                                 ${m.split
-                                    ? th('Money out', 'debit', false, 'tx-p-amt') + th('Money in', 'credit', false, 'tx-p-amt')
-                                    : th('Amount', 'amount', true, 'tx-p-amt')}
-                                ${th('Notes', 'notes', false, 'tx-p-notes')}
-                                ${th('Balance', 'balance', false, 'tx-p-amt')}
+                                    ? th(I18N.t('Money out'), 'debit', false, 'tx-p-amt') + th(I18N.t('Money in'), 'credit', false, 'tx-p-amt')
+                                    : th(I18N.t('Amount'), 'amount', true, 'tx-p-amt')}
+                                ${th(I18N.t('Notes'), 'notes', false, 'tx-p-notes')}
+                                ${th(I18N.t('Balance'), 'balance', false, 'tx-p-amt')}
                             </tr></thead>
                             <tbody></tbody>
                         </table>
                     </div>
-                    ${m.split ? '' : `<label class="ant-checkbox-wrapper"><input type="checkbox" class="ant-checkbox" data-flip${w.flip ? ' checked' : ''}>This bank writes money out as a positive number</label>`}
+                    ${m.split ? '' : `<label class="ant-checkbox-wrapper"><input type="checkbox" class="ant-checkbox" data-flip${w.flip ? ' checked' : ''}>${I18N.t('This bank writes money out as a positive number')}</label>`}
                     <div class="ant-form-item-explain tx-import-map-error" role="alert"></div>`;
-                footer([{ act: 'back', label: 'Back' }, { act: 'cancel', label: 'Cancel' }, { act: 'continue', label: 'Continue', primary: true }]);
+                footer([{ act: 'back', label: I18N.t('Back') }, { act: 'cancel', label: I18N.t('Cancel') }, { act: 'continue', label: I18N.t('Continue'), primary: true }]);
                 bodyEl.addEventListener('change', (e) => {
                     if (e.target.matches('[data-map]')) m[e.target.dataset.map] = e.target.value === '' ? null : Number(e.target.value);
                     if (e.target.matches('[data-flip]')) w.flip = e.target.checked;
@@ -511,18 +518,19 @@
                         ${amountCells(r)}
                         <td class="ant-table-cell-ellipsis ant-typography-secondary">${esc(r.notes || '')}</td>
                         <td class="ant-table-cell-end tx-num ant-typography-secondary">${r.balance == null ? '' : esc(signedMoney(r.balance))}</td></tr>`).join('')
-                    : `<tr><td colspan="${cols}">${Ant.empty({ title: 'Nothing reads with these columns', desc: 'Pick the columns that hold the date, the description and the amount.', compact: true })}</td></tr>`;
+                    : `<tr><td colspan="${cols}">${Ant.empty({ title: I18N.t('Nothing reads with these columns'), desc: I18N.t('Pick the columns that hold the date, the description and the amount.'), compact: true })}</td></tr>`;
             }
 
             async function toReview() {
-                setBusy(true, 'Preparing your import…');
+                setBusy(true, I18N.t('Preparing your import…'));
                 await nextPaint();
                 const { parsed, errors } = readRows(w.table.rows, w.firstRowNum);
                 if (!parsed.length) {
                     setBusy(false);
                     show('Columns');
                     bodyEl.querySelector('.tx-import-map-error').textContent =
-                        `No row could be read with these columns${errors[0] ? ` (row ${errors[0].row}: ${errors[0].reason})` : ''}.`;
+                        errors[0] ? I18N.t('No row could be read with these columns (row {row}: {reason}).', { row: errors[0].row, reason: reasonText(errors[0]) })
+                            : I18N.t('No row could be read with these columns.');
                     return;
                 }
                 const minDate = parsed.reduce((min, r) => (r.date < min ? r.date : min), parsed[0].date);
@@ -561,17 +569,18 @@
                 const lines = (b) => {
                     const raw = w.table.rows[b.row - w.firstRowNum];
                     const text = Array.isArray(raw) ? raw.join(', ') : '';
-                    return `<li>Row ${b.row} ${esc(b.reason)}${text ? `: <code class="ant-typography-code">${esc(text.slice(0, 60) || '(empty)')}</code>` : ''}</li>`;
+                    const what = I18N.t('Row {row}: {reason}', { row: b.row, reason: esc(reasonText(b)) });
+                    return `<li>${what}${text ? ` <code class="ant-typography-code">${esc(text.slice(0, 60) || I18N.t('(empty)'))}</code>` : ''}</li>`;
                 };
                 bodyEl.innerHTML = `
-                    <h3 class="tx-import-title">Here’s what we found</h3>
+                    <h3 class="tx-import-title">${I18N.t('Here’s what we found')}</h3>
                     <div class="tx-import-stats"></div>
-                    ${rv.errors.length ? alertHtml('error', 'close-circle', `${plural(rv.errors.length, 'row')} could not be read and will be skipped`,
+                    ${rv.errors.length ? alertHtml('error', 'close-circle', I18N.tn(rv.errors.length, '{n} row could not be read and will be skipped', '{n} rows could not be read and will be skipped', { n: I18N.count(rv.errors.length) }),
                         `<ul class="tx-review-list">${rv.errors.slice(0, 4).map(lines).join('')}${rv.errors.length > 4 ? '<li>…</li>' : ''}</ul>`) : ''}
-                    ${rv.balances.length ? `<div class="ant-typography-secondary tx-import-balances">The file’s ${plural(rv.balances.length, 'month-end balance')} also go${rv.balances.length === 1 ? 'es' : ''} to this account on the Balance Sheet.</div>` : ''}
+                    ${rv.balances.length ? `<div class="ant-typography-secondary tx-import-balances">${I18N.tn(rv.balances.length, 'The file’s {n} month-end balance also goes to this account on the Balance Sheet.', 'The file’s {n} month-end balances also go to this account on the Balance Sheet.', { n: I18N.count(rv.balances.length) })}</div>` : ''}
                     <div class="ant-table-wrapper tx-import-table"></div>
-                    <ul class="tx-import-pages" aria-label="Pages of rows"></ul>`;
-                footer([{ act: 'back', label: 'Back' }, { act: 'cancel', label: 'Cancel' }, { act: 'import', label: 'Import', primary: true }]);
+                    <ul class="tx-import-pages" aria-label="${I18N.t('Pages of rows')}"></ul>`;
+                footer([{ act: 'back', label: I18N.t('Back') }, { act: 'cancel', label: I18N.t('Cancel') }, { act: 'import', label: I18N.t('Import'), primary: true }]);
                 const pager = Ant.pagination(bodyEl.querySelector('.tx-import-pages'), {
                     current: rv.page, pageSize: REVIEW_PAGE, total: rv.rows.length, pageSizeOptions: [],
                     onChange: (current) => { rv.page = current; renderRows(); },
@@ -604,18 +613,18 @@
                 const fresh = rv.rows.filter(included);
                 const filled = fresh.filter((r) => catOf(r) != null).length;
                 const stat = (title, value, suffix = '') => `<div class="ant-card ant-card-small"><div class="ant-card-body">
-                    <div class="ant-statistic-title">${title}</div><div class="ant-statistic-content">${value.toLocaleString()}${suffix ? `<span class="tx-import-stat-suffix">${suffix}</span>` : ''}</div></div></div>`;
+                    <div class="ant-statistic-title">${title}</div><div class="ant-statistic-content">${I18N.count(value)}${suffix ? `<span class="tx-import-stat-suffix">${suffix}</span>` : ''}</div></div></div>`;
                 bodyEl.querySelector('.tx-import-stats').innerHTML = stat('New transactions', fresh.length)
-                    + stat('Already in the ledger', rv.rows.filter((r) => r.dupe).length)
-                    + stat('Categorized for you', filled, ` / ${fresh.length.toLocaleString()}`)
-                    + stat('Need a category', fresh.length - filled);
+                    + stat(I18N.t('Already in the ledger'), rv.rows.filter((r) => r.dupe).length)
+                    + stat(I18N.t('Categorized for you'), filled, ` / ${I18N.count(fresh.length)}`)
+                    + stat(I18N.t('Need a category'), fresh.length - filled);
 
                 const start = (rv.page - 1) * REVIEW_PAGE;
                 const page = rv.rows.slice(start, start + REVIEW_PAGE);
-                const tip = (how) => (how === 'rule' ? 'From a category you gave this description before' : 'Recognized from the description');
+                const tip = (how) => (how === 'rule' ? I18N.t('From a category you gave this description before') : I18N.t('Recognized from the description'));
                 bodyEl.querySelector('.tx-import-table').innerHTML = `
                     <table class="ant-table ant-table-small ant-table-fixed">
-                        <thead><tr><th class="tx-p-date">Date</th><th>Description</th><th class="tx-p-catsel">Category</th><th class="tx-p-amt ant-table-cell-end">Amount</th></tr></thead>
+                        <thead><tr><th class="tx-p-date">${I18N.t('Date')}</th><th>${I18N.t('Description')}</th><th class="tx-p-catsel">${I18N.t('Category')}</th><th class="tx-p-amt ant-table-cell-end">${I18N.t('Amount')}</th></tr></thead>
                         <tbody>${page.map((r) => {
                             const on = included(r);
                             const cat = catOf(r);
@@ -623,17 +632,17 @@
                             return `<tr data-key="${r.key}" class="${on ? '' : 'tx-import-muted'}">
                                 <td class="tx-num">${esc(fmtDate(r.date))}</td>
                                 <td><div class="tx-import-desc"><span class="tx-desc-name" title="${esc(r.description)}">${esc(r.display || r.description)}</span>
-                                    ${r.dupe ? `<label class="ant-checkbox-wrapper tx-import-dupe" data-tip="This exact transaction is already in the ledger. Tick it to import it anyway.">
-                                        <input type="checkbox" class="ant-checkbox" data-keep${on ? ' checked' : ''} aria-label="Import ${esc(r.description)} anyway"><span class="ant-tag">Duplicate</span></label>` : ''}</div></td>
-                                <td><div class="tx-import-cat">${selectHtml(`<option value="">Uncategorized</option>${categoryOptions(w.categories, r.tx_type, cat)}`,
-                                    `data-cat aria-label="Category of ${esc(r.description)}"${on ? '' : ' disabled'}`, true)}
+                                    ${r.dupe ? `<label class="ant-checkbox-wrapper tx-import-dupe" data-tip="${I18N.t('This exact transaction is already in the ledger. Tick it to import it anyway.')}">
+                                        <input type="checkbox" class="ant-checkbox" data-keep${on ? ' checked' : ''} aria-label="${I18N.t('Import {name} anyway', { name: esc(r.description) })}"><span class="ant-tag">${I18N.t('Duplicate')}</span></label>` : ''}</div></td>
+                                <td><div class="tx-import-cat">${selectHtml(`<option value="">${I18N.t('Uncategorized')}</option>${categoryOptions(w.categories, r.tx_type, cat)}`,
+                                    `data-cat aria-label="${I18N.t('Category of {name}', { name: esc(r.description) })}"${on ? '' : ' disabled'}`, true)}
                                     ${auto ? `<span class="tx-import-auto" tabindex="0" data-tip="${tip(r.how)}" aria-label="${tip(r.how)}">${Ant.icon('thunderbolt')}</span>` : ''}</div></td>
                                 <td class="ant-table-cell-end">${flowAmount(r)}</td></tr>`;
                         }).join('')}</tbody>
                     </table>`;
                 const n = fresh.length;
                 const btn = footEl.querySelector('[data-act="import"]');
-                btn.textContent = `Import ${plural(n, 'transaction')}`;
+                btn.textContent = I18N.tn(n, 'Import {n} transaction', 'Import {n} transactions', { n: I18N.count(n) });
                 btn.disabled = n === 0;
             }
 
@@ -644,7 +653,7 @@
                     if (rv.chosen.has(r.key)) row.category_id = rv.chosen.get(r.key);
                     return row;
                 });
-                setBusy(true, `Importing ${plural(toSend.length, 'transaction')}…`);
+                setBusy(true, I18N.tn(toSend.length, 'Importing {n} transaction…', 'Importing {n} transactions…', { n: I18N.count(toSend.length) }));
                 let result;
                 try {
                     if (!w.account) w.account = await resolveAccount(w.accounts, w.choice);
@@ -658,7 +667,7 @@
                 } catch (err) {
                     setBusy(false);
                     show('Review');
-                    Ant.message.error(`The import failed: ${err.message}`);
+                    Ant.message.error(I18N.t('The import failed: {error}', { error: I18N.t(err.message) })); // i18n-dynamic: a server message
                     return;
                 }
                 setBusy(false);
@@ -671,7 +680,7 @@
                     if (result.balances_applied || result.account_adopted) window.Store.invalidate('balance');
                 }
                 window.dispatchEvent(new Event('transactions:reload'));
-                w.summary = `${plural(result.inserted, 'transaction')} imported. ${result.auto_categorized.toLocaleString()} categorized automatically.`;
+                w.summary = `${I18N.tn(result.inserted, '{n} transaction imported.', '{n} transactions imported.', { n: I18N.count(result.inserted) })} ${I18N.t('{n} categorized automatically.', { n: I18N.count(result.auto_categorized) })}`;
                 w.imported.push(w.account);
                 show('Done');
             }
@@ -681,9 +690,9 @@
             function renderDone() {
                 bodyEl.innerHTML = `<div class="tx-import-done">
                     <span class="tx-import-done-icon">${Ant.icon('check-circle')}</span>
-                    <div class="tx-import-done-title">${w.choice?.key ? `Imported into ${esc(w.account.label)}` : `${esc(w.account.label)} is set up`}</div>
+                    <div class="tx-import-done-title">${w.choice?.key ? I18N.t('Imported into {account}', { account: esc(w.account.label) }) : I18N.t('{account} is set up', { account: esc(w.account.label) })}</div>
                     <div class="ant-typography-secondary">${esc(w.summary)}</div></div>`;
-                footer([{ act: 'more', label: 'Import another account' }, { act: 'finish', label: 'Finish', primary: true }]);
+                footer([{ act: 'more', label: I18N.t('Import another account') }, { act: 'finish', label: I18N.t('Finish'), primary: true }]);
                 footEl.querySelector('[data-act="finish"]').focus();
             }
 

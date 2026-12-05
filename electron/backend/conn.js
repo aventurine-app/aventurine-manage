@@ -121,7 +121,12 @@ function isEncryptedFile(p) {
   }
 }
 
-function createConn() {
+/**
+ * @param {object} [options]
+ * @param {(english: string) => string} [options.label] the app's wording for a
+ *   seeded default name (see seed.js); English when omitted, as in tests.
+ */
+function createConn({ label } = {}) {
   const dbstate = createDbState();
   const { state } = dbstate;
   let handle = null;
@@ -213,7 +218,7 @@ function createConn() {
     if (!state.locked) {
       handle = connect(state.path, state.encrypted ? state.key : null);
       bootstrapSchema(handle);
-      seedDefaults(handle);
+      seedDefaults(handle, { label });
       if (!state.encrypted) secureChmod(state.path);
     }
   }
@@ -250,7 +255,7 @@ function createConn() {
     try {
       candidate = connect(path, encrypted ? key : null);
       bootstrapSchema(candidate);
-      seedDefaults(candidate);
+      seedDefaults(candidate, { label });
     } catch (err) {
       if (candidate) {
         try { candidate.close(); } catch { /* already closed */ }
@@ -429,7 +434,7 @@ function createConn() {
     try {
       candidate = connect(p, null);
       bootstrapSchema(candidate);
-      seedDefaults(candidate);
+      seedDefaults(candidate, { label });
     } catch (err) {
       if (candidate) {
         try { candidate.close(); } catch { /* already closed */ }
@@ -451,8 +456,15 @@ function createConn() {
     }
   }
 
+  /** Re-run the idempotent seed on the open database, after the app's
+   *  language changed: the system Uncategorized buckets take the new wording.
+   *  Nothing to do while locked or closed; it runs again on open. */
+  function refreshDefaults() {
+    if (handle) seedDefaults(handle, { label });
+  }
+
   return {
-    state, init, db, statusPayload, switchTo, lock, rekey, closeAll, openAtStartup,
+    state, init, db, statusPayload, switchTo, lock, rekey, closeAll, openAtStartup, refreshDefaults,
     setWriteGuard, approveWrite, authorizeWrite,
     setSubscriptionCheck, subscriptionTier, requireSubscription,
   };

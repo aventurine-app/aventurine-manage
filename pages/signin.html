@@ -88,7 +88,10 @@
 
     <!-- Only what the sign-in form needs: toasts (ui.js, which uses escape.js),
          the subscription state, the form, and the title bar's window controls.
-         None of them call the backend. -->
+         None of them call the backend. The language's dictionary and I18N
+         come first, as in partials/scripts.html. -->
+    <script src="/i18n/strings.js"></script>
+    <script src="/static/js/core/i18n.js"></script>
     <script src="/static/js/core/escape.js"></script>
     <script src="/static/js/shell/ui.js"></script>
     <script src="/static/js/core/subscription.js"></script>

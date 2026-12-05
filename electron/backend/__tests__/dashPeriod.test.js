@@ -25,6 +25,25 @@ test('period: a month follows the calendar unless it is pinned', () => {
   assert.equal(pinned.isCurrentMonth, false);
 });
 
+// The API keys its month data by English name (entries[year]['March']), so
+// those keys must not follow the app's language the way the labels do.
+test('period: month data keys stay English when the labels are translated', () => {
+  const file = require.resolve('../../../static/js/widgets/dashperiod.js');
+  const french = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  globalThis.I18N = { t: (s) => s, monthLong: (i) => french[i], monthShort: (i) => french[i].slice(0, 4) };
+  delete require.cache[file];
+  try {
+    const Localized = require(file);
+    assert.deepStrictEqual(Localized.MONTH_KEYS, DashPeriod.MONTH_KEYS);
+    assert.equal(Localized.MONTH_KEYS[2], 'March');
+    assert.equal(Localized.MONTH_NAMES[2], 'mars');
+  } finally {
+    delete globalThis.I18N;
+    delete require.cache[file];
+  }
+});
+
 test('period: a pin in the future, or malformed, falls back to the current month', () => {
   assert.deepStrictEqual(ym(resolve({ preset: 'month', month: '2027-01' }).slots), ['2026-10']);
   assert.deepStrictEqual(ym(resolve({ preset: 'month', month: 'soon' }).slots), ['2026-10']);

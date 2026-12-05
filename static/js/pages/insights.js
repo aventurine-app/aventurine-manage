@@ -30,7 +30,7 @@
 // Ant (ant.js), EChartKit (echart-kit.js).
 
 (function () {
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MONTHS = Array.from({ length: 12 }, (_, i) => I18N.monthShort(i));
 
   // sort: { key: 'name' | 'visits' | 'change', order: 'ascend' | 'descend' },
   // or null for the backend's order (most spent first).
@@ -51,11 +51,11 @@
   const pct = (v, dp = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(dp)}%`;
   const dateLabel = (iso) => {
     const [y, m, d] = iso.split('-').map(Number);
-    return `${MONTHS[m - 1]} ${d}, ${y}`;
+    return formatDayMonth(y, m, d);
   };
   const ymLabel = (ym) => {
     const [y, m] = ym.split('-').map(Number);
-    return `${MONTHS[m - 1]} ${y}`;
+    return I18N.t('{month} {year}', { month: MONTHS[m - 1], year: y });
   };
   const ymShift = (ym, n) => {
     const [y, m] = ym.split('-').map(Number);
@@ -67,7 +67,8 @@
   const rangeLabel = ([a, b]) => {
     const [ya, ma] = a.split('-').map(Number);
     const [yb, mb] = b.split('-').map(Number);
-    return ya === yb ? `${MONTHS[ma - 1]}–${MONTHS[mb - 1]} ${yb}` : `${MONTHS[ma - 1]} ${ya}–${MONTHS[mb - 1]} ${yb}`;
+    return ya === yb ? I18N.t('{from}–{to} {year}', { from: MONTHS[ma - 1], to: MONTHS[mb - 1], year: yb })
+      : I18N.t('{from} {fromYear}–{to} {toYear}', { from: MONTHS[ma - 1], fromYear: ya, to: MONTHS[mb - 1], toYear: yb });
   };
   // Direction of a price change. Under half a percent is "flat": a rounding
   // difference is not a trend and should not be painted as one.
@@ -172,9 +173,9 @@
       split.hidden = true;
       card.hidden = false;
       stats.innerHTML = Ant.empty({
-        title: 'No regular merchants yet',
-        desc: `A merchant appears here once you have visited it ${d.rules.min_visits} times, including at least once in ${windowsText(d)}.`,
-        action: { label: 'Add transactions', href: '/transactions' },
+        title: I18N.t('No regular merchants yet'),
+        desc: I18N.t('A merchant appears here once you have visited it {n} times, including at least once in {windows}.', { n: d.rules.min_visits, windows: windowsText(d) }),
+        action: { label: I18N.t('Add transactions'), href: '/transactions' },
       });
       return;
     }
@@ -188,8 +189,8 @@
 
   // "Sep–Nov 2026 and Sep–Nov 2025", or a general phrase on an empty ledger.
   const windowsText = (d) => (d.windows
-    ? `both ${rangeLabel(d.windows.recent)} and ${rangeLabel(d.windows.prior)}`
-    : `the last ${d.rules.window_months} months and the same months a year earlier`);
+    ? I18N.t('both {recent} and {prior}', { recent: rangeLabel(d.windows.recent), prior: rangeLabel(d.windows.prior) })
+    : I18N.t('the last {n} months and the same months a year earlier', { n: d.rules.window_months }));
 
   const isCatView = () => state.view === 'categories';
   const listItems = () => (isCatView() ? state.inflation.categories || [] : state.inflation.merchants);
@@ -218,7 +219,7 @@
         style="${m.change >= 0 ? 'left:50%' : `left:${50 - len}%`};width:${len}%"></span></span>`;
       // Categories never feed the rate, so they carry no Varied flag (badge or
       // dimming): it only says "left out of your rate", which is a merchant's.
-      const varied = m.steady || cats ? '' : '<span class="ant-tag ins-varied" data-tip="Bills here vary too much to compare like for like, so this merchant is not in your rate.">Varied</span>';
+      const varied = m.steady || cats ? '' : `<span class="ant-tag ins-varied" data-tip="${I18N.t('Bills here vary too much to compare like for like, so this merchant is not in your rate.')}">${I18N.t('Varied')}</span>`;
       const sel = m.key === state.selected;
       // The row is the control: click or Enter/Space opens the merchant in the
       // chart above, and the selected-row tint (Ant's) marks which one is open.
@@ -231,12 +232,12 @@
       </tr>`;
     });
     document.getElementById('inflation-thead').innerHTML = `<tr>
-        ${sorterHtml('name', cats ? 'Category' : 'Merchant', '')}${sorterHtml('visits', 'Transactions', 'ant-table-cell-end')}${sorterHtml('change', 'Change', 'ant-table-cell-end')}
+        ${sorterHtml('name', cats ? I18N.t('Category') : I18N.t('Merchant'), '')}${sorterHtml('visits', I18N.t('Transactions'), 'ant-table-cell-end')}${sorterHtml('change', I18N.t('Change'), 'ant-table-cell-end')}
       </tr>`;
     const scroll = body.scrollTop;
     tbody.innerHTML = rows.length ? rows.join('') : `<tr><td colspan="3">${Ant.empty({ compact: true,
-      title: 'No regular categories yet',
-      desc: `A category appears here once it has ${d.rules.min_visits} transactions, including at least one in ${windowsText(d)}.` })}</td></tr>`;
+      title: I18N.t('No regular categories yet'),
+      desc: I18N.t('A category appears here once it has {n} transactions, including at least one in {windows}.', { n: d.rules.min_visits, windows: windowsText(d) }) })}</td></tr>`;
     body.scrollTop = scroll;
   }
 
@@ -272,7 +273,7 @@
     const order = state.sort && state.sort.key === key ? state.sort.order : null;
     const caret = (dir, name) => `<span class="${order === dir ? 'ant-table-column-sorter-on' : ''}">${Ant.icon(name)}</span>`;
     const next = nextSort(key);
-    const tip = next ? `Sort ${SORT_LABEL[next.order]}` : 'Clear sorting';
+    const tip = !next ? I18N.t('Clear sorting') : next.order === 'ascend' ? I18N.t('Sort ascending') : I18N.t('Sort descending');
     return `<th scope="col" class="${cls} ant-table-column-has-sorters${order ? ' ant-table-column-sort' : ''}"${order ? ` aria-sort="${SORT_LABEL[order]}"` : ''}>
       <button type="button" class="ant-table-column-sorters" data-sort="${key}" data-tip="${tip}">
         <span class="ant-table-column-title">${title}</span>
@@ -293,12 +294,12 @@
     // the two windows' bills, so no caption row of figures under it.
     const dir = dirOf(m.change);
     title.innerHTML = `${isCat ? '' : merchantAvatarHtml(m.name)}<span>${escapeHtml(m.name)}</span>`
-      + `<span class="ins-head-figure ins-${dir}">${arrow(m.change)} ${pct(m.change)}</span><span class="ins-head-since">over 12 months</span>`;
+      + `<span class="ins-head-figure ins-${dir}">${arrow(m.change)} ${pct(m.change)}</span><span class="ins-head-since">${I18N.t('over 12 months')}</span>`;
     const href = isCat ? `/transactions?cat=${encodeURIComponent(m.cat)}`
       : m.search ? `/transactions?name=${encodeURIComponent(m.search)}` : '';
     link.innerHTML = `${href
-      ? `<a class="ant-btn ant-btn-link ant-btn-sm" href="${escapeHtml(href)}">See transactions</a>`
-      : ''}<button type="button" class="ant-btn ant-btn-default ant-btn-sm" data-action="overall">${Ant.icon('close')}<span>Back to overall</span></button>`;
+      ? `<a class="ant-btn ant-btn-link ant-btn-sm" href="${escapeHtml(href)}">${I18N.t('See transactions')}</a>`
+      : ''}<button type="button" class="ant-btn ant-btn-default ant-btn-sm" data-action="overall">${Ant.icon('close')}<span>${I18N.t('Back to overall')}</span></button>`;
     drawVisits(host, m);
   }
 
@@ -311,18 +312,18 @@
     const tr = d.trend || [];
     if (tr.length < 2) {
       clearChart(host);
-      host.innerHTML = Ant.empty({ compact: true, title: 'Not enough history for a trend yet',
-        desc: `Pick a ${isCatView() ? 'category' : 'merchant'} below to see its bills.` });
+      host.innerHTML = Ant.empty({ compact: true, title: I18N.t('Not enough history for a trend yet'),
+        desc: isCatView() ? I18N.t('Pick a category below to see its bills.') : I18N.t('Pick a merchant below to see its bills.') });
       return;
     }
     const lastPt = tr[tr.length - 1];
     const chg = lastPt.change;
     // The title carries the answer: the latest 12-month change, beside the
     // name, with the method behind the ⓘ.
-    document.getElementById('inflation-detail-title').innerHTML = `<span>Personal Price Index</span>${infoTip(
+    document.getElementById('inflation-detail-title').innerHTML = `<span>${I18N.t('Personal Price Index')}</span>${infoTip(I18N.t(
       'How much more or less you paid per visit at the places you go regularly than a year earlier, month by month: the same 12-month change the reported CPI is quoted as. '
-      + 'Each month compares the average bill at each place over the 3 months to that month with the same 3 months a year before, averaged with every place counted equally.')}
-      <span class="ins-head-figure ins-${dirOf(chg)}">${arrow(chg)} ${pct(chg)}</span><span class="ins-head-since">over the year to ${ymLabel(lastPt.ym)}</span>`;
+      + 'Each month compares the average bill at each place over the 3 months to that month with the same 3 months a year before, averaged with every place counted equally.'))}
+      <span class="ins-head-figure ins-${dirOf(chg)}">${arrow(chg)} ${pct(chg)}</span><span class="ins-head-since">${I18N.t('over the year to {month}', { month: ymLabel(lastPt.ym) })}</span>`;
     drawTrend(host, tr);
   }
 
@@ -356,10 +357,10 @@
             const p = tr[params[0].dataIndex];
             const w = [ymShift(p.ym, -2), p.ym];
             return EChartKit.tipHtml({
-              title: `${pct(p.change)} vs a year earlier`,
+              title: I18N.t('{change} vs a year earlier', { change: pct(p.change) }),
               rows: [
-                { name: `${rangeLabel(w)} vs ${rangeLabel(w.map((v) => ymShift(v, -12)))}`, value: '' },
-                { name: 'Merchants', value: String(p.merchants) },
+                { name: I18N.t('{recent} vs {prior}', { recent: rangeLabel(w), prior: rangeLabel(w.map((v) => ymShift(v, -12))) }), value: '' },
+                { name: I18N.t('Merchants'), value: String(p.merchants) },
               ],
             });
           },
@@ -388,7 +389,7 @@
         }],
       };
     }, {
-      label: `Personal price index, 12-month change by month from ${ymLabel(tr[0].ym)} to ${ymLabel(tr[n - 1].ym)}; latest ${pct(tr[n - 1].change)}.`,
+      label: I18N.t('Personal price index, 12-month change by month from {from} to {to}; latest {change}.', { from: ymLabel(tr[0].ym), to: ymLabel(tr[n - 1].ym), change: pct(tr[n - 1].change) }),
     });
   }
 
@@ -418,7 +419,7 @@
       // The two averages, each across its own window, labelled inside it.
       const avg = (w, v, color, end) => [
         { coord: [ymStart(w[0]), v], lineStyle: { color, width: 2.5, type: 'solid' },
-          label: { show: true, position: end ? 'insideEndTop' : 'insideStartTop', formatter: `Avg ${money(v)}`,
+          label: { show: true, position: end ? 'insideEndTop' : 'insideStartTop', formatter: I18N.t('Avg {amount}', { amount: money(v) }),
             color: t.text, fontFamily: t.font, fontSize: 12, fontWeight: 600 } },
         { coord: [ymStart(w[1], 1), v] },
       ];
@@ -431,7 +432,7 @@
           trigger: 'item',
           formatter: (p) => {
             const v = pts[p.dataIndex];
-            return v ? EChartKit.tipHtml({ title: dateLabel(v.date), rows: [{ name: 'Bill', value: money(v.amount) }] }) : '';
+            return v ? EChartKit.tipHtml({ title: dateLabel(v.date), rows: [{ name: I18N.t('Bill'), value: money(v.amount) }] }) : '';
           },
         }),
         // A plain value axis over UTC timestamps, not a time axis: the ticks
@@ -481,7 +482,7 @@
         }],
       };
     }, {
-      label: `${m.name}: average bill ${money(m.early_avg)} in ${rangeLabel(m.prior_window)}, ${money(m.recent_avg)} in ${rangeLabel(m.recent_window)}.`,
+      label: I18N.t('{name}: average bill {early} in {prior}, {recent} in {recentWindow}.', { name: m.name, early: money(m.early_avg), prior: rangeLabel(m.prior_window), recent: money(m.recent_avg), recentWindow: rangeLabel(m.recent_window) }),
     });
   }
 
@@ -495,17 +496,18 @@
   }
 
   const CONFIDENCE = {
-    clear: { tag: 'ant-tag-success', label: 'Clear signal', note: 'The pattern holds up across the months it was measured on.' },
-    tentative: { tag: 'ant-tag-warning', label: 'Tentative', note: 'There is a pattern, but a few more months could move it.' },
-    unclear: { tag: '', label: 'Unclear', note: 'Your spending does not follow your income closely yet, so read the number loosely. More months will sharpen it.' },
+    clear: { tag: 'ant-tag-success', label: I18N.t('Clear signal'), note: I18N.t('The pattern holds up across the months it was measured on.') },
+    tentative: { tag: 'ant-tag-warning', label: I18N.t('Tentative'), note: I18N.t('There is a pattern, but a few more months could move it.') },
+    unclear: { tag: '', label: I18N.t('Unclear'), note: I18N.t('Your spending does not follow your income closely yet, so read the number loosely. More months will sharpen it.') },
   };
 
   function betaSentence(b) {
     const per100 = Math.round(b * 100);
-    if (b < -0.05) return `When your income rises, your spending tends to <strong>fall</strong>: about ${moneyRound(Math.abs(per100))} less for each extra ${moneyRound(100)}.`;
-    if (b < 0.05) return `Your spending barely moves with your income. Almost all of a raise would be kept.`;
-    if (b <= 1) return `Of each extra ${moneyRound(100)} a month you bring in, about <strong>${moneyRound(per100)}</strong> ends up spent and ${moneyRound(100 - per100)} is kept.`;
-    return `Your spending rises <strong>faster</strong> than your income: about ${moneyRound(per100)} more for each extra ${moneyRound(100)}.`;
+    const hundred = moneyRound(100);
+    if (b < -0.05) return I18N.t('When your income rises, your spending tends to <strong>fall</strong>: about {amount} less for each extra {hundred}.', { amount: moneyRound(Math.abs(per100)), hundred });
+    if (b < 0.05) return I18N.t('Your spending barely moves with your income. Almost all of a raise would be kept.');
+    if (b <= 1) return I18N.t('Of each extra {hundred} a month you bring in, about <strong>{spent}</strong> ends up spent and {kept} is kept.', { hundred, spent: moneyRound(per100), kept: moneyRound(100 - per100) });
+    return I18N.t('Your spending rises <strong>faster</strong> than your income: about {amount} more for each extra {hundred}.', { amount: moneyRound(per100), hundred });
   }
 
   function renderBeta() {
@@ -519,21 +521,21 @@
       split.hidden = true;
       years.innerHTML = '';
       stats.innerHTML = Ant.empty({
-        title: b.confidence === 'flat-income' ? 'Your income has not changed yet' : 'Not enough months yet',
+        title: b.confidence === 'flat-income' ? I18N.t('Your income has not changed yet') : I18N.t('Not enough months yet'),
         desc: b.confidence === 'flat-income'
-          ? 'Beta measures how spending follows income, so it needs income that moves.'
-          : `Lifestyle beta needs about ${b.smooth_months + 5} complete months of income and spending. You have ${b.months}.`,
+          ? I18N.t('Beta measures how spending follows income, so it needs income that moves.')
+          : I18N.t('Lifestyle beta needs about {n} complete months of income and spending. You have {have}.', { n: b.smooth_months + 5, have: b.months }),
       });
       return;
     }
     split.hidden = false;
     const c = CONFIDENCE[b.confidence] || CONFIDENCE.unclear;
     stats.innerHTML = `
-      ${statHtml('Lifestyle beta', b.beta.toFixed(2), `± ${b.se.toFixed(2)}`)}
+      ${statHtml(I18N.t('Lifestyle beta'), b.beta.toFixed(2), `± ${b.se.toFixed(2)}`)}
       <div class="ins-verdict">
         <p class="ins-sentence">${betaSentence(b.beta)}</p>
         <p class="ins-confidence"><span class="ant-tag ${c.tag}">${c.label}</span>
-          <span>${c.note} R² ${b.r2.toFixed(2)} over ${b.points.length} rolling 3-month periods.</span></p>
+          <span>${c.note} ${I18N.t('R² {r2} over {n} rolling 3-month periods.', { r2: b.r2.toFixed(2), n: b.points.length })}</span></p>
       </div>`;
     drawScatter(document.getElementById('beta-chart'), b);
     renderBetaCats(b);
@@ -578,17 +580,17 @@
             if (!v || p.seriesIndex !== 0) return '';
             const kept = v.income - v.spend;
             return EChartKit.tipHtml({
-              title: `3 months to ${ymLabel(v.ym)}`,
+              title: I18N.t('3 months to {month}', { month: ymLabel(v.ym) }),
               rows: [
-                { name: 'Income', value: `${money(v.income)} / mo` },
-                { name: 'Spending', value: `${money(v.spend)} / mo` },
-                { name: kept >= 0 ? 'Kept' : 'Overspent', value: `${money(Math.abs(kept))} / mo` },
+                { name: I18N.t('Income'), value: I18N.t('{amount} / mo', { amount: money(v.income) }) },
+                { name: I18N.t('Spending'), value: I18N.t('{amount} / mo', { amount: money(v.spend) }) },
+                { name: kept >= 0 ? I18N.t('Kept') : I18N.t('Overspent'), value: I18N.t('{amount} / mo', { amount: money(Math.abs(kept)) }) },
               ],
             });
           },
         }),
-        xAxis: axis('Income per month →', false),
-        yAxis: axis('Spending per month →', true),
+        xAxis: axis(I18N.t('Income per month →'), false),
+        yAxis: axis(I18N.t('Spending per month →'), true),
         series: [
           {
             // Older periods lighter, newer darker: one hue, so recency reads as order.
@@ -609,7 +611,7 @@
               silent: true,
               symbol: 'none',
               lineStyle: refLine(t),
-              label: { position: 'insideEndBottom', formatter: 'Spend = income', color: t.textTertiary, fontFamily: t.font, fontSize: 12 },
+              label: { position: 'insideEndBottom', formatter: I18N.t('Spend = income'), color: t.textTertiary, fontFamily: t.font, fontSize: 12 },
               data: [[{ coord: [min, min] }, { coord: [max, max] }]],
             },
           },
@@ -632,7 +634,7 @@
         ],
       };
     }, {
-      label: `Scatter of ${pts.length} rolling 3-month periods, income against spending. Fitted beta ${b.beta}.`,
+      label: I18N.t('Scatter of {n} rolling 3-month periods, income against spending. Fitted beta {beta}.', { n: pts.length, beta: b.beta }),
     });
   }
 
@@ -652,8 +654,8 @@
       </div>`;
     });
     const more = b.categories_total > b.categories.length
-      ? `<p class="ins-note">${b.categories_total - b.categories.length} smaller categories not shown.</p>` : '';
-    host.innerHTML = `<p class="ins-note">For each extra ${moneyRound(100)} of monthly income, how much more (or less) each category gets. These add up to the total beta.</p>
+      ? `<p class="ins-note">${I18N.t('{n} smaller categories not shown.', { n: b.categories_total - b.categories.length })}</p>` : '';
+    host.innerHTML = `<p class="ins-note">${I18N.t('For each extra {hundred} of monthly income, how much more (or less) each category gets. These add up to the total beta.', { hundred: moneyRound(100) })}</p>
       ${rows.join('')}${more}`;
   }
 
@@ -662,7 +664,7 @@
     if (!b.years.length) { host.innerHTML = ''; return; }
     const rows = b.years.map((yr) => {
       const kept = yr.income > 0 ? 1 - yr.spend / yr.income : null;
-      return `<tr><td>${yr.year}${yr.months < 12 ? ` <span class="ins-muted">(${yr.months} mo)</span>` : ''}</td>
+      return `<tr><td>${yr.year}${yr.months < 12 ? ` <span class="ins-muted">${I18N.t('({n} mo)', { n: yr.months })}</span>` : ''}</td>
         <td>${money(yr.income)}</td><td>${money(yr.spend)}</td>
         <td>${kept == null ? '—' : pct(kept, 0).replace('+', '')}</td></tr>`;
     });
@@ -673,12 +675,13 @@
       const [a, z] = b.years.slice(-2);
       const di = z.income - a.income;
       const ds = z.spend - a.spend;
-      const verb = (v) => (v >= 0 ? 'rose' : 'fell');
-      delta = `<p class="ins-note">From ${a.year} to ${z.year}, your average monthly income ${verb(di)} ${money(Math.abs(di))}
-        and your spending ${verb(ds)} ${money(Math.abs(ds))}.</p>`;
+      const move = (v) => (v >= 0 ? I18N.t('rose {amount}', { amount: money(Math.abs(v)) }) : I18N.t('fell {amount}', { amount: money(Math.abs(v)) }));
+      delta = `<p class="ins-note">${I18N.t('From {from} to {to}, your average monthly income {income} and your spending {spending}.', {
+        from: a.year, to: z.year, income: move(di), spending: move(ds),
+      })}</p>`;
     }
     host.innerHTML = `<table class="ins-table">
-      <thead><tr><th>Year</th><th>Income / mo</th><th>Spending / mo</th><th>Kept</th></tr></thead>
+      <thead><tr><th>${I18N.t('Year')}</th><th>${I18N.t('Income / mo')}</th><th>${I18N.t('Spending / mo')}</th><th>${I18N.t('Kept')}</th></tr></thead>
       <tbody>${rows.join('')}</tbody></table>${delta}`;
   }
 
@@ -700,7 +703,7 @@
       state.view = btn.dataset.view;
       state.selected = null;
       for (const b of e.currentTarget.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b === btn));
-      tableCard.setAttribute('aria-label', isCatView() ? 'Categories' : 'Merchants');
+      tableCard.setAttribute('aria-label', isCatView() ? I18N.t('Categories') : I18N.t('Merchants'));
       if (!state.inflation) return;
       renderInflationList();
       renderMerchantDetail();

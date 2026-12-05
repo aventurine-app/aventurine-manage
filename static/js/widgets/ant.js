@@ -325,7 +325,7 @@
     // Cancel takes focus, as in Popconfirm.
 
     /** → Promise<boolean>, true when confirmed. `content` is trusted markup. */
-    function confirm({ title, content = '', okText = 'OK', cancelText = 'Cancel', danger = false }) {
+    function confirm({ title, content = '', okText = I18N.t('OK'), cancelText = I18N.t('Cancel'), danger = false }) {
         return new Promise((resolve) => {
             let confirmed = false;
             const { dialog, close } = modal({
@@ -458,7 +458,7 @@
     let openPop = null;
     let popSeq = 0;
 
-    function popconfirm(anchor, { title, desc = '', okText = 'OK', cancelText = 'Cancel', danger = false }) {
+    function popconfirm(anchor, { title, desc = '', okText = I18N.t('OK'), cancelText = I18N.t('Cancel'), danger = false }) {
         if (openPop) {
             const again = openPop.anchor === anchor;
             openPop.finish(false);
@@ -514,9 +514,9 @@
     // and across the year's ends, PageUp/PageDown move a year, Enter picks.
     // `max` ('YYYY-MM') is DatePicker's disabledDate for everything after it:
     // later months are drawn disabled and the keys and » stop short of them.
-    const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-        'September', 'October', 'November', 'December'];
+    // Month names in the app's language (core/i18n.js).
+    const MONTH_SHORT = Array.from({ length: 12 }, (_, i) => I18N.monthShort(i));
+    const MONTH_LONG = Array.from({ length: 12 }, (_, i) => I18N.monthLong(i));
     const ARROW_STEPS = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3, PageUp: -12, PageDown: 12 };
     let openPicker = null;
 
@@ -547,15 +547,15 @@
             const cells = MONTH_SHORT.map((short, i) => {
                 const ym = ymOf(year, i + 1);
                 return `<button type="button" class="ant-picker-cell-inner" data-ym="${ym}"
-                    aria-label="${MONTH_LONG[i]} ${year}" aria-pressed="${ym === value}"
+                    aria-label="${I18N.t('{month} {year}', { month: MONTH_LONG[i], year })}" aria-pressed="${ym === value}"
                     ${ym === today ? 'aria-current="date"' : ''} tabindex="${ym === focusYm ? 0 : -1}"
                     ${isAfterMax(ym) ? 'disabled' : ''}>${short}</button>`;
             }).join('');
             host.innerHTML = `<div class="ant-picker-panel">
                 <div class="ant-picker-header">
-                    <button type="button" class="ant-picker-header-btn" data-year-step="-1" aria-label="Previous year">${icon('double-left')}</button>
+                    <button type="button" class="ant-picker-header-btn" data-year-step="-1" aria-label="${I18N.t('Previous year')}">${icon('double-left')}</button>
                     <div class="ant-picker-header-view" aria-live="polite">${year}</div>
-                    <button type="button" class="ant-picker-header-btn" data-year-step="1" aria-label="Next year"
+                    <button type="button" class="ant-picker-header-btn" data-year-step="1" aria-label="${I18N.t('Next year')}"
                         ${isAfterMax(ymOf(year + 1, 1)) ? 'disabled' : ''}>${icon('double-right')}</button>
                 </div>
                 <div class="ant-picker-body"><div class="ant-picker-months">${cells}</div></div>
@@ -614,7 +614,7 @@
         const panel = document.createElement('div');
         panel.className = 'ant-picker-dropdown ant-scope';
         panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-label', 'Choose a month');
+        panel.setAttribute('aria-label', I18N.t('Choose a month'));
 
         function close() {
             if (openPicker?.panel !== panel) return;
@@ -787,7 +787,7 @@
 
     /** `anchor` is the combobox (it keeps the focus); `box`, the element the
      *  list hangs under and whose presses do not dismiss it, defaults to it. */
-    function listbox(anchor, { box = anchor, items, multiple = false, isSelected = () => false, onPick, onDismiss, emptyText = 'No matches' }) {
+    function listbox(anchor, { box = anchor, items, multiple = false, isSelected = () => false, onPick, onDismiss, emptyText = I18N.t('No matches') }) {
         const id = `ant-listbox-${++listboxSeq}`;
         const el = document.createElement('div');
         el.className = 'ant-select-dropdown ant-scope';
@@ -888,7 +888,7 @@
                 <span class="ant-select-selection-placeholder">${escapeHtml(placeholder)}</span>
             </div>
             <span class="ant-select-arrow">${icon('down')}</span>
-            <button type="button" class="ant-select-clear" tabindex="-1" aria-label="Clear ${escapeHtml(name)}">${icon('close-circle')}</button>`;
+            <button type="button" class="ant-select-clear" tabindex="-1" aria-label="${I18N.t('Clear {name}', { name: escapeHtml(name) })}">${icon('close-circle')}</button>`;
         const box = root.querySelector('.ant-select-selector');
         const input = root.querySelector('input');
         const placeholderEl = root.querySelector('.ant-select-selection-placeholder');
@@ -922,7 +922,7 @@
                 tag.className = 'ant-select-selection-item';
                 tag.title = labelOf(v);
                 tag.innerHTML = `<span class="ant-select-selection-item-content"></span>
-                    <button type="button" class="ant-select-selection-item-remove" tabindex="-1" aria-label="Remove ${escapeHtml(labelOf(v))}">${icon('close')}</button>`;
+                    <button type="button" class="ant-select-selection-item-remove" tabindex="-1" aria-label="${I18N.t('Remove {name}', { name: escapeHtml(labelOf(v)) })}">${icon('close')}</button>`;
                 tag.firstElementChild.textContent = labelOf(v);
                 tag.dataset.value = String(v);
                 box.insertBefore(tag, input);
@@ -1111,7 +1111,10 @@
     // Either end may stay empty. Dates are 'YYYY-MM-DD'; `format` draws them.
     // The month moves with ‹ › and the year with « »; in the grid the arrows
     // move a day or a week, PageUp/PageDown a month, Enter picks.
-    const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    // Weekday heads in the app's language: two letters in English, the
+    // language's own short form elsewhere ("So.", "dim.").
+    const WEEKDAYS = I18N.locale === 'en' ? ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+        : Array.from({ length: 7 }, (_, i) => I18N.weekdayShort(i));
     const pad2 = (n) => String(n).padStart(2, '0');
     const isoOf = (date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
     const dateOf = (iso) => {
@@ -1126,8 +1129,8 @@
 
     /** → { setValue([from, to]) }. `presets` are { label, value: [from, to] }. */
     function rangePicker(root, {
-        value = [null, null], presets = [], format = (iso) => iso, placeholder = ['Start date', 'End date'],
-        ariaLabel = 'Dates', weekStart = 0, onChange,
+        value = [null, null], presets = [], format = (iso) => iso, placeholder = [I18N.t('Start date'), I18N.t('End date')],
+        ariaLabel = I18N.t('Dates'), weekStart = 0, onChange,
     }) {
         let range = [...value];
         let side = 0;
@@ -1142,7 +1145,7 @@
             <span class="ant-picker-range-separator" aria-hidden="true">${icon('swap-right')}</span>
             <div class="ant-picker-input"><input readonly placeholder="${escapeHtml(placeholder[1])}" aria-label="${escapeHtml(ariaLabel)}: ${escapeHtml(placeholder[1])}" aria-haspopup="dialog" aria-expanded="false"></div>
             <span class="ant-picker-suffix" aria-hidden="true">${icon('calendar')}</span>
-            <button type="button" class="ant-picker-clear" tabindex="-1" aria-label="Clear ${escapeHtml(ariaLabel)}">${icon('close-circle')}</button>`;
+            <button type="button" class="ant-picker-clear" tabindex="-1" aria-label="${I18N.t('Clear {name}', { name: escapeHtml(ariaLabel) })}">${icon('close-circle')}</button>`;
         const inputs = [...root.querySelectorAll('input')];
         const days = WEEKDAYS.slice(weekStart).concat(WEEKDAYS.slice(0, weekStart));
 
@@ -1196,13 +1199,13 @@
                     const out = d.getMonth() !== m;
                     rows += `<td class="ant-picker-cell${out ? ' ant-picker-cell-out' : ''}" data-iso="${iso}">
                         <button type="button" class="ant-picker-cell-inner" data-iso="${iso}" tabindex="${iso === target ? 0 : -1}"
-                            aria-label="${d.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}"
+                            aria-label="${d.toLocaleDateString(I18N.locale, { month: 'long', day: 'numeric', year: 'numeric' })}"
                             ${iso === today ? 'aria-current="date"' : ''}>${d.getDate()}</button></td>`;
                 }
                 rows += '</tr>';
             }
             const panel = pop.el.querySelector('.ant-picker-panel');
-            panel.querySelector('.ant-picker-header-view').textContent = `${MONTH_SHORT[m]} ${y}`;
+            panel.querySelector('.ant-picker-header-view').textContent = I18N.t('{month} {year}', { month: MONTH_SHORT[m], year: y });
             panel.querySelector('tbody').innerHTML = rows;
             paint();
         }
@@ -1243,16 +1246,16 @@
             const el = document.createElement('div');
             el.className = 'ant-picker-dropdown ant-scope';
             el.setAttribute('role', 'dialog');
-            el.setAttribute('aria-label', `Choose ${ariaLabel.toLowerCase()}`);
+            el.setAttribute('aria-label', ariaLabel);
             el.innerHTML = `<div class="ant-picker-panel-container">
                 ${presets.length ? `<ul class="ant-picker-presets">${presets.map((p, i) => `<li><button type="button" data-preset="${i}">${escapeHtml(p.label)}</button></li>`).join('')}</ul>` : ''}
                 <div class="ant-picker-panel">
                     <div class="ant-picker-header">
-                        <button type="button" class="ant-picker-header-btn ant-picker-header-super-prev" data-months="-12" aria-label="Previous year">${icon('double-left')}</button>
-                        <button type="button" class="ant-picker-header-btn" data-months="-1" aria-label="Previous month">${icon('left')}</button>
+                        <button type="button" class="ant-picker-header-btn ant-picker-header-super-prev" data-months="-12" aria-label="${I18N.t('Previous year')}">${icon('double-left')}</button>
+                        <button type="button" class="ant-picker-header-btn" data-months="-1" aria-label="${I18N.t('Previous month')}">${icon('left')}</button>
                         <div class="ant-picker-header-view" aria-live="polite"></div>
-                        <button type="button" class="ant-picker-header-btn" data-months="1" aria-label="Next month">${icon('right')}</button>
-                        <button type="button" class="ant-picker-header-btn ant-picker-header-super-next" data-months="12" aria-label="Next year">${icon('double-right')}</button>
+                        <button type="button" class="ant-picker-header-btn" data-months="1" aria-label="${I18N.t('Next month')}">${icon('right')}</button>
+                        <button type="button" class="ant-picker-header-btn ant-picker-header-super-next" data-months="12" aria-label="${I18N.t('Next year')}">${icon('double-right')}</button>
                     </div>
                     <div class="ant-picker-body ant-picker-date-body">
                         <table class="ant-picker-content" role="grid">
@@ -1402,20 +1405,20 @@
             const item = (p) => {
                 if (p === 'prev' || p === 'next') {
                     const to = p === 'prev' ? Math.max(1, c - 5) : Math.min(n, c + 5);
-                    return `<li><button type="button" class="ant-pagination-jump" data-page="${to}" aria-label="${p === 'prev' ? 'Previous' : 'Next'} 5 pages">
+                    return `<li><button type="button" class="ant-pagination-jump" data-page="${to}" aria-label="${p === 'prev' ? I18N.t('Previous 5 pages') : I18N.t('Next 5 pages')}">
                         <span class="ant-pagination-jump-dots" aria-hidden="true">•••</span>${icon(p === 'prev' ? 'double-left' : 'double-right')}</button></li>`;
                 }
                 return `<li><button type="button" class="ant-pagination-item${p === c ? ' ant-pagination-item-active' : ''}" data-page="${p}"
-                    ${p === c ? 'aria-current="page"' : ''} aria-label="Page ${p}">${p}</button></li>`;
+                    ${p === c ? 'aria-current="page"' : ''} aria-label="${I18N.t('Page {page}', { page: p })}">${p}</button></li>`;
             };
             root.innerHTML = `
                 ${showTotal ? `<li class="ant-pagination-total-text">${escapeHtml(showTotal(state.total, [first, last]))}</li>` : ''}
-                <li><button type="button" class="ant-pagination-prev" data-page="${c - 1}" aria-label="Previous page"${c <= 1 ? ' disabled' : ''}>${icon('left')}</button></li>
+                <li><button type="button" class="ant-pagination-prev" data-page="${c - 1}" aria-label="${I18N.t('Previous page')}"${c <= 1 ? ' disabled' : ''}>${icon('left')}</button></li>
                 ${nums.map(item).join('')}
-                <li><button type="button" class="ant-pagination-next" data-page="${c + 1}" aria-label="Next page"${c >= n ? ' disabled' : ''}>${icon('right')}</button></li>
+                <li><button type="button" class="ant-pagination-next" data-page="${c + 1}" aria-label="${I18N.t('Next page')}"${c >= n ? ' disabled' : ''}>${icon('right')}</button></li>
                 ${pageSizeOptions.length ? `<li class="ant-pagination-options"><span class="ant-select">
-                    <select class="ant-select-selector" aria-label="Rows per page">
-                        ${pageSizeOptions.map((s) => `<option value="${s}"${s === state.pageSize ? ' selected' : ''}>${s} / page</option>`).join('')}
+                    <select class="ant-select-selector" aria-label="${I18N.t('Rows per page')}">
+                        ${pageSizeOptions.map((s) => `<option value="${s}"${s === state.pageSize ? ' selected' : ''}>${I18N.t('{n} / page', { n: s })}</option>`).join('')}
                     </select><span class="ant-select-arrow">${icon('down')}</span></span></li>` : ''}`;
         }
 
@@ -1469,7 +1472,7 @@
             <div class="ant-notification-notice-title"></div>
             ${description ? '<div class="ant-notification-notice-description"></div>' : ''}
             ${actions.length ? `<div class="ant-notification-notice-actions">${actions.map((a, i) => `<button type="button" class="ant-btn ant-btn-sm ${a.primary ? 'ant-btn-primary' : 'ant-btn-default'}" data-action="${i}">${escapeHtml(a.label)}</button>`).join('')}</div>` : ''}
-            <button type="button" class="ant-notification-notice-close" aria-label="Close">${icon('close')}</button>`;
+            <button type="button" class="ant-notification-notice-close" aria-label="${I18N.t('Close')}">${icon('close')}</button>`;
         el.querySelector('.ant-notification-notice-title').textContent = title;
         if (description) el.querySelector('.ant-notification-notice-description').textContent = description;
         notificationHolder.appendChild(el);
@@ -1539,7 +1542,7 @@
                 else li.removeAttribute('aria-current');
             });
             bar.setAttribute('aria-valuenow', String(current + 1));
-            bar.setAttribute('aria-valuetext', `Step ${current + 1} of ${n}: ${titles[current]}`);
+            bar.setAttribute('aria-valuetext', I18N.t('Step {step} of {n}: {title}', { step: current + 1, n, title: titles[current] }));
             // To the middle of the current title, whose column is 1/n wide;
             // the last step fills the bar.
             const pct = current >= n - 1 ? 100 : ((current + 0.5) / n) * 100;
@@ -1682,7 +1685,7 @@
             <div class="ant-drawer-content-wrapper" style="width: min(${Number(width)}px, 100vw)">
                 <section class="ant-drawer-content" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1">
                     <header class="ant-drawer-header">
-                        <button type="button" class="ant-drawer-close" aria-label="Close">${icon('close')}</button>
+                        <button type="button" class="ant-drawer-close" aria-label="${I18N.t('Close')}">${icon('close')}</button>
                         <div class="ant-drawer-title" id="${titleId}">${escapeHtml(title)}</div>
                     </header>
                     <div class="ant-drawer-body"></div>

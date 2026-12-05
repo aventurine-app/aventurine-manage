@@ -2,6 +2,11 @@
      pages/*.html by the app:// protocol handler (electron/main.js); per-page
      scripts stay in the page files, after this include. theme-init.js is not
      here - it must block in <head> (partials/head.html). -->
+    <!-- First: every script below may write words. strings.js is the current
+         language's dictionary, served by the main process (electron/i18n.js);
+         core/i18n.js reads it (I18N.t). -->
+    <script src="/i18n/strings.js"></script>
+    <script src="/static/js/core/i18n.js"></script>
     <script src="/static/js/core/escape.js"></script>
     <script src="/static/js/core/format.js"></script>
     <!-- merchant-icons.js (70KB, generated) + avatar.js are NOT here: only

@@ -67,8 +67,8 @@
     function render() {
         action = resolveAction();
         statusEl.textContent = encrypted
-            ? 'This database is encrypted.'
-            : 'This database is not encrypted.';
+            ? I18N.t('This database is encrypted.')
+            : I18N.t('This database is not encrypted.');
         curField.hidden  = !(action === 'change' || action === 'decrypt');
         newField.hidden  = !(action === 'encrypt' || action === 'change');
         confField.hidden = newField.hidden;
@@ -76,8 +76,8 @@
         // a password about to be set that could be lost.
         lostEl.hidden    = newField.hidden;
         submitBtn.textContent =
-            action === 'encrypt' ? 'Encrypt Database' :
-            action === 'decrypt' ? 'Remove Encryption' : 'Change Password';
+            action === 'encrypt' ? I18N.t('Encrypt Database') :
+            action === 'decrypt' ? I18N.t('Remove Encryption') : I18N.t('Change Password');
         setError('');
     }
 
@@ -121,11 +121,11 @@
         setError('');
 
         if ((action === 'change' || action === 'decrypt') && !currentPassword) {
-            setError('Enter the current password.'); curInput.focus(); return;
+            setError(I18N.t('Enter the current password.')); curInput.focus(); return;
         }
         if (action === 'encrypt' || action === 'change') {
-            if (!newPassword) { setError('Enter a new password.'); newInput.focus(); return; }
-            if (newPassword !== confInput.value) { setError('Passwords do not match.'); confInput.focus(); return; }
+            if (!newPassword) { setError(I18N.t('Enter a new password.')); newInput.focus(); return; }
+            if (newPassword !== confInput.value) { setError(I18N.t('Passwords do not match.')); confInput.focus(); return; }
         }
 
         busy = true; submitBtn.disabled = true;
@@ -155,10 +155,10 @@
                 window.location.reload();
                 return;
             }
-            if (data.error === 'invalid_password') setError('Incorrect current password.');
-            else setError(data.error || ('Request failed (' + res.status + ')'));
+            if (data.error === 'invalid_password') setError(I18N.t('Incorrect current password.'));
+            else setError(data.error ? I18N.t(data.error) : I18N.t('Request failed ({status})', { status: res.status })); // i18n-dynamic: a server message
         } catch {
-            setError('Could not reach the database. Is the app still running?');
+            setError(I18N.t('Could not reach the database. Is the app still running?'));
         } finally {
             busy = false; submitBtn.disabled = false;
         }

@@ -77,7 +77,10 @@
   // The windows the picker offers, matching the Spending Trends card beside it
   // so the two cards of this tab cover the same spans. The endpoint also takes
   // `window=all`, which nothing here asks for.
-  const WINDOW_LABELS = { 3: '3 Months', 6: '6 Months', 12: '1 Year', 24: '2 Years', 60: '5 Years' };
+  // The range button's caption, worded as its menu item is so the menu can mark it.
+  const windowLabel = (w) => (w % 12 === 0
+    ? I18N.tn(w / 12, '{n} Year', '{n} Years', { n: w / 12 })
+    : I18N.tn(w, '{n} Month', '{n} Months', { n: w }));
   const ALLOWED_WINDOWS = ['3', '6', '12', '24', '60'];
   const FOCUS_EVENT = 'aventurine:category-focus';
   const COLORS_EVENT = 'aventurine:category-colors';
@@ -118,7 +121,7 @@
   // picker in the header states the span they cover.
   function render() {
     const btn = document.getElementById('merchants-range-btn');
-    if (btn) UI.setPickerLabel(btn, WINDOW_LABELS[state.window]);
+    if (btn) UI.setPickerLabel(btn, windowLabel(Number(state.window)));
     renderFilter();
     renderChart();
   }
@@ -132,7 +135,7 @@
     if (!state.category) { el.innerHTML = ''; return; }
     const name = escapeHtml(state.category.name);
     el.innerHTML = `<span class="ant-tag ant-tag-processing tm-chip">${name}<button type="button"
-      class="ant-tag-close-icon" aria-label="Clear the ${name} filter">${Ant.icon('close')}</button></span>`;
+      class="ant-tag-close-icon" aria-label="${I18N.t('Clear the {name} filter', { name })}">${Ant.icon('close')}</button></span>`;
     el.querySelector('.ant-tag-close-icon').addEventListener('click', () => {
       // Dispatched rather than applied directly: the rail owns the focus, and
       // its own listener is what puts this card back to the full ranking.
@@ -166,7 +169,7 @@
     const label = escapeHtml(m.name);
     return m.search
       ? `<a class="${cls} ${cls}-link" href="/transactions?name=${encodeURIComponent(m.search)}"
-           title="See ${label} transactions in the ledger">${inner}</a>`
+           title="${I18N.t('See {name} transactions in the ledger', { name: label })}">${inner}</a>`
       : `<span class="${cls}" title="${label}">${inner}</span>`;
   }
 
@@ -187,7 +190,7 @@
     // The share is the one thing the bar now states that nothing else on the
     // row does — the track has no printed scale, so the reading goes in the
     // tooltip beside the transaction count.
-    const shareText = spent > 0 ? `, ${(share * 100).toFixed(1)}% of spending` : '';
+    const shareText = spent > 0 ? I18N.t(', {share}% of spending', { share: (share * 100).toFixed(1) }) : '';
     // Cents are always drawn, even on a whole-dollar total, so every amount
     // lines up on its decimal point down the column.
     const amount = escapeHtml(formatCurrency(m.total));
@@ -210,9 +213,9 @@
   // so each label sits over the cell it names at every breakpoint.
   const HEAD_ROW = `<div class="tm-row tm-head">
       <span>#</span>
-      <span>Merchant</span>
-      <span>Share of spending</span>
-      <span class="tm-h-total">Total</span>
+      <span>${I18N.t('Merchant')}</span>
+      <span>${I18N.t('Share of spending')}</span>
+      <span class="tm-h-total">${I18N.t('Total')}</span>
     </div>`;
 
   function renderChart() {
@@ -231,13 +234,13 @@
       el.innerHTML = Ant.empty({
         compact: true,
         title: state.category
-          ? `Nothing in ${state.category.name}`
-          : (hiding ? 'Nothing left to rank' : 'No spending to rank yet'),
+          ? I18N.t('Nothing in {name}', { name: state.category.name })
+          : (hiding ? I18N.t('Nothing left to rank') : I18N.t('No spending to rank yet')),
         desc: state.category
-          ? 'No merchants in this category over this time frame.'
+          ? I18N.t('No merchants in this category over this time frame.')
           : (hiding
-            ? 'Every merchant in this time frame is in a category switched off above.'
-            : 'Nothing in this time frame. Try a longer one.'),
+            ? I18N.t('Every merchant in this time frame is in a category switched off above.')
+            : I18N.t('Nothing in this time frame. Try a longer one.')),
       });
       return;
     }

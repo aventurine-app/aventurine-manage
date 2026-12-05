@@ -25,6 +25,13 @@ const { buildBeta } = require('../services/lifestyleBeta');
 const UNCAT_KEY = '__uncategorized__';
 const DIRECTION = `(CASE WHEN t.category_id IS NULL THEN t.tx_type ELSE c.cat_type END)`;
 
+/** What uncategorized spending is called: the expense bucket's own name, which
+ *  seed.js keeps in the app's language (English if the row were ever missing). */
+function uncategorizedName(db) {
+  const row = db.prepare(`SELECT name FROM categories WHERE "key" = 'uncat_expense'`).get();
+  return row ? row.name : 'Uncategorized';
+}
+
 function inflationGet(ctx) {
   const db = ctx.db();
   const rows = db
@@ -38,6 +45,7 @@ function inflationGet(ctx) {
     )
     .all();
 
+  const uncatName = uncategorizedName(db);
   const groups = new Map();
   // The Categories view: every expense row, merchant or not, under its
   // category ('c:' + key, so its keys never collide with a merchant's n:/d:).
@@ -46,7 +54,7 @@ function inflationGet(ctx) {
     const ck0 = r.cat_key || UNCAT_KEY;
     let cg = catGroups.get(ck0);
     if (!cg) {
-      cg = { key: `c:${ck0}`, cat: r.cat_key ? ck0 : 'none', name: r.cat_key ? r.cat_name : 'Uncategorized', visits: [] };
+      cg = { key: `c:${ck0}`, cat: r.cat_key ? ck0 : 'none', name: r.cat_key ? r.cat_name : uncatName, visits: [] };
       catGroups.set(ck0, cg);
     }
     cg.visits.push({ date: r.date, amount: Number(r.amount) || 0 });
@@ -108,7 +116,7 @@ function lifestyleBetaGet(ctx) {
     .all(thisMonth);
 
   const names = new Map(db.prepare(`SELECT "key", name FROM categories`).all().map((c) => [c.key, c.name]));
-  names.set(UNCAT_KEY, 'Uncategorized');
+  names.set(UNCAT_KEY, uncategorizedName(db));
 
   const months = [];
   if (rows.length) {

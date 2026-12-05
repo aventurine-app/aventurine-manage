@@ -45,7 +45,6 @@
     /** The response body, or {} when it is not JSON. */
     const bodyOf = (res) => res.json().catch(() => ({}));
 
-    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
     // ─── Shared row pieces ──────────────────────────────────────────────────
 
@@ -63,8 +62,8 @@
         aria-label="${escapeHtml(label)}" data-tip="${escapeHtml(label)}">${Ant.icon('edit')}</button>`;
 
     const moveButtons = (name, canUp, canDown) => [
-        iconButton({ act: 'up', icon: 'arrow-up', label: `Move ${name} up`, tip: canUp ? 'Move up' : '', disabled: !canUp }),
-        iconButton({ act: 'down', icon: 'arrow-down', label: `Move ${name} down`, tip: canDown ? 'Move down' : '', disabled: !canDown }),
+        iconButton({ act: 'up', icon: 'arrow-up', label: I18N.t('Move {name} up', { name }), tip: canUp ? I18N.t('Move up') : '', disabled: !canUp }),
+        iconButton({ act: 'down', icon: 'arrow-down', label: I18N.t('Move {name} down', { name }), tip: canDown ? I18N.t('Move down') : '', disabled: !canDown }),
     ];
 
     /**
@@ -100,7 +99,7 @@
 
     // ─── Manage Years ───────────────────────────────────────────────────────
 
-    const LOCK_TIP = 'Has transactions, so it can’t be renumbered or removed';
+    const LOCK_TIP = I18N.t('Has transactions, so it can’t be renumbered or removed');
 
     /** Ledger rows per calendar year: { '2024': 132 }. Years with none are absent. */
     async function loadTxYears() {
@@ -133,22 +132,20 @@
         };
 
         const { dialog, close } = Ant.modal({
-            title: 'Manage Years',
+            title: I18N.t('Manage Years'),
             width: 480,
             className: 'stmt-years-modal',
             body: `
-                <p class="stmt-modal-note">Each year is a Cash Flow table and a Balance Sheet table. A year
-                    with transactions is locked, because its cells are computed from them. Removing a year
-                    erases what was typed into its tables; transactions are never touched.</p>
-                <ul class="ant-list ant-list-bordered ant-list-sm stmt-year-list" aria-label="Statement years">
-                    <li class="ant-list-item ant-typography-secondary">Loading…</li>
+                <p class="stmt-modal-note">${I18N.t('Each year is a Cash Flow table and a Balance Sheet table. A year with transactions is locked, because its cells are computed from them. Removing a year erases what was typed into its tables; transactions are never touched.')}</p>
+                <ul class="ant-list ant-list-bordered ant-list-sm stmt-year-list" aria-label="${I18N.t('Statement years')}">
+                    <li class="ant-list-item ant-typography-secondary">${I18N.t('Loading…')}</li>
                 </ul>
                 <div class="ant-space-compact stmt-year-add">
                     <input class="ant-input" type="number" min="1000" max="9999" id="stmt-add-year"
-                        aria-label="Year to add">
-                    <button type="button" class="ant-btn ant-btn-default" data-act="add" disabled>${Ant.icon('plus')}<span>Add year</span></button>
+                        aria-label="${I18N.t('Year to add')}">
+                    <button type="button" class="ant-btn ant-btn-default" data-act="add" disabled>${Ant.icon('plus')}<span>${I18N.t('Add year')}</span></button>
                 </div>`,
-            footer: '<button type="button" class="ant-btn ant-btn-primary" data-act="done">Done</button>',
+            footer: `<button type="button" class="ant-btn ant-btn-primary" data-act="done">${I18N.t('Done')}</button>`,
         });
         const list = dialog.querySelector('.stmt-year-list');
         const yearInput = dialog.querySelector('#stmt-add-year');
@@ -163,16 +160,16 @@
 
         const rowHtml = (year) => {
             const count = txYears[String(year)] || 0;
-            const counted = `<span class="ant-typography-secondary">${count ? plural(count, 'transaction') : 'No transactions'}</span>`;
+            const counted = `<span class="ant-typography-secondary">${count ? I18N.tn(count, '{n} transaction', '{n} transactions', { n: I18N.count(count) }) : I18N.t('No transactions')}</span>`;
             const action = count
                 ? `<span class="stmt-lock" role="img" aria-label="${year}: ${LOCK_TIP}"
                     data-tip="${LOCK_TIP}">${Ant.icon('lock')}</span>`
                 : `<button type="button" class="ant-btn ant-btn-text ant-btn-sm ant-btn-dangerous"
-                    data-act="remove" aria-label="Remove ${year}">Remove</button>`;
+                    data-act="remove" aria-label="${I18N.t('Remove {year}', { year })}">${I18N.t('Remove')}</button>`;
             return `<li class="ant-list-item" data-year="${year}">
                 <div class="stmt-item-main">
                     <span class="stmt-item-name stmt-year-value" data-slot>${year}</span>
-                    ${count ? '' : pencil(`Change ${year}`)}
+                    ${count ? '' : pencil(I18N.t('Change {year}', { year }))}
                     ${counted}
                 </div>
                 ${actions([action])}
@@ -183,7 +180,7 @@
             const years = unionYears().reverse();
             list.innerHTML = years.length
                 ? years.map(rowHtml).join('')
-                : '<li class="ant-list-item ant-typography-secondary">No years yet</li>';
+                : `<li class="ant-list-item ant-typography-secondary">${I18N.t('No years yet')}</li>`;
             syncAdd();
         };
 
@@ -195,7 +192,7 @@
                 txYears = await loadTxYears();
             } catch (err) {
                 console.error('[statements] reading transaction years failed:', err);
-                Ant.message.error("Couldn't read your years. Nothing has changed.");
+                Ant.message.error(I18N.t("Couldn't read your years. Nothing has changed."));
                 close();
                 return;
             }
@@ -217,11 +214,11 @@
 
         async function renumber(from, to) {
             if (!validYear(to)) {
-                Ant.message.error('Enter a year from 1000 to 9999.');
+                Ant.message.error(I18N.t('Enter a year from 1000 to 9999.'));
                 return;
             }
             if (unionYears().includes(to)) {
-                Ant.message.error(`${to} is already on the statement.`);
+                Ant.message.error(I18N.t('{year} is already on the statement.', { year: to }));
                 return;
             }
             await withYear(from, async (sheet) => {
@@ -233,9 +230,9 @@
 
         async function remove(btn, year) {
             const ok = await Ant.popconfirm(btn, {
-                title: `Remove ${year}?`,
-                desc: 'What was typed into its Cash Flow and Balance Sheet is erased. Transactions are never touched.',
-                okText: 'Remove',
+                title: I18N.t('Remove {year}?', { year }),
+                desc: I18N.t('What was typed into its Cash Flow and Balance Sheet is erased. Transactions are never touched.'),
+                okText: I18N.t('Remove'),
                 danger: true,
             });
             if (!ok) return;
@@ -256,7 +253,7 @@
             else if (btn.dataset.act === 'rename') {
                 editInPlace(btn.closest('li').querySelector('[data-slot]'), {
                     value: year,
-                    label: `Change ${year} to`,
+                    label: I18N.t('Change {year} to', { year }),
                     numeric: true,
                     done: async (next) => {
                         const to = Number(next);
@@ -280,24 +277,25 @@
     // ─── Manage Columns: Categories ─────────────────────────────────────────
 
     const CATEGORY_GROUPS = [
-        { type: 'income', title: 'Income', noun: 'income' },
-        { type: 'expense', title: 'Expenses', noun: 'expense' },
-        { type: 'transfer', title: 'Transfers', noun: 'transfer' },
+        { type: 'income', title: I18N.t('Income'), placeholder: I18N.t('New income category') },
+        { type: 'expense', title: I18N.t('Expenses'), placeholder: I18N.t('New expense category') },
+        { type: 'transfer', title: I18N.t('Transfers'), placeholder: I18N.t('New transfer category') },
     ];
     const MAX_CATEGORY_NAME = 18;   // handlers/categories.js MAX_CATEGORY_NAME_LEN
-    const REQUIRED_TIP = 'Uncategorized transactions are summed here, so it can’t be renamed or removed';
+    const REQUIRED_TIP = I18N.t('Uncategorized transactions are summed here, so it can’t be renamed or removed');
 
     /** What a refused category write should tell the user. */
     function categoryError(body, name) {
-        if (body.error === 'category already exists') return `There's already a category called “${name}”.`;
-        if (/too long/.test(body.error || '')) return `Category names can be up to ${MAX_CATEGORY_NAME} characters.`;
+        if (body.error === 'category already exists') return I18N.t('There’s already a category called “{name}”.', { name });
+        if (/too long/.test(body.error || '')) return I18N.t('Category names can be up to {n} characters.', { n: MAX_CATEGORY_NAME });
         if (body.error === 'has_data') {
             const held = [];
-            if (body.transactions) held.push(plural(body.transactions, 'transaction'));
-            if (body.entries) held.push(plural(body.entries, 'typed Cash Flow value'));
-            return `${name} is still used by ${held.join(' and ')}. Recategorize or clear those first.`;
+            if (body.transactions) held.push(I18N.tn(body.transactions, '{n} transaction', '{n} transactions', { n: I18N.count(body.transactions) }));
+            if (body.entries) held.push(I18N.tn(body.entries, '{n} typed Cash Flow value', '{n} typed Cash Flow values', { n: I18N.count(body.entries) }));
+            const uses = held.length > 1 ? I18N.t('{first} and {second}', { first: held[0], second: held[1] }) : held[0];
+            return I18N.t('{name} is still used by {uses}. Recategorize or clear those first.', { name, uses });
         }
-        return "Couldn't save the change — try again.";
+        return I18N.t("Couldn't save the change — try again.");
     }
 
     /** onChange runs after every saved change, to reload the Cash Flow. */
@@ -308,23 +306,23 @@
             const count = c.transactions || 0;
             let last;
             if (c.locked) {
-                last = `<span class="ant-tag" tabindex="0" role="note" aria-label="Required: ${REQUIRED_TIP}"
-                    data-tip="${REQUIRED_TIP}">Required</span>`;
+                last = `<span class="ant-tag" tabindex="0" role="note" aria-label="${I18N.t('Required: {reason}', { reason: REQUIRED_TIP })}"
+                    data-tip="${REQUIRED_TIP}">${I18N.t('Required')}</span>`;
             } else if (count) {
                 // A disabled button takes no pointer events, so the reason's
                 // tooltip sits on a wrapper (as Ant's Tooltip does around one);
                 // the button's name carries it for a screen reader.
-                const reason = `${plural(count, 'transaction')} use it. Recategorize them first.`;
+                const reason = I18N.tn(count, '{n} transaction uses it. Recategorize it first.', '{n} transactions use it. Recategorize them first.', { n: I18N.count(count) });
                 last = `<span class="stmt-tip-wrap" data-tip="${reason}">${iconButton({
-                    act: 'delete', icon: 'delete', label: `Can't delete ${c.name}: ${reason}`, disabled: true, danger: true,
+                    act: 'delete', icon: 'delete', label: I18N.t('Can’t delete {name}: {reason}', { name: c.name, reason }), disabled: true, danger: true,
                 })}</span>`;
             } else {
-                last = iconButton({ act: 'delete', icon: 'delete', label: `Delete ${c.name}`, danger: true });
+                last = iconButton({ act: 'delete', icon: 'delete', label: I18N.t('Delete {name}', { name: c.name }), danger: true });
             }
             return `<li class="ant-list-item" data-id="${c.id}">
                 <div class="stmt-item-main">
                     <span class="stmt-item-name" data-slot>${escapeHtml(c.name)}</span>
-                    ${c.locked ? '' : pencil(`Rename ${c.name}`)}
+                    ${c.locked ? '' : pencil(I18N.t('Rename {name}', { name: c.name }))}
                 </div>
                 ${actions([...moveButtons(c.name, i > 0, i < group.length - 1), last])}
             </li>`;
@@ -337,7 +335,7 @@
 
         const cardHtml = (g) => {
             const group = cats.filter((c) => c.cat_type === g.type);
-            const placeholder = `New ${g.noun} category`;
+            const { placeholder } = g;
             const expanded = g.type === open;
             return `<div class="ant-collapse-item stmt-cat-card" data-type="${g.type}">
                 <h3 class="ant-collapse-heading">
@@ -354,7 +352,7 @@
                         <div class="ant-space-compact ant-space-compact-block stmt-add-row">
                             <input class="ant-input" data-new="${g.type}" maxlength="${MAX_CATEGORY_NAME}"
                                 placeholder="${placeholder}" aria-label="${placeholder}">
-                            <button type="button" class="ant-btn ant-btn-default" data-act="add" data-type="${g.type}" disabled>${Ant.icon('plus')}<span>Add</span></button>
+                            <button type="button" class="ant-btn ant-btn-default" data-act="add" data-type="${g.type}" disabled>${Ant.icon('plus')}<span>${I18N.t('Add')}</span></button>
                         </div>
                     </div>
                 </div>
@@ -391,7 +389,7 @@
                 res = await request();
             } catch (err) {
                 console.error('[statements] category write failed:', err);
-                Ant.message.error("Couldn't save the change — try again.");
+                Ant.message.error(I18N.t("Couldn't save the change — try again."));
                 return false;
             }
             if (!res.ok) {
@@ -408,7 +406,7 @@
             const name = input.value.trim();
             if (!name) return;
             if (await write(() => sendJson('/api/categories', 'POST', { name, cat_type: type }), name)) {
-                Ant.message.success(`Added ${name}`);
+                Ant.message.success(I18N.t('Added {name}', { name }));
                 refocus(panel, `[data-new="${type}"]`);
             }
         }
@@ -434,16 +432,16 @@
                 refocus(panel, `[data-id="${id}"] [data-act="${act}"]:not(:disabled)`);
             } else if (act === 'delete') {
                 const ok = await Ant.popconfirm(btn, {
-                    title: `Delete ${cat.name}?`,
-                    desc: 'Its column leaves the Cash Flow statement.',
-                    okText: 'Delete',
+                    title: I18N.t('Delete {name}?', { name: cat.name }),
+                    desc: I18N.t('Its column leaves the Cash Flow statement.'),
+                    okText: I18N.t('Delete'),
                     danger: true,
                 });
                 if (ok) await write(() => sendJson(`/api/categories/${id}`, 'DELETE'), cat.name);
             } else if (act === 'rename') {
                 editInPlace(btn.closest('li').querySelector('[data-slot]'), {
                     value: cat.name,
-                    label: `Rename ${cat.name}`,
+                    label: I18N.t('Rename {name}', { name: cat.name }),
                     maxLength: MAX_CATEGORY_NAME,
                     done: async (name) => {
                         if (name && name !== cat.name) {
@@ -457,20 +455,20 @@
             }
         });
 
-        panel.innerHTML = '<p class="ant-typography-secondary">Loading…</p>';
+        panel.innerHTML = `<p class="ant-typography-secondary">${I18N.t('Loading…')}</p>`;
         refresh().catch((err) => {
             console.error('[statements] categories failed to load:', err);
-            panel.innerHTML = Ant.empty({ title: "Couldn't load your categories", desc: 'Close this and try again.' });
+            panel.innerHTML = Ant.empty({ title: I18N.t("Couldn't load your categories"), desc: I18N.t('Close this and try again.') });
         });
     }
 
     // ─── Manage Columns: Balance Sheet accounts ─────────────────────────────
 
     const ACCOUNT_TYPES = [
-        { key: 'cash', label: 'Cash' },
-        { key: 'investment', label: 'Investment' },
-        { key: 'retirement', label: 'Retirement' },
-        { key: 'debt', label: 'Debt' },
+        { key: 'cash', label: I18N.t('Cash') },
+        { key: 'investment', label: I18N.t('Investment') },
+        { key: 'retirement', label: I18N.t('Retirement') },
+        { key: 'debt', label: I18N.t('Debt') },
     ];
     const MAX_ACCOUNT_NAME = 50;
 
@@ -489,12 +487,12 @@
             return `<li class="ant-list-item" data-key="${escapeHtml(a.key)}">
                 <div class="stmt-item-main">
                     <span class="stmt-item-name" data-slot>${escapeHtml(a.label)}</span>
-                    ${pencil(`Rename ${a.label}`)}
+                    ${pencil(I18N.t('Rename {name}', { name: a.label }))}
                 </div>
                 ${actions([
                     typeSelect(a.type, `data-act="type" aria-label="${escapeHtml(a.label)} type"`),
                     ...moveButtons(a.label, sameType(i - 1), sameType(i + 1)),
-                    iconButton({ act: 'delete', icon: 'delete', label: `Remove ${a.label}`, danger: true }),
+                    iconButton({ act: 'delete', icon: 'delete', label: I18N.t('Remove {name}', { name: a.label }), danger: true }),
                 ])}
             </li>`;
         };
@@ -504,14 +502,14 @@
             const draft = panel.querySelector('[data-new-account]');
             const kept = draft ? { name: draft.value, type: panel.querySelector('[data-new-type]').value } : null;
             panel.innerHTML = `
-                <ul class="ant-list ant-list-bordered ant-list-sm stmt-account-list" aria-label="Balance Sheet accounts">
-                    ${all.length ? all.map(rowHtml).join('') : '<li class="ant-list-item ant-typography-secondary">No accounts yet</li>'}
+                <ul class="ant-list ant-list-bordered ant-list-sm stmt-account-list" aria-label="${I18N.t('Balance Sheet accounts')}">
+                    ${all.length ? all.map(rowHtml).join('') : `<li class="ant-list-item ant-typography-secondary">${I18N.t('No accounts yet')}</li>`}
                 </ul>
                 <div class="ant-space-compact ant-space-compact-block stmt-add-row">
                     <input class="ant-input" data-new-account maxlength="${MAX_ACCOUNT_NAME}"
-                        placeholder="New account, e.g. High-Yield Savings" aria-label="New account name">
-                    ${typeSelect('cash', 'data-new-type aria-label="New account type"', { small: false })}
-                    <button type="button" class="ant-btn ant-btn-primary" data-act="add" disabled>${Ant.icon('plus')}<span>Add</span></button>
+                        placeholder="${I18N.t('New account, e.g. High-Yield Savings')}" aria-label="${I18N.t('New account name')}">
+                    ${typeSelect('cash', `data-new-type aria-label="${I18N.t('New account type')}"`, { small: false })}
+                    <button type="button" class="ant-btn ant-btn-primary" data-act="add" disabled>${Ant.icon('plus')}<span>${I18N.t('Add')}</span></button>
                 </div>`;
             if (kept) {
                 panel.querySelector('[data-new-account]').value = kept.name;
@@ -537,7 +535,7 @@
             const type = panel.querySelector('[data-new-type]').value;
             input.value = '';
             if (await write(() => balance.api.addColumn({ label, type }))) {
-                Ant.message.success(`Added ${label} to the Balance Sheet`);
+                Ant.message.success(I18N.t('Added {name} to the Balance Sheet', { name: label }));
             } else {
                 input.value = label;
             }
@@ -547,11 +545,11 @@
         async function remove(btn, account) {
             const n = balance.valueCount(account.key);
             const ok = await Ant.popconfirm(btn, {
-                title: `Remove ${account.label}?`,
+                title: I18N.t('Remove {name}?', { name: account.label }),
                 desc: n
-                    ? `Its column and its ${plural(n, 'saved balance')} are erased. This can't be undone.`
-                    : 'Its column leaves the Balance Sheet.',
-                okText: 'Remove',
+                    ? I18N.tn(n, 'Its column and its {n} saved balance are erased. This can’t be undone.', 'Its column and its {n} saved balances are erased. This can’t be undone.', { n: I18N.count(n) })
+                    : I18N.t('Its column leaves the Balance Sheet.'),
+                okText: I18N.t('Remove'),
                 danger: true,
             });
             if (ok) await write(() => balance.api.deleteColumn(account.key, { force: n > 0 }));
@@ -587,7 +585,7 @@
             } else if (act === 'rename') {
                 editInPlace(btn.closest('li').querySelector('[data-slot]'), {
                     value: account.label,
-                    label: `Rename ${account.label}`,
+                    label: I18N.t('Rename {name}', { name: account.label }),
                     maxLength: MAX_ACCOUNT_NAME,
                     done: async (label) => {
                         if (label && label !== account.label) await write(() => balance.api.updateColumn(key, { label }));
@@ -606,16 +604,16 @@
     /** tab: the statement tab the page is on, which picks the tab to open on. */
     function openColumns({ tab, cashflow, balance }) {
         const tabs = [
-            { key: 'cashflow', label: 'Cash Flow categories', mount: (panel) => mountCategories(panel, { onChange: () => cashflow.reload() }) },
-            { key: 'balance', label: 'Balance Sheet accounts', mount: (panel) => mountAccounts(panel, { balance }) },
+            { key: 'cashflow', label: I18N.t('Cash Flow categories'), mount: (panel) => mountCategories(panel, { onChange: () => cashflow.reload() }) },
+            { key: 'balance', label: I18N.t('Balance Sheet accounts'), mount: (panel) => mountAccounts(panel, { balance }) },
         ];
         const { dialog, close } = Ant.modal({
-            title: 'Manage Columns',
+            title: I18N.t('Manage Columns'),
             width: 640,
             className: 'stmt-columns-modal',
             body: `
                 <div class="ant-tabs-nav stmt-modal-tabs">
-                    <div class="stmt-tablist" role="tablist" aria-label="Columns">
+                    <div class="stmt-tablist" role="tablist" aria-label="${I18N.t('Columns')}">
                         ${tabs.map((t) => `<button type="button" class="ant-tabs-tab" role="tab" data-tab="${t.key}"
                             id="stmt-cols-tab-${t.key}" aria-controls="stmt-cols-panel-${t.key}"
                             aria-selected="false" tabindex="-1">${t.label}</button>`).join('')}
@@ -623,7 +621,7 @@
                 </div>
                 ${tabs.map((t) => `<div class="stmt-modal-panel" role="tabpanel" id="stmt-cols-panel-${t.key}"
                     data-panel="${t.key}" aria-labelledby="stmt-cols-tab-${t.key}" hidden></div>`).join('')}`,
-            footer: '<button type="button" class="ant-btn ant-btn-primary" data-act="done">Done</button>',
+            footer: `<button type="button" class="ant-btn ant-btn-primary" data-act="done">${I18N.t('Done')}</button>`,
         });
         // Panels mount on first view, so opening on one never loads the other.
         const mounted = new Set();
@@ -650,11 +648,11 @@
     function openCategories({ onChanged = null } = {}) {
         let changed = false;
         const { dialog, close } = Ant.modal({
-            title: 'Manage categories',
+            title: I18N.t('Manage categories'),
             width: 640,
             className: 'stmt-columns-modal',
             body: '<div class="stmt-modal-panel"></div>',
-            footer: '<button type="button" class="ant-btn ant-btn-primary" data-act="done">Done</button>',
+            footer: `<button type="button" class="ant-btn ant-btn-primary" data-act="done">${I18N.t('Done')}</button>`,
             onClose: () => { if (changed && onChanged) onChanged(); },
         });
         mountCategories(dialog.querySelector('.stmt-modal-panel'), { onChange: async () => { changed = true; } });

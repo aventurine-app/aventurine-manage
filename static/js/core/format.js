@@ -22,11 +22,16 @@
 // each had a copy of MONTHS_SHORT, three of todayIso and two of fmtShortDate —
 // all byte-identical, and all able to diverge.
 //
-//   MONTHS_SHORT             → ['Jan' … 'Dec'], the app's one month-abbrev list.
+//   MONTHS_SHORT             → ['Jan' … 'Dec'] in the app's language
+//                              (core/i18n.js), the one month-abbrev list.
 //   todayIso()               → today as 'YYYY-MM-DD' in LOCAL time. Never
 //                              toISOString(), which is UTC and rolls the date
 //                              over for anyone west of Greenwich in the evening.
 //   fmtShortDate(iso)        → "Mar 4" this year, "Mar 4, 2025" otherwise.
+//   formatDayMonth(y, m, d, withYear)
+//                            → the same two shapes from parts, in the
+//                              language's own order ("4. März 2025"); the
+//                              Date Format preference's "long" style.
 
 (function () {
     // Precompiled — formatWithCommas / applyCommaFormat run inside input
@@ -114,8 +119,18 @@
     }
 
     // ── Plain dates ────────────────────────────────────────────────────────
-    const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const MONTHS_SHORT = Array.from({ length: 12 }, (_, i) => I18N.monthShort(i));
+
+    // Built once: Intl formatters are costly to create and these run per row.
+    // Noon UTC formatted in UTC, so no time zone can move the day.
+    const DAY_MONTH = new Intl.DateTimeFormat(I18N.locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const DAY_MONTH_YEAR = new Intl.DateTimeFormat(I18N.locale,
+        { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+    /** "Mar 4" or, withYear, "Mar 4, 2025", in the language's order. */
+    function formatDayMonth(y, m, d, withYear = true) {
+        return (withYear ? DAY_MONTH_YEAR : DAY_MONTH).format(Date.UTC(y, m - 1, d, 12));
+    }
 
     /** Today as 'YYYY-MM-DD', built from the LOCAL calendar fields — the same
      *  "today" services/predictions.js uses on the backend (the
@@ -132,12 +147,11 @@
      *  is parsed as UTC midnight and renders as the 3rd in any western zone. */
     function fmtShortDate(iso) {
         const [y, m, d] = String(iso).split('-').map(Number);
-        return y === new Date().getFullYear()
-            ? `${MONTHS_SHORT[m - 1]} ${d}`
-            : `${MONTHS_SHORT[m - 1]} ${d}, ${y}`;
+        return formatDayMonth(y, m, d, y !== new Date().getFullYear());
     }
 
     window.MONTHS_SHORT = MONTHS_SHORT;
+    window.formatDayMonth = formatDayMonth;
     window.todayIso = todayIso;
     window.fmtShortDate = fmtShortDate;
     window.debounce = debounce;

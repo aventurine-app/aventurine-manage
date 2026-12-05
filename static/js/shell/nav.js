@@ -131,10 +131,10 @@
 
   const setRail = (on) => {
     document.documentElement.classList.toggle('has-rail', on);
-    const text = on ? 'Expand navigation' : 'Collapse navigation';
+    const text = on ? I18N.t('Expand navigation') : I18N.t('Collapse navigation');
     btn.setAttribute('aria-label', text);
     btn.title = `${text} (Ctrl+B)`;
-    if (label) label.textContent = on ? 'Expand' : 'Collapse';
+    if (label) label.textContent = on ? I18N.t('Expand') : I18N.t('Collapse');
     try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* storage blocked */ }
   };
   const isRail = () => document.documentElement.classList.contains('has-rail');

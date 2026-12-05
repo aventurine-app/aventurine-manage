@@ -18,7 +18,7 @@
 //   • the two managers, opened from the toolbar (pages/stmtmanagers.js).
 
 (function () {
-    const NET_TIP = 'Income minus expenses. Transfers to your own accounts are neither.';
+    const NET_TIP = I18N.t('Income minus expenses. Transfers to your own accounts are neither.');
 
     // ── Page state ───────────────────────────────────────────────────────────
     let years = [];            // union across both statements, oldest first
@@ -34,41 +34,41 @@
     // ── The two statements ───────────────────────────────────────────────────
     const SHEETS = {
         cashflow: {
-            label: 'Cash Flow',
+            label: I18N.t('Cash Flow'),
             table: bootstrapYearTablePage({
                 apiPrefix: '/api',
-                title: 'Cash Flow',
+                title: I18N.t('Cash Flow'),
                 types: [
-                    { key: 'income', label: 'Income' },
-                    { key: 'expense', label: 'Expenses' },
-                    { key: 'transfer', label: 'Transfers' },
+                    { key: 'income', label: I18N.t('Income') },
+                    { key: 'expense', label: I18N.t('Expenses') },
+                    { key: 'transfer', label: I18N.t('Transfers') },
                 ],
                 summary: 'net',
-                summaryHead: `Net<span class="ant-info-tip" tabindex="0" role="note" aria-label="${NET_TIP}"
+                summaryHead: `${I18N.t('Net')}<span class="ant-info-tip" tabindex="0" role="note" aria-label="${NET_TIP}"
                     data-tip="${NET_TIP}">${Ant.icon('info-circle-outlined')}</span>`,
                 includeTotals: true,
                 footer: () => `
-                    <span class="stmt-legend">${Ant.icon('undo')} typed over a computed value; click to revert</span>`,
+                    <span class="stmt-legend">${Ant.icon('undo')} ${I18N.t('typed over a computed value; click to revert')}</span>`,
                 containerSelector: '#stmt-tables-cashflow',
                 onRender: () => sheetRendered('cashflow'),
                 onError: () => failed.add('cashflow'),
             }),
         },
         balance: {
-            label: 'Balance Sheet',
+            label: I18N.t('Balance Sheet'),
             table: bootstrapYearTablePage({
                 apiPrefix: '/api/balance',
-                title: 'Balance Sheet',
+                title: I18N.t('Balance Sheet'),
                 types: [
-                    { key: 'cash', label: 'Cash' },
-                    { key: 'investment', label: 'Investment' },
-                    { key: 'retirement', label: 'Retirement' },
-                    { key: 'debt', label: 'Debt' },
+                    { key: 'cash', label: I18N.t('Cash') },
+                    { key: 'investment', label: I18N.t('Investment') },
+                    { key: 'retirement', label: I18N.t('Retirement') },
+                    { key: 'debt', label: I18N.t('Debt') },
                 ],
                 summary: 'networth',
-                summaryHead: 'Net Worth',
+                summaryHead: I18N.t('Net Worth'),
                 includeTotals: false,
-                footer: () => 'Faded figures are carried forward from the last month with a balance.',
+                footer: () => I18N.t('Faded figures are carried forward from the last month with a balance.'),
                 containerSelector: '#stmt-tables-balance',
                 onRender: () => sheetRendered('balance'),
                 onError: () => failed.add('balance'),
@@ -102,23 +102,23 @@
         const empty = document.getElementById(`stmt-empty-${id}`);
         let state = null;
         if (failed.has(id)) {
-            state = { title: `Couldn't load the ${sheet.label}`, desc: 'Reload the page (Ctrl+R) to try again.' };
+            state = { title: id === 'balance' ? I18N.t("Couldn't load the Balance Sheet") : I18N.t("Couldn't load the Cash Flow"), desc: I18N.t('Reload the page (Ctrl+R) to try again.') };
         } else if (year === undefined) {
             state = loaded.size < 2 ? null : {
-                title: 'No statement years yet',
-                desc: 'Add a year to start its Cash Flow and Balance Sheet.',
-                action: { label: 'Add a year', name: 'years' },
+                title: I18N.t('No statement years yet'),
+                desc: I18N.t('Add a year to start its Cash Flow and Balance Sheet.'),
+                action: { label: I18N.t('Add a year'), name: 'years' },
             };
         } else if (!sheet.table.hasYear(year)) {
             state = loaded.has(id) ? {
-                title: `No ${sheet.label} for ${year} yet`,
-                action: { label: `Add ${year}`, name: 'add-year' },
+                title: id === 'balance' ? I18N.t('No Balance Sheet for {year} yet', { year }) : I18N.t('No Cash Flow for {year} yet', { year }),
+                action: { label: I18N.t('Add {year}', { year }), name: 'add-year' },
             } : null;
         } else if (id === 'balance' && !sheet.table.columns().length) {
             state = {
-                title: 'No accounts on the Balance Sheet yet',
-                desc: 'Add the accounts whose balances you want to track.',
-                action: { label: 'Add an account', name: 'accounts' },
+                title: I18N.t('No accounts on the Balance Sheet yet'),
+                desc: I18N.t('Add the accounts whose balances you want to track.'),
+                action: { label: I18N.t('Add an account'), name: 'accounts' },
             };
         }
         cards.forEach((card) => { card.hidden = state !== null || Number(card.dataset.year) !== year; });

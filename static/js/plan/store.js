@@ -381,8 +381,9 @@
             }
             setSave(ok ? 'saved' : 'error');
             if (!ok) {
-                const why = lastError ? ` (${lastError})` : '';
-                planNotice(`Changes could not be saved${why}.`, { type: 'error', action: { label: 'Retry', onClick: flush }, duration: 0 });
+                const message = lastError ? I18N.t('Changes could not be saved ({error}).', { error: I18N.t(lastError) }) // i18n-dynamic: a server message
+                    : I18N.t('Changes could not be saved.');
+                planNotice(message, { type: 'error', action: { label: I18N.t('Retry'), onClick: flush }, duration: 0 });
             }
             return ok;
         })();
@@ -435,10 +436,10 @@
     // ── Limits ─────────────────────────────────────────────────────────────
 
     const LIMIT_WORDS = {
-        plans:   (n) => `You can have at most ${n} plan${n === 1 ? '' : 's'}.`,
-        modules: (n) => `A plan holds at most ${n} module${n === 1 ? '' : 's'}.`,
-        links:   (n) => `A plan holds at most ${n} link${n === 1 ? '' : 's'}.`,
-        goals:   (n) => `You can set at most ${n} goal${n === 1 ? '' : 's'}.`,
+        plans:   (n) => I18N.tn(n, 'You can have at most {n} plan.', 'You can have at most {n} plans.', { n }),
+        modules: (n) => I18N.tn(n, 'A plan holds at most {n} module.', 'A plan holds at most {n} modules.', { n }),
+        links:   (n) => I18N.tn(n, 'A plan holds at most {n} link.', 'A plan holds at most {n} links.', { n }),
+        goals:   (n) => I18N.tn(n, 'You can set at most {n} goal.', 'You can set at most {n} goals.', { n }),
     };
 
     /** Tell the user a cap stopped them. `kind` is plans, modules, links or goals. */
@@ -448,7 +449,7 @@
 
     // ── Plans (tabs) ───────────────────────────────────────────────────────
 
-    const planName = (id) => (plans.get(id) || {}).name || 'Plan';
+    const planName = (id) => (plans.get(id) || {}).name || I18N.t('Plan');
     const getPlan = (id) => plans.get(id) || null;
 
     // Every plan is in memory from boot on (they are small, and Compare runs
@@ -490,7 +491,7 @@
         if (!r.ok) {
             const cap = /^at most (\d+) plans?$/.exec(r.body.error || '');
             if (cap) limitReached('plans', Number(cap[1]));
-            else planNotice('The plan could not be created.', { type: 'error' });
+            else planNotice(I18N.t('The plan could not be created.'), { type: 'error' });
             return null;
         }
         plans.set(r.body.plan.id, r.body.plan);
@@ -507,13 +508,13 @@
 
     function newPlan() {
         const start = state.plan ? state.plan.settings.start : P.ymNow();
-        return addPlan(P.createPlan({ name: uniqueName('Untitled plan'), start }));
+        return addPlan(P.createPlan({ name: uniqueName(I18N.t('Untitled plan')), start }));
     }
 
     async function duplicatePlan(id) {
         await flush();
         const src = loadPlan(id);
-        return addPlan(P.cloneWithNewIds(src, uniqueName(`${src.name} copy`)));
+        return addPlan(P.cloneWithNewIds(src, uniqueName(I18N.t('{name} copy', { name: src.name }))));
     }
 
     async function renamePlan(id, name) {
@@ -533,7 +534,7 @@
         await flush();
         const r = await request('DELETE', `/api/plans/${encodeURIComponent(id)}`);
         if (!r.ok) {
-            planNotice('The plan could not be deleted.', { type: 'error' });
+            planNotice(I18N.t('The plan could not be deleted.'), { type: 'error' });
             return;
         }
         plans.delete(id);
@@ -602,13 +603,13 @@
         try {
             text = await pickPlanFile();
         } catch (e) {
-            planNotice(`Not imported: ${e.message}.`, { type: 'error' });
+            planNotice(I18N.t('Not imported: {error}.', { error: I18N.t(e.message) }), { type: 'error' }); // i18n-dynamic: a reader message
             return null;
         }
         if (text == null) return null;
         const r = await request('POST', '/api/plans/import', { text });
         if (!r.ok) {
-            planNotice(r.body.error ? `Not imported: ${r.body.error}.` : 'The plan could not be imported.', { type: 'error' });
+            planNotice(r.body.error ? I18N.t('Not imported: {error}.', { error: I18N.t(r.body.error) }) : I18N.t('The plan could not be imported.'), { type: 'error' }); // i18n-dynamic: a server message
             return null;
         }
         // A one-plan file brings one; Download All's file every plan in it.
@@ -621,7 +622,7 @@
         state.goals = r.body.goals;
         emit('goals');
         await openPlan(added[0].id);
-        planNotice(added.length === 1 ? `Imported ${added[0].name}.` : `Imported ${added.length} plans.`, { type: 'success' });
+        planNotice(added.length === 1 ? I18N.t('Imported {name}.', { name: added[0].name }) : I18N.tn(added.length, 'Imported {n} plan.', 'Imported {n} plans.', { n: added.length }), { type: 'success' });
         return added[0];
     }
 
@@ -632,20 +633,20 @@
         const path = await window.electronFile?.choosePlanExportPath(kind, suggestedName);
         if (!path) return;
         const r = await request('POST', url, { ...body, path });
-        if (!r.ok) planNotice(r.body.error ? `Not saved: ${r.body.error}.` : 'The file could not be saved.', { type: 'error' });
+        if (!r.ok) planNotice(r.body.error ? I18N.t('Not saved: {error}.', { error: I18N.t(r.body.error) }) : I18N.t('The file could not be saved.'), { type: 'error' }); // i18n-dynamic: a server message
         else planNotice(done, { type: 'success' });
     }
 
     /** Save one plan as a file: `format` 'json' (the plan file) or 'csv' (month by month). */
     function exportPlan(id, format = 'json') {
         return saveAs(format === 'csv' ? 'csv' : 'plan', planName(id),
-            `/api/plans/${encodeURIComponent(id)}/export`, { format }, 'Plan exported.');
+            `/api/plans/${encodeURIComponent(id)}/export`, { format }, I18N.t('Plan exported.'));
     }
 
     /** Download All: every plan and the goals, as one zip. */
     function exportAll() {
         const today = new Date().toISOString().slice(0, 10);
-        return saveAs('zip', `Aventurine Plans ${today}`, '/api/plans/export-all', {}, 'Plans exported.');
+        return saveAs('zip', I18N.t('Aventurine Plans {date}', { date: today }), '/api/plans/export-all', {}, I18N.t('Plans exported.'));
     }
 
     /** Load every plan and the goals (one request), then open the active
@@ -659,7 +660,8 @@
         state.goals = r.body.goals;
         emit('goals');
         if (r.body.quarantined) {
-            planNotice(`${r.body.quarantined} saved ${r.body.quarantined === 1 ? 'plan was' : 'plans were'} made by a newer version of Aventurine and ${r.body.quarantined === 1 ? 'is' : 'are'} not shown.`,
+            planNotice(I18N.tn(r.body.quarantined, '{n} saved plan was made by a newer version of Aventurine and is not shown.',
+                '{n} saved plans were made by a newer version of Aventurine and are not shown.', { n: r.body.quarantined }),
                 { type: 'warning', duration: 8000 });
         }
         if (!state.tabs.length) await newPlan();

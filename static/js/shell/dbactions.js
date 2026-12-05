@@ -187,32 +187,33 @@
         passRow.hidden    = mode === 'new' || mode === 'saveas' ||
                             (mode === 'open' && !opts.needPassword);
         confRow.hidden    = true;
-        passLabel.textContent = 'Password';
+        passLabel.textContent = I18N.t('Password');
 
         if (mode === 'new') {
-            titleEl.textContent  = 'New Database';
-            submitBtn.textContent = 'Create';
-            setHint(named() ? '' : 'Choose where to store the new database file.');
+            titleEl.textContent  = I18N.t('New Database');
+            submitBtn.textContent = I18N.t('Create');
+            setHint(named() ? '' : I18N.t('Choose where to store the new database file.'));
             // A default name, pre-selected so typing replaces it.
-            nameInput.value = 'Finances';
+            nameInput.value = I18N.t('Finances');
             renderLocation();
         } else if (mode === 'saveas') {
-            titleEl.textContent  = 'Save Database As';
-            submitBtn.textContent = 'Save';
-            setHint('Choose where to save a copy of the current database. '
-                  + 'The copy becomes the active database.');
+            titleEl.textContent  = I18N.t('Save Database As');
+            submitBtn.textContent = I18N.t('Save');
+            setHint(I18N.t('Choose where to save a copy of the current database. '
+                  + 'The copy becomes the active database.'));
         } else if (mode === 'open') {
-            titleEl.textContent  = 'Open Database';
-            submitBtn.textContent = 'Open';
+            titleEl.textContent  = I18N.t('Open Database');
+            submitBtn.textContent = I18N.t('Open');
             setHint(opts.needPassword
-                ? 'This database is encrypted — enter its password.'
-                : 'Choose an existing Aventurine Manage database file.');
+                ? I18N.t('This database is encrypted — enter its password.')
+                : I18N.t('Choose an existing Aventurine Manage database file.'));
             if (opts.path) pathInput.value = opts.path;
         } else {
-            titleEl.textContent  = 'Unlock Database';
-            submitBtn.textContent = 'Unlock';
-            setHint('The database' + (opts.path ? ' at ' + opts.path : '') +
-                    ' is encrypted. Enter its password to continue.');
+            titleEl.textContent  = I18N.t('Unlock Database');
+            submitBtn.textContent = I18N.t('Unlock');
+            setHint(opts.path
+                ? I18N.t('The database at {path} is encrypted. Enter its password to continue.', { path: opts.path })
+                : I18N.t('The database is encrypted. Enter its password to continue.'));
         }
 
         modal.hidden = false;
@@ -303,7 +304,7 @@
         try {
             const res  = await apiFetch('/api/db/browse?path=' + encodeURIComponent(path || ''));
             const data = await res.json();
-            if (!data.ok) { setError(data.error || 'Cannot read that folder'); return; }
+            if (!data.ok) { setError(data.error ? I18N.t(data.error) /* i18n-dynamic: a server message */ : I18N.t('Cannot read that folder')); return; }
             setError('');
             browserSep = data.sep;
             renderBrowser(data);
@@ -319,12 +320,12 @@
                 pathInput.value = joinPath(data.path, fname);
             }
         } catch {
-            setError('Network error — is the app still running?');
+            setError(I18N.t('Network error — is the app still running?'));
         }
     }
 
     function renderBrowser(data) {
-        browserPath.textContent = data.path === 'drives' ? 'Drives' : data.path;
+        browserPath.textContent = data.path === 'drives' ? I18N.t('Drives') : data.path;
         // Built with createElement/textContent — file names are
         // user-controlled strings and must never hit innerHTML.
         browserList.replaceChildren();
@@ -336,7 +337,7 @@
             browserList.appendChild(li);
         };
         if (data.parent !== null && data.parent !== undefined) {
-            addItem('.. (up one level)', 'db-browser-up',
+            addItem(I18N.t('.. (up one level)'), 'db-browser-up',
                     () => loadBrowser(data.parent));
         }
         data.dirs.forEach(name => {
@@ -352,7 +353,7 @@
         });
         if (!browserList.children.length) {
             const li = document.createElement('li');
-            li.textContent = 'Empty folder';
+            li.textContent = I18N.t('Empty folder');
             li.className   = 'db-browser-empty';
             browserList.appendChild(li);
         }
@@ -388,20 +389,20 @@
         if (named()) {
             path = newPath();
             if (!path) {
-                setError('Give this database a name.');
+                setError(I18N.t('Give this database a name.'));
                 nameInput.focus();
                 return;
             }
         } else {
             path = pathInput.value.trim();
             if (mode !== 'unlock' && !path) {
-                setError('Enter a file location.');
+                setError(I18N.t('Enter a file location.'));
                 return;
             }
         }
         if (mode === 'new' && encCheck.checked) {
-            if (!password)                    { setError('Enter a password.'); return; }
-            if (password !== confInput.value) { setError('Passwords do not match.'); return; }
+            if (!password)                    { setError(I18N.t('Enter a password.')); return; }
+            if (password !== confInput.value) { setError(I18N.t('Passwords do not match.')); return; }
         }
 
         busy = true;
@@ -426,26 +427,25 @@
 
             if (data.error === 'password_required') {
                 passRow.hidden = false;
-                setHint('This database is encrypted — enter its password.');
+                setHint(I18N.t('This database is encrypted — enter its password.'));
                 setError('');
                 passInput.focus();
             } else if (data.error === 'invalid_password') {
                 passRow.hidden = false;
-                setError('Incorrect password.');
+                setError(I18N.t('Incorrect password.'));
                 passInput.select();
                 passInput.focus();
             } else if (named() && status === 409) {
                 // The generic "a file already exists at that location" is about
                 // a path the user never typed — name the collision instead.
-                setError('There is already a database called ' + baseName(path) +
-                         ' in that folder.');
+                setError(I18N.t('There is already a database called {name} in that folder.', { name: baseName(path) }));
                 nameInput.focus();
                 nameInput.select();
             } else {
-                setError(data.error || ('Request failed (' + status + ')'));
+                setError(data.error ? I18N.t(data.error) : I18N.t('Request failed ({status})', { status })); // i18n-dynamic: a server message
             }
         } catch {
-            setError('Network error — is the app still running?');
+            setError(I18N.t('Network error — is the app still running?'));
         } finally {
             busy = false;
             submitBtn.disabled = false;

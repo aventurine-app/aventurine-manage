@@ -43,7 +43,10 @@
 // SpendingChart (spending-echart.js), UI (ui.js), Ant (ant.js).
 
 (function () {
-  const WINDOW_LABELS = { 3: '3 Months', 6: '6 Months', 12: '1 Year', 24: '2 Years', 60: '5 Years' };
+  // The range button's caption, worded as its menu item is so the menu can mark it.
+  const windowLabel = (w) => (w % 12 === 0
+    ? I18N.tn(w / 12, '{n} Year', '{n} Years', { n: w / 12 })
+    : I18N.tn(w, '{n} Month', '{n} Months', { n: w }));
   const ALLOWED_WINDOWS = [3, 6, 12, 24, 60];
   const VIEWS = ['stacked', 'lines'];
   const VIEW_KEY = 'trends_view';
@@ -136,7 +139,7 @@
   }
 
   function render() {
-    UI.setPickerLabel(document.getElementById('trends-range-btn'), WINDOW_LABELS[state.window]);
+    UI.setPickerLabel(document.getElementById('trends-range-btn'), windowLabel(state.window));
     renderViewSwitch();
     renderRail();
     renderChart();
@@ -165,7 +168,7 @@
         const name = escapeHtml(c.name);
         return `<div class="tr-row" data-on="${on}" data-focused="${state.focus === c.key}">
         <button type="button" class="tr-sw" data-toggle="${key}" aria-pressed="${on}"
-          aria-label="${on ? 'Hide' : 'Show'} ${name}"
+          aria-label="${on ? I18N.t('Hide {name}', { name }) : I18N.t('Show {name}', { name })}"
           style="background:${on ? color : 'transparent'};border-color:${color}"></button>
         <button type="button" class="tr-name" data-focus="${key}"
           aria-pressed="${state.focus === c.key}">${name}</button>
@@ -176,7 +179,7 @@
 
     el.innerHTML = `
       <div class="tr-head">
-        <span class="tr-head-label">Period Total</span>
+        <span class="tr-head-label">${I18N.t('Period Total')}</span>
         <span class="tr-head-value">${escapeHtml(formatCurrency(total, true))}</span>
       </div>
       ${rows}`;
@@ -260,14 +263,14 @@
       SpendingChart.clear('trends-chart');
       empty.innerHTML = categories.length === 0
         ? Ant.empty({
-            title: 'No spending to chart yet',
-            desc: 'Categorize some transactions and Aventurine Manage will chart how your spending shifts over time.',
-            action: { label: 'Add transactions', href: '/transactions' },
+            title: I18N.t('No spending to chart yet'),
+            desc: I18N.t('Categorize some transactions and Aventurine Manage will chart how your spending shifts over time.'),
+            action: { label: I18N.t('Add transactions'), href: '/transactions' },
           })
         : Ant.empty({
             compact: true,
-            title: 'Nothing selected',
-            desc: 'Pick a category to plot it.',
+            title: I18N.t('Nothing selected'),
+            desc: I18N.t('Pick a category to plot it.'),
           });
       return;
     }

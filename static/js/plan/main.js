@@ -67,7 +67,7 @@
     // ── Window title ───────────────────────────────────────────────────────
     // Plans and Analyze name the open plan; Goals and Compare the workspace.
 
-    const WORKSPACE_NAME = { plans: 'Plans', goals: 'Goals', analyze: 'Analyze', compare: 'Compare' };
+    const WORKSPACE_NAME = { plans: I18N.t('Plans'), goals: I18N.t('Goals'), analyze: I18N.t('Analyze'), compare: I18N.t('Compare') };
     let titled = null;
     function renderTitle() {
         const { plan, workspace } = PlanStore.state;
@@ -125,7 +125,7 @@
         PlanStore.boot().catch((e) => {
             console.error('[plan] boot failed', e);
             app.hidden = true;
-            planNotice('Your plans could not be loaded.', { type: 'error', duration: 0 });
+            planNotice(I18N.t('Your plans could not be loaded.'), { type: 'error', duration: 0 });
         });
     }
 
@@ -149,11 +149,11 @@
         locked = document.createElement('div');
         locked.className = 'plan-locked ant-scope';
         locked.innerHTML = Ant.empty({
-            title: 'Aventurine Planner comes with Aventurine Pro',
-            desc: 'Upgrade to Pro to plan here. Your plans are kept in this file either way.',
-            actionHtml: `<button class="ant-btn ant-btn-primary" type="button" data-act="pricing">See Pro</button>
-                <button class="ant-btn ant-btn-default" type="button" data-act="sign-in">Account</button>
-                <button class="ant-btn ant-btn-default" type="button" data-act="download" hidden>Download your plans</button>`,
+            title: I18N.t('Aventurine Planner comes with Aventurine Pro'),
+            desc: I18N.t('Upgrade to Pro to plan here. Your plans are kept in this file either way.'),
+            actionHtml: `<button class="ant-btn ant-btn-primary" type="button" data-act="pricing">${I18N.t('See Pro')}</button>
+                <button class="ant-btn ant-btn-default" type="button" data-act="sign-in">${I18N.t('Account')}</button>
+                <button class="ant-btn ant-btn-default" type="button" data-act="download" hidden>${I18N.t('Download your plans')}</button>`,
         });
         locked.addEventListener('click', (e) => {
             const act = e.target.closest('[data-act]')?.dataset.act;

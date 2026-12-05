@@ -144,12 +144,12 @@
     function worthChart(plan, res) {
         const count = res.months + 1;
         const of = (role) => plan.nodes.filter((n) => P.roleOf(n) === role && res.nodes[n.id]);
-        const ups = fold(of('account'), ACCOUNT_SHADES.length, 'Other accounts', (n) => res.nodes[n.id].balance)
+        const ups = fold(of('account'), ACCOUNT_SHADES.length, I18N.t('Other accounts'), (n) => res.nodes[n.id].balance)
             .map((b, i) => ({ ...b, color: ACCOUNT_SHADES[i] }));
         of('debt').filter((n) => res.nodes[n.id].assetValue).forEach((n, i) => ups.push({
-            label: `${n.name} asset`, values: res.nodes[n.id].assetValue, color: ASSET_SHADES[i % ASSET_SHADES.length] }));
-        if (res.unassigned.some((v) => Math.abs(v) > 0.005)) ups.push({ label: 'Unassigned', values: res.unassigned, color: UNASSIGNED });
-        const downs = fold(of('debt'), DEBT_SHADES.length, 'Other debts', (n) => res.nodes[n.id].balance)
+            label: I18N.t('{name} asset', { name: n.name }), values: res.nodes[n.id].assetValue, color: ASSET_SHADES[i % ASSET_SHADES.length] }));
+        if (res.unassigned.some((v) => Math.abs(v) > 0.005)) ups.push({ label: I18N.t('Unassigned'), values: res.unassigned, color: UNASSIGNED });
+        const downs = fold(of('debt'), DEBT_SHADES.length, I18N.t('Other debts'), (n) => res.nodes[n.id].balance)
             .map((b, i) => ({ ...b, color: DEBT_SHADES[i] }));
 
         // Stack away from zero: an overdrawn account (below zero) stacks down,
@@ -168,7 +168,7 @@
         let lo = Math.min(...down);
         let hi = Math.max(...up);
         for (const v of worth) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
-        const chart = svgChart('Net worth over time', {
+        const chart = svgChart(I18N.t('Net worth over time'), {
             xAxis: categoryAxis(count, yearLabels(plan, count), false),
             yAxis: valueAxis(lo, hi),
             series: [
@@ -182,7 +182,7 @@
         });
         const shown = all.map(([b]) => b);
         return `${chart}
-            ${legend([{ label: 'Net worth', color: LINE, line: true }, ...shown.map((b) => ({ label: b.label, color: b.color }))])}`;
+            ${legend([{ label: I18N.t('Net worth'), color: LINE, line: true }, ...shown.map((b) => ({ label: b.label, color: b.color }))])}`;
     }
 
     /** Year labels at each January, at most about ten: Map<index, year>. */
@@ -214,10 +214,10 @@
             return out;
         };
         const bars = [
-            { label: 'Income', color: FLOW.income, sign: 1, values: agg((m) => F.earned[m] - F.withheld[m] + F.match[m] + F.cashback[m]) },
-            { label: 'Growth', color: FLOW.growth, sign: 1, values: agg((m) => Math.max(0, F.growth[m])) },
-            { label: 'Spending', color: FLOW.spent, sign: -1, values: agg((m) => F.spent[m] + F.skimmed[m]) },
-            { label: 'Interest and losses', color: FLOW.interest, sign: -1, values: agg((m) => F.interest[m] + Math.max(0, -F.growth[m])) },
+            { label: I18N.t('Income'), color: FLOW.income, sign: 1, values: agg((m) => F.earned[m] - F.withheld[m] + F.match[m] + F.cashback[m]) },
+            { label: I18N.t('Growth'), color: FLOW.growth, sign: 1, values: agg((m) => Math.max(0, F.growth[m])) },
+            { label: I18N.t('Spending'), color: FLOW.spent, sign: -1, values: agg((m) => F.spent[m] + F.skimmed[m]) },
+            { label: I18N.t('Interest and losses'), color: FLOW.interest, sign: -1, values: agg((m) => F.interest[m] + Math.max(0, -F.growth[m])) },
         ].filter((b) => b.values.some((v) => v > 0.5));
         const net = Array.from({ length: count }, (_, i) => bars.reduce((s, b) => s + b.sign * b.values[i], 0));
         let hi = 0;
@@ -229,9 +229,9 @@
         const every = Math.max(1, Math.ceil(count / 12));
         const labels = new Map();
         for (let i = 0; i < count; i += every) {
-            labels.set(i, yearly ? `Y${i + 1}` : P.MONTHS[P.ymParse(P.ymAdd(plan.settings.start, i)).m - 1]);
+            labels.set(i, yearly ? I18N.t('Y{n}', { n: i + 1 }) : P.MONTHS[P.ymParse(P.ymAdd(plan.settings.start, i)).m - 1]);
         }
-        const chart = svgChart(yearly ? 'Cash flow by year' : 'Cash flow by month', {
+        const chart = svgChart(yearly ? I18N.t('Cash flow by year') : I18N.t('Cash flow by month'), {
             xAxis: categoryAxis(count, labels, true),
             yAxis: valueAxis(lo, hi),
             series: [
@@ -243,7 +243,7 @@
             ],
         });
         return `${chart}
-            ${legend([...bars.map((b) => ({ label: b.label, color: b.color })), { label: 'Net change', color: LINE, line: true }])}`;
+            ${legend([...bars.map((b) => ({ label: b.label, color: b.color })), { label: I18N.t('Net change'), color: LINE, line: true }])}`;
     }
 
     // ── Tables ─────────────────────────────────────────────────────────────
@@ -254,12 +254,12 @@
         const f = S.headline(res);
         const stat = (title, value) => `<div class="report-stat"><div class="report-stat-title">${esc(title)}</div><div class="report-stat-value">${esc(value)}</div></div>`;
         return `<div class="report-stats">
-            ${stat(`Net worth, ${monthLabel(plan, res.months)}`, money(f.end))}
-            ${stat('Change', money(f.change, { sign: true }))}
-            ${stat('Take-home pay', money(f.takeHome))}
-            ${stat('Spent', money(f.spent))}
-            ${stat('Growth', money(f.growth))}
-            ${stat('Interest paid', money(f.interest))}
+            ${stat(I18N.t('Net worth, {month}', { month: monthLabel(plan, res.months) }), money(f.end))}
+            ${stat(I18N.t('Change'), money(f.change, { sign: true }))}
+            ${stat(I18N.t('Take-home pay'), money(f.takeHome))}
+            ${stat(I18N.t('Spent'), money(f.spent))}
+            ${stat(I18N.t('Growth'), money(f.growth))}
+            ${stat(I18N.t('Interest paid'), money(f.interest))}
         </div>`;
     }
 
@@ -280,18 +280,18 @@
             return `<tr><th scope="row">${esc(goal.name)}</th><td>${esc(D.goalSentence(goal))}</td>
                 <td>${esc(st.text)}${st.detail ? `<div class="report-muted">${esc(st.detail)}</div>` : ''}</td></tr>`;
         }).join('');
-        return `<h3>Goals</h3><table class="report-table"><thead><tr><th scope="col">Goal</th><th scope="col">Rule</th><th scope="col">In this plan</th></tr></thead><tbody>${rows}</tbody></table>`;
+        return `<h3>${I18N.t('Goals')}</h3><table class="report-table"><thead><tr><th scope="col">${I18N.t('Goal')}</th><th scope="col">${I18N.t('Rule')}</th><th scope="col">${I18N.t('In this plan')}</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
 
     function yearTable(plan, res) {
         const rows = S.years(plan, res);
         const hasAge = plan.settings.age != null;
-        return `<h3>Year by year</h3><table class="report-table"><thead><tr>
-            <th scope="col">Year</th>${hasAge ? '<th scope="col" class="is-num">Age</th>' : ''}
-            <th scope="col" class="is-num">Take-home pay</th><th scope="col" class="is-num">Spent</th><th scope="col" class="is-num">Growth</th>
-            <th scope="col" class="is-num">Interest</th><th scope="col" class="is-num">Net change</th><th scope="col" class="is-num">Net worth at end</th>
+        return `<h3>${I18N.t('Year by year')}</h3><table class="report-table"><thead><tr>
+            <th scope="col">${I18N.t('Year')}</th>${hasAge ? `<th scope="col" class="is-num">${I18N.t('Age')}</th>` : ''}
+            <th scope="col" class="is-num">${I18N.t('Take-home pay')}</th><th scope="col" class="is-num">${I18N.t('Spent')}</th><th scope="col" class="is-num">${I18N.t('Growth')}</th>
+            <th scope="col" class="is-num">${I18N.t('Interest')}</th><th scope="col" class="is-num">${I18N.t('Net change')}</th><th scope="col" class="is-num">${I18N.t('Net worth at end')}</th>
         </tr></thead><tbody>${rows.map((r) => `<tr>
-            <th scope="row">Y${r.year} <span class="report-muted">${esc(monthLabel(plan, r.from))}</span></th>
+            <th scope="row">${I18N.t('Y{n}', { n: r.year })} <span class="report-muted">${esc(monthLabel(plan, r.from))}</span></th>
             ${hasAge ? `<td class="is-num">${r.age == null ? '—' : esc(String(r.age))}</td>` : ''}
             ${num(r.takeHome)}${num(r.spent)}${num(r.growth)}${num(r.interest)}${num(r.change, { sign: true })}${num(r.worth)}
         </tr>`).join('')}</tbody></table>`;
@@ -305,12 +305,12 @@
             const b = res.nodes[node.id].balance;
             const debt = P.roleOf(node) === 'debt';
             const a = res.nodes[node.id].assetValue;
-            return `<tr><th scope="row">${esc(node.name)}</th><td>${debt ? 'Debt' : 'Account'}</td>${num(debt ? -b[0] : b[0])}${num(debt ? -b[n] : b[n])}</tr>`
-                + (a ? `<tr><th scope="row">${esc(node.name)} asset</th><td>Asset</td>${num(a[0])}${num(a[n])}</tr>` : '');
+            return `<tr><th scope="row">${esc(node.name)}</th><td>${debt ? I18N.t('Debt') : I18N.t('Account')}</td>${num(debt ? -b[0] : b[0])}${num(debt ? -b[n] : b[n])}</tr>`
+                + (a ? `<tr><th scope="row">${esc(I18N.t('{name} asset', { name: node.name }))}</th><td>${I18N.t('Asset')}</td>${num(a[0])}${num(a[n])}</tr>` : '');
         }).join('');
-        return `<h3>Accounts, assets and debts</h3><table class="report-table"><thead><tr><th scope="col">Module</th><th scope="col">Kind</th>
+        return `<h3>${I18N.t('Accounts, assets and debts')}</h3><table class="report-table"><thead><tr><th scope="col">${I18N.t('Module')}</th><th scope="col">${I18N.t('Kind')}</th>
             <th scope="col" class="is-num">${esc(monthLabel(plan, 0))}</th><th scope="col" class="is-num">${esc(monthLabel(plan, n))}</th></tr></thead>
-            <tbody>${rows}<tr class="is-total"><th scope="row">Net worth</th><td></td>${num(res.netWorth[0])}${num(res.netWorth[n])}</tr></tbody></table>`;
+            <tbody>${rows}<tr class="is-total"><th scope="row">${I18N.t('Net worth')}</th><td></td>${num(res.netWorth[0])}${num(res.netWorth[n])}</tr></tbody></table>`;
     }
 
     // ── The report ─────────────────────────────────────────────────────────
@@ -321,19 +321,19 @@
         const head = `<header class="report-head">
             <div class="report-brand">Aventurine Planner</div>
             <h2>${esc(plan.name)}</h2>
-            <div class="report-muted">${esc(monthLabel(plan, 0))} to ${esc(monthLabel(plan, years * 12))} · ${years} ${years === 1 ? 'year' : 'years'} · Report made ${esc(printed)}</div>
+            <div class="report-muted">${esc(I18N.t('{from} to {to}', { from: monthLabel(plan, 0), to: monthLabel(plan, years * 12) }))} · ${esc(I18N.tn(years, '{n} year', '{n} years', { n: years }))} · ${esc(I18N.t('Report made {date}', { date: printed }))}</div>
         </header>`;
         if (!res) {
-            return `<section class="report-plan">${head}<p>This plan could not be simulated, so it has no figures.</p></section>`;
+            return `<section class="report-plan">${head}<p>${I18N.t('This plan could not be simulated, so it has no figures.')}</p></section>`;
         }
         return `<section class="report-plan">${head}
             ${headlineFigures(plan, res)}
-            <div class="report-figure"><h3>Net worth over time</h3>${worthChart(plan, res)}</div>
-            <div class="report-figure"><h3>Cash flow</h3>${flowChart(plan, res)}</div>
+            <div class="report-figure"><h3>${I18N.t('Net worth over time')}</h3>${worthChart(plan, res)}</div>
+            <div class="report-figure"><h3>${I18N.t('Cash flow')}</h3>${flowChart(plan, res)}</div>
             ${goalsTable(plan, goals)}
             ${yearTable(plan, res)}
             ${balancesTable(plan, res)}
-            <p class="report-note">Projections are estimates from the figures in the plan, not advice. Amounts are in each month's money.</p>
+            <p class="report-note">${I18N.t('Projections are estimates from the figures in the plan, not advice. Amounts are in each month’s money.')}</p>
         </section>`;
     }
 
@@ -345,8 +345,8 @@
      * or { error }.
      */
     async function save({ entries, goals, title }) {
-        if (!window.electronFile?.savePlanPdf) return { error: 'Reports can be saved only in the app.' };
-        const printed = new Date().toLocaleDateString(undefined, { dateStyle: 'long' });
+        if (!window.electronFile?.savePlanPdf) return { error: I18N.t('Reports can be saved only in the app.') };
+        const printed = new Date().toLocaleDateString(I18N.locale, { dateStyle: 'long' });
         const el = document.createElement('div');
         el.className = 'report';
         el.innerHTML = entries.map(({ plan, results }) => planSection(plan, results, goals, printed)).join('');

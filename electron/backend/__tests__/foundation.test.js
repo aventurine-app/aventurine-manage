@@ -70,6 +70,27 @@ test('seed is idempotent', () => {
   db.close();
 });
 
+test('seed: default names go in in the app\'s language; only the system buckets follow a change', () => {
+  const db = connect(tmpFile());
+  bootstrapSchema(db);
+  const spanish = new Map([['Food', 'Comida'], ['Uncategorized', 'Sin categoría'], ['Checking', 'Cuenta corriente']]);
+  seedDefaults(db, { label: (english) => spanish.get(english) || english });
+  const name = (key) => db.prepare('SELECT name FROM categories WHERE "key" = ?').get(key).name;
+  assert.equal(name('food'), 'Comida');
+  assert.equal(name('uncat_income'), 'Sin categoría');
+  assert.equal(name('uncat_expense'), 'Sin categoría');
+  assert.equal(db.prepare('SELECT label FROM balance_columns WHERE "key" = ?').get('checking').label, 'Cuenta corriente');
+
+  // The language changes: what the user may rename is theirs and stays put;
+  // the two buckets nobody can rename take the new wording.
+  const french = new Map([['Food', 'Alimentation'], ['Uncategorized', 'Sans catégorie']]);
+  seedDefaults(db, { label: (english) => french.get(english) || english });
+  assert.equal(name('food'), 'Comida');
+  assert.equal(name('uncat_income'), 'Sans catégorie');
+  assert.equal(name('uncat_expense'), 'Sans catégorie');
+  db.close();
+});
+
 test('seed does not resurrect a deleted default category', () => {
   const db = connect(tmpFile());
   bootstrapSchema(db);

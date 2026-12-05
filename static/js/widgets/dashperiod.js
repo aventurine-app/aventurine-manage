@@ -23,26 +23,39 @@
 // across, so a resolved period hands its months straight to a chart.
 //
 // Dual-environment: window.DashPeriod in the browser, module.exports under Node.
+// The words are in the app's language in the browser (core/i18n.js) and
+// English under Node, where the tests pin them.
 
 (function () {
-    const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'];
-    const MONTH_SHORT = MONTH_NAMES.map((m) => m.slice(0, 3));
+    const LOCAL = typeof I18N !== 'undefined' ? I18N : null;
+    /** Marks words for the catalog (electron/scripts/i18n.js) and translates
+     *  them when the app's I18N is there; {name} placeholders from `vars`. */
+    const T_ = (text, vars) => {
+        const words = LOCAL ? LOCAL.t(text) : text;
+        return vars ? words.replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? String(vars[k]) : m)) : words;
+    };
+    // MONTH_KEYS are the English names the API uses as keys in its month data
+    // (entries[year]['March']); they never change with the app's language.
+    // MONTH_NAMES and MONTH_SHORT are for display, in the app's language.
+    const MONTH_KEYS = Object.freeze(['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December']);
+    const MONTH_NAMES = LOCAL ? MONTH_KEYS.map((_, i) => LOCAL.monthLong(i)) : MONTH_KEYS;
+    const MONTH_SHORT = LOCAL ? MONTH_KEYS.map((_, i) => LOCAL.monthShort(i)) : MONTH_KEYS.map((m) => m.slice(0, 3));
 
     const PRESETS = {
-        month: { kind: 'month', name: 'Month' },
-        m3:  { kind: 'range', months: 3,  name: 'Past 3 months', short: '3M' },
-        m6:  { kind: 'range', months: 6,  name: 'Past 6 months', short: '6M' },
-        ytd: { kind: 'range', name: 'Year to date', short: 'YTD' },
-        y1:  { kind: 'range', months: 12, name: 'Past year', short: '1Y' },
-        y3:  { kind: 'range', months: 36, name: 'Past 3 years', short: '3Y' },
-        y5:  { kind: 'range', months: 60, name: 'Past 5 years', short: '5Y' },
-        d14: { kind: 'ahead', days: 14, name: 'Next 14 days', short: '14 days' },
-        d30: { kind: 'ahead', days: 30, name: 'Next 30 days', short: '30 days' },
-        d60: { kind: 'ahead', days: 60, name: 'Next 60 days', short: '60 days' },
-        f1:  { kind: 'ahead', months: 1, name: 'Next month', short: '1 month' },
-        f3:  { kind: 'ahead', months: 3, name: 'Next 3 months', short: '3 months' },
-        f6:  { kind: 'ahead', months: 6, name: 'Next 6 months', short: '6 months' },
+        month: { kind: 'month', name: T_('Month') },
+        m3:  { kind: 'range', months: 3,  name: T_('Past 3 months'), short: T_('3M') },
+        m6:  { kind: 'range', months: 6,  name: T_('Past 6 months'), short: T_('6M') },
+        ytd: { kind: 'range', name: T_('Year to date'), short: T_('YTD') },
+        y1:  { kind: 'range', months: 12, name: T_('Past year'), short: T_('1Y') },
+        y3:  { kind: 'range', months: 36, name: T_('Past 3 years'), short: T_('3Y') },
+        y5:  { kind: 'range', months: 60, name: T_('Past 5 years'), short: T_('5Y') },
+        d14: { kind: 'ahead', days: 14, name: T_('Next 14 days'), short: T_('14 days') },
+        d30: { kind: 'ahead', days: 30, name: T_('Next 30 days'), short: T_('30 days') },
+        d60: { kind: 'ahead', days: 60, name: T_('Next 60 days'), short: T_('60 days') },
+        f1:  { kind: 'ahead', months: 1, name: T_('Next month'), short: T_('1 month') },
+        f3:  { kind: 'ahead', months: 3, name: T_('Next 3 months'), short: T_('3 months') },
+        f6:  { kind: 'ahead', months: 6, name: T_('Next 6 months'), short: T_('6 months') },
     };
 
     const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -69,22 +82,25 @@
     /** "October 2026" / "January – October 2026" / "November 2025 – October 2026". */
     function longLabel(slots) {
         const a = slots[0], b = slots[slots.length - 1];
-        if (slots.length === 1) return `${MONTH_NAMES[a.monthIdx]} ${a.year}`;
+        if (slots.length === 1) return T_('{month} {year}', { month: MONTH_NAMES[a.monthIdx], year: a.year });
         return a.year === b.year
-            ? `${MONTH_NAMES[a.monthIdx]} – ${MONTH_NAMES[b.monthIdx]} ${b.year}`
-            : `${MONTH_NAMES[a.monthIdx]} ${a.year} – ${MONTH_NAMES[b.monthIdx]} ${b.year}`;
+            ? T_('{from} – {to} {year}', { from: MONTH_NAMES[a.monthIdx], to: MONTH_NAMES[b.monthIdx], year: b.year })
+            : T_('{from} {fromYear} – {to} {toYear}', { from: MONTH_NAMES[a.monthIdx], fromYear: a.year, to: MONTH_NAMES[b.monthIdx], toYear: b.year });
     }
 
     /** The header's form: "Oct 2026" / "Jan – Oct 2026" / "Nov ’25 – Oct ’26". */
     function shortLabel(slots) {
         const a = slots[0], b = slots[slots.length - 1];
-        if (slots.length === 1) return `${MONTH_SHORT[a.monthIdx]} ${a.year}`;
+        if (slots.length === 1) return T_('{month} {year}', { month: MONTH_SHORT[a.monthIdx], year: a.year });
         return a.year === b.year
-            ? `${MONTH_SHORT[a.monthIdx]} – ${MONTH_SHORT[b.monthIdx]} ${b.year}`
-            : `${MONTH_SHORT[a.monthIdx]} ${yy(a.year)} – ${MONTH_SHORT[b.monthIdx]} ${yy(b.year)}`;
+            ? T_('{from} – {to} {year}', { from: MONTH_SHORT[a.monthIdx], to: MONTH_SHORT[b.monthIdx], year: b.year })
+            : T_('{from} {fromYear} – {to} {toYear}', { from: MONTH_SHORT[a.monthIdx], fromYear: yy(a.year), to: MONTH_SHORT[b.monthIdx], toYear: yy(b.year) });
     }
 
-    const dayLabel = (d) => `${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`;
+    // "Oct 4", in the language's order when core/format.js is loaded.
+    const dayLabel = (d) => (typeof formatDayMonth === 'function'
+        ? formatDayMonth(d.getFullYear(), d.getMonth() + 1, d.getDate(), false)
+        : `${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`);
     const startOfDay = (now) => new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     /**
@@ -106,7 +122,7 @@
             return {
                 kind: 'ahead', preset, days: def.days || null, months: def.months || null,
                 start, end,
-                label: `${def.name}, ${dayLabel(start)} – ${dayLabel(end)}`,
+                label: T_('{period}, {from} – {to}', { period: def.name, from: dayLabel(start), to: dayLabel(end) }),
                 short: def.name,
             };
         }
@@ -151,7 +167,7 @@
     }
 
     const DashPeriod = {
-        PRESETS, MONTH_NAMES, MONTH_SHORT,
+        PRESETS, MONTH_KEYS, MONTH_NAMES, MONTH_SHORT,
         resolve, clean, formatMonth, monthsBetween, longLabel,
     };
 

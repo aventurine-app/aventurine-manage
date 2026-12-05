@@ -126,7 +126,7 @@
 
     function monthLabel(ym) {
         const { year, monthIdx } = monthParts(ym);
-        return `${MONTHS[monthIdx]} ${year}`;
+        return I18N.t('{month} {year}', { month: I18N.monthLong(monthIdx), year });
     }
 
     // ─── Data ───────────────────────────────────────────────────────────────
@@ -294,10 +294,10 @@
 
     /** What a wedge's tooltip and the chart's screen-reader label say. */
     function describe(item) {
-        const of = `${item.label}: ${formatCurrency(item.actual)} of ${formatCurrency(item.target)}`;
-        if (item.away) return `${of} put away`;
-        if (item.over) return `${of} · ${formatCurrency(item.actual - item.target)} over`;
-        return `${of} · ${formatCurrency(item.target - item.actual)} left`;
+        const vars = { name: item.label, actual: formatCurrency(item.actual), target: formatCurrency(item.target) };
+        if (item.away) return I18N.t('{name}: {actual} of {target} put away', vars);
+        if (item.over) return I18N.t('{name}: {actual} of {target} · {amount} over', { ...vars, amount: formatCurrency(item.actual - item.target) });
+        return I18N.t('{name}: {actual} of {target} · {amount} left', { ...vars, amount: formatCurrency(item.target - item.actual) });
     }
 
     /** The ledger filtered to one category over the month on the toolbar. The
@@ -345,15 +345,15 @@
     function renderStats(totals) {
         const over = totals.spent > totals.budgeted + CENT_TOLERANCE;
         els.stats.innerHTML = [
-            statCard('Budgeted', money(totals.budgeted)),
-            statCard('Spent', money(totals.spent)),
+            statCard(I18N.t('Budgeted'), money(totals.budgeted)),
+            statCard(I18N.t('Spent'), money(totals.spent)),
             // The title says which side of the line the month is on, so the
             // red is never the only thing that says it.
-            statCard(over ? 'Over budget' : 'Left to spend', money(Math.abs(totals.budgeted - totals.spent)),
+            statCard(over ? I18N.t('Over budget') : I18N.t('Left to spend'), money(Math.abs(totals.budgeted - totals.spent)),
                 { tone: over ? 'over' : '' }),
             // No put-away targets, no card: "$0 of $0" would be noise.
             totals.hasAway
-                ? statCard('Saved & invested', money(totals.awayActual), { suffix: `of ${money(totals.awayTarget)}` })
+                ? statCard(I18N.t('Saved & invested'), money(totals.awayActual), { suffix: I18N.t('of {amount}', { amount: money(totals.awayTarget) }) })
                 : '',
         ].join('');
     }
@@ -391,7 +391,7 @@
             const item = items[p.dataIndex];
             return item ? EChartKit.tipHtml({
                 rows: [{ color: wedgeColor(t, item), name: describe(item), value: '' }],
-                note: 'Click to see its transactions',
+                note: I18N.t('Click to see its transactions'),
             }) : '';
         };
         const series = [{
@@ -444,7 +444,7 @@
 
     function renderRose(items) {
         EChartKit.mount(els.field, (t) => roseOption(t, items), {
-            label: `Budgets for ${monthLabel(state.month)}: ${items.map(describe).join('; ')}`,
+            label: I18N.t('Budgets for {month}: {items}', { month: monthLabel(state.month), items: items.map(describe).join('; ') }),
             on: {
                 click: (p) => {
                     const item = items[p.dataIndex];
@@ -477,7 +477,7 @@
                 <div class="ant-progress-inner">
                     <div class="ant-progress-bg" style="width:${fill.toFixed(2)}%"></div>
                 </div>
-                <span class="bud-target-tick" style="left:${target.toFixed(2)}%" title="Target ${escapeHtml(formatCurrency(item.target))}"></span>
+                <span class="bud-target-tick" style="left:${target.toFixed(2)}%" title="${I18N.t('Target {amount}', { amount: escapeHtml(formatCurrency(item.target)) })}"></span>
             </div>
             <span class="ant-progress-text">${percent}%</span>
         </div>`;
@@ -501,11 +501,11 @@
         }).join('');
         return `<div class="ant-table-wrapper"><table class="ant-table ant-table-large bud-table">
             <thead><tr>
-                <th scope="col">Category</th>
-                <th scope="col" class="bud-col-progress">Progress</th>
-                <th scope="col" class="ant-table-cell-end">Spent</th>
-                <th scope="col" class="ant-table-cell-end">Target</th>
-                <th scope="col" class="ant-table-cell-end">Left</th>
+                <th scope="col">${I18N.t('Category')}</th>
+                <th scope="col" class="bud-col-progress">${I18N.t('Progress')}</th>
+                <th scope="col" class="ant-table-cell-end">${I18N.t('Spent')}</th>
+                <th scope="col" class="ant-table-cell-end">${I18N.t('Target')}</th>
+                <th scope="col" class="ant-table-cell-end">${I18N.t('Left')}</th>
             </tr></thead>
             <tbody>${rows}</tbody>
         </table></div>`;
@@ -524,7 +524,7 @@
         if (!spent.length) return;
         const total = spent.reduce((sum, s) => sum + s.amount, 0);
         const each = spent.map((s) => `${s.label} ${money(s.amount)}`).join(', ');
-        els.unbudgeted.textContent = `Also spent ${money(total)} in categories without a budget: ${each}.`;
+        els.unbudgeted.textContent = I18N.t('Also spent {amount} in categories without a budget: {each}.', { amount: money(total), each });
     }
 
     // ─── Render ─────────────────────────────────────────────────────────────
@@ -554,14 +554,14 @@
             els.unbudgeted.hidden = true;
             els.empty.innerHTML = budgetableColumns().length
                 ? Ant.empty({
-                    title: 'No budgets set',
-                    desc: 'Set a monthly target for each kind of spending and watch it fill as the month goes.',
-                    action: { label: 'Set Budget', name: 'set-budget' },
+                    title: I18N.t('No budgets set'),
+                    desc: I18N.t('Set a monthly target for each kind of spending and watch it fill as the month goes.'),
+                    action: { label: I18N.t('Set Budget'), name: 'set-budget' },
                 })
                 : Ant.empty({
-                    title: 'No expense categories yet',
-                    desc: 'Budgets are set per category. Add your categories on Statements first.',
-                    action: { label: 'Open Statements', href: '/statements' },
+                    title: I18N.t('No expense categories yet'),
+                    desc: I18N.t('Budgets are set per category. Add your categories on Statements first.'),
+                    action: { label: I18N.t('Open Statements'), href: '/statements' },
                 });
             return;
         }
@@ -598,12 +598,12 @@
         return `<label class="bud-row">
             <span class="bud-row-label">
                 <span class="bud-row-name">${escapeHtml(col.label)}</span>
-                ${average === null ? '' : `<span class="bud-row-hint">avg ${escapeHtml(money(Math.round(average)))}/mo</span>`}
+                ${average === null ? '' : `<span class="bud-row-hint">${I18N.t('avg {amount}/mo', { amount: escapeHtml(money(Math.round(average))) })}</span>`}
             </span>
             <input type="text" class="ant-input bud-row-input" inputmode="decimal"
                 data-category="${escapeHtml(col.key)}"
                 value="${escapeHtml(value)}"
-                placeholder="No budget"
+                placeholder="${I18N.t('No budget')}"
                 spellcheck="false" autocomplete="off">
         </label>`;
     }
@@ -619,28 +619,28 @@
     function dialogSectionsHtml(income, incomeMonths, averages) {
         const sections = [];
         if (income > 0) {
-            sections.push(sectionHtml('Expected income',
-                `A typical month, worked out from your last ${incomeMonths} complete month${incomeMonths === 1 ? '' : 's'} of income.`,
+            sections.push(sectionHtml(I18N.t('Expected income'),
+                I18N.tn(incomeMonths, 'A typical month, worked out from your last {n} complete month of income.', 'A typical month, worked out from your last {n} complete months of income.', { n: incomeMonths }),
                 `<div class="bud-row">
-                    <span class="bud-row-label"><span class="bud-row-name">Monthly income</span></span>
+                    <span class="bud-row-label"><span class="bud-row-name">${I18N.t('Monthly income')}</span></span>
                     <span class="bud-row-figure">${escapeHtml(formatCurrency(income))}</span>
                 </div>`));
         }
         const away = columnsOfType('transfer');
         if (away.length) {
-            sections.push(sectionHtml('Savings & investing',
-                'What you plan to move into your own accounts.',
+            sections.push(sectionHtml(I18N.t('Savings & investing'),
+                I18N.t('What you plan to move into your own accounts.'),
                 away.map((col) => rowHtml(col, averages)).join('')));
         }
         const spend = columnsOfType('expense');
         if (spend.length) {
-            sections.push(sectionHtml('Spending',
-                'A monthly limit for each kind of spending. Leave one blank to leave it unbudgeted.',
+            sections.push(sectionHtml(I18N.t('Spending'),
+                I18N.t('A monthly limit for each kind of spending. Leave one blank to leave it unbudgeted.'),
                 spend.map((col) => rowHtml(col, averages)).join('')));
         }
         return sections.length
             ? sections.join('')
-            : Ant.empty({ title: 'No categories to budget', desc: 'Add your categories on Statements first.', compact: true });
+            : Ant.empty({ title: I18N.t('No categories to budget'), desc: I18N.t('Add your categories on Statements first.'), compact: true });
     }
 
     /** Income minus every target typed into the dialog, as the Alert under
@@ -664,10 +664,10 @@
         alert.classList.toggle('ant-alert-warning', short);
         alert.querySelector('.ant-alert-icon').innerHTML = Ant.icon(short ? 'exclamation-circle' : 'check-circle');
         alert.querySelector('.ant-alert-message').textContent = short
-            ? `${money(-left)} more planned than expected income`
-            : `${money(left)} unallocated`;
+            ? I18N.t('{amount} more planned than expected income', { amount: money(-left) })
+            : I18N.t('{amount} unallocated', { amount: money(left) });
         alert.querySelector('.ant-alert-description').textContent =
-            `Expected income ${money(income)} minus ${money(planned)} of targets.`;
+            I18N.t('Expected income {income} minus {planned} of targets.', { income: money(income), planned: money(planned) });
     }
 
     function openSetBudget() {
@@ -676,7 +676,7 @@
         const income = median(incomes);
 
         const { overlay, dialog, close } = Ant.modal({
-            title: 'Set Budget',
+            title: I18N.t('Set Budget'),
             width: 600,
             className: 'bud-dialog',
             body: `<div class="bud-dialog-rows">${dialogSectionsHtml(income, incomes.length, recentAverages(months))}</div>
@@ -688,8 +688,8 @@
                     </div>
                 </div>
                 <div class="ant-form-item-explain bud-dialog-error" role="alert"></div>`,
-            footer: `<button type="button" class="ant-btn ant-btn-default confirm-cancel">Cancel</button>
-                <button type="button" class="ant-btn ant-btn-primary" data-action="save">Save</button>`,
+            footer: `<button type="button" class="ant-btn ant-btn-default confirm-cancel">${I18N.t('Cancel')}</button>
+                <button type="button" class="ant-btn ant-btn-primary" data-action="save">${I18N.t('Save')}</button>`,
         });
         const saveBtn = dialog.querySelector('[data-action="save"]');
         const error = dialog.querySelector('.bud-dialog-error');
@@ -716,7 +716,7 @@
             if (Ant.isLoading(saveBtn)) return;
             const budgets = collect();
             if (!budgets) {
-                error.textContent = 'Enter an amount of 0 or more.';
+                error.textContent = I18N.t('Enter an amount of 0 or more.');
                 return;
             }
             error.textContent = '';
@@ -729,7 +729,7 @@
             const body = res ? await res.json().catch(() => ({})) : {};
             if (!res?.ok) {
                 console.error('[budgets] save failed:', res?.status, body.error);
-                Ant.message.error("Couldn't save your budget — try again.");
+                Ant.message.error(I18N.t("Couldn't save your budget — try again."));
                 return;
             }
             // The response carries the stored set, so the page never has to
@@ -737,7 +737,7 @@
             state.budgets = toBudgetMap(body.budgets);
             close();
             render();
-            Ant.message.success('Budget saved');
+            Ant.message.success(I18N.t('Budget saved'));
         }
 
         overlay.addEventListener('input', (e) => {

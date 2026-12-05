@@ -56,7 +56,7 @@
     const MAX_H = 12;               // tallest card in rows (handlers/dashboard.js)
     // The link colours: id → name. Each id's swatch is --dash-link-<id> (dashboard.css).
     const COLORS = {
-        red: 'Red', orange: 'Orange', green: 'Green', blue: 'Blue', purple: 'Purple', pink: 'Pink',
+        red: I18N.t('Red'), orange: I18N.t('Orange'), green: I18N.t('Green'), blue: I18N.t('Blue'), purple: I18N.t('Purple'), pink: I18N.t('Pink'),
     };
     const MAX_LAYOUTS = 8;
     const MAX_CARDS = 40;
@@ -129,7 +129,7 @@
         });
         return {
             id: raw.id,
-            name: String(raw.name || '').trim().slice(0, NAME_MAX) || 'Dashboard',
+            name: String(raw.name || '').trim().slice(0, NAME_MAX) || I18N.t('Dashboard'),
             cards: DashGrid.settle(list.slice(0, MAX_CARDS)),
         };
     }
@@ -221,7 +221,7 @@
                 return true;
             } catch (err) {
                 console.error('[dashboard] could not save the layouts', err);
-                Ant.message.error('Could not save the dashboard');
+                Ant.message.error(I18N.t('Could not save the dashboard'));
                 return false;
             }
         });
@@ -251,7 +251,7 @@
         } catch (err) {
             console.error('[dashboard] could not read the saved layouts; showing the default', err);
             ui.canSave = false;
-            Ant.message.error('Could not load your saved dashboard');
+            Ant.message.error(I18N.t('Could not load your saved dashboard'));
         }
         const overview = overviewLayout();
         return { active: overview.id, layouts: [overview] };
@@ -271,7 +271,7 @@
         buildControls();
         renderAll();
         if (hadFocus) dom.actions.querySelector('[data-act="widgets"]').focus();
-        announce('Customizing. Drag a card to move it, drag its corner to resize it, or focus it and use the arrow keys. Add widgets opens the widget list.');
+        announce(I18N.t('Customizing. Drag a card to move it, drag its corner to resize it, or focus it and use the arrow keys. Add widgets opens the widget list.'));
     }
 
     /** Whether Customize has changed any layout since it began. */
@@ -300,12 +300,12 @@
         renderAll();
         if (refocus) dom.customize.focus();
         if (keep && changed) {
-            saveNow().then((ok) => { if (ok) Ant.message.success('Dashboard saved'); });
+            saveNow().then((ok) => { if (ok) Ant.message.success(I18N.t('Dashboard saved')); });
         } else {
             // Switching tabs inside Customize is not an edit, but it is where
             // the page now stands.
             saveSoon();
-            if (!keep && changed) announce('Changes discarded');
+            if (!keep && changed) announce(I18N.t('Changes discarded'));
         }
     }
 
@@ -313,9 +313,9 @@
     async function cancelEdit(anchor) {
         if (!editsMade()) { exitEdit(false); return; }
         const ok = await Ant.popconfirm(anchor, {
-            title: 'Discard your changes?',
-            desc: 'Every layout goes back to how it was before you customized.',
-            okText: 'Discard',
+            title: I18N.t('Discard your changes?'),
+            desc: I18N.t('Every layout goes back to how it was before you customized.'),
+            okText: I18N.t('Discard'),
             danger: true,
         });
         if (ok) exitEdit(false);
@@ -337,8 +337,8 @@
         syncNameInput();
         announce(message);
     }
-    const undo = () => travel(ui.undo, ui.redo, 'Undone');
-    const redo = () => travel(ui.redo, ui.undo, 'Redone');
+    const undo = () => travel(ui.undo, ui.redo, I18N.t('Undone'));
+    const redo = () => travel(ui.redo, ui.undo, I18N.t('Redone'));
 
     // ─── Geometry ────────────────────────────────────────────────────────────
     const geo = { width: 0, colW: 0 };
@@ -433,7 +433,7 @@
                         <div class="dash-inline"></div>
                         <div class="dash-period"></div>
                         <button type="button" class="ant-btn ant-btn-text ant-btn-dangerous ant-btn-sm ant-btn-icon-only dash-remove"
-                            data-act="remove" data-tip="Remove from layout">${Ant.icon('close')}</button>
+                            data-act="remove" data-tip="${I18N.t('Remove from layout')}">${Ant.icon('close')}</button>
                     </div>
                 </div>
             </header>
@@ -455,11 +455,11 @@
         if (kind === 'month') {
             return `<div class="ant-space-compact dash-period-month" role="group">
                 <button type="button" class="ant-btn ant-btn-default ant-btn-sm ant-btn-icon-only dash-step" data-act="month-prev"
-                    aria-label="Previous month">${Ant.icon('left')}</button>
+                    aria-label="${I18N.t('Previous month')}">${Ant.icon('left')}</button>
                 <button type="button" class="ant-picker dash-period-btn" ${trigger}>${dot}<span class="ant-picker-input"></span>
                     <span class="ant-picker-suffix">${Ant.icon('calendar')}</span></button>
                 <button type="button" class="ant-btn ant-btn-default ant-btn-sm ant-btn-icon-only dash-step" data-act="month-next"
-                    aria-label="Next month">${Ant.icon('right')}</button>
+                    aria-label="${I18N.t('Next month')}">${Ant.icon('right')}</button>
             </div>`;
         }
         return `<button type="button" class="ant-btn ant-btn-default ant-btn-sm dash-period-btn" ${trigger}>${dot}<span class="dash-period-long"></span><span class="dash-period-short"></span>${Ant.icon('down')}</button>`;
@@ -514,7 +514,7 @@
             name.insertAdjacentHTML('afterend', `<span class="ant-info-tip" tabindex="0" role="img" aria-label="${escapeHtml(def.info)}"
                 data-tip="${escapeHtml(def.info)}">${Ant.icon('info-circle-outlined')}</span>`);
         }
-        rt.el.querySelector('.dash-remove').setAttribute('aria-label', `Remove ${title}`);
+        rt.el.querySelector('.dash-remove').setAttribute('aria-label', I18N.t('Remove {name}', { name: title }));
 
         // The inline field (Recent Transactions' Show): Ant's small Segmented.
         const inlineHost = rt.el.querySelector('.dash-inline');
@@ -551,8 +551,8 @@
         const btn = rt.el.querySelector('[data-act="gear"]');
         btn.hidden = !list && gearFields(def).length === 0;
         if (btn.hidden) return;
-        const label = list ? list.label : `${def.name} settings`;
-        btn.dataset.tip = list ? list.title : 'Settings';
+        const label = list ? list.label : I18N.t('{name} settings', { name: def.name });
+        btn.dataset.tip = list ? list.title : I18N.t('Settings');
         btn.setAttribute('aria-label', label);
     }
 
@@ -617,7 +617,7 @@
         rt.sig = JSON.stringify(card.settings);
         if (w < 24 || h < 24) return;
         if (rt.error) {
-            rt.body.innerHTML = Ant.empty({ compact: true, title: 'Could not load this card' });
+            rt.body.innerHTML = Ant.empty({ compact: true, title: I18N.t('Could not load this card') });
         } else {
             const def = TYPES[card.type];
             try {
@@ -625,7 +625,7 @@
                 if (animate) holdEntrance(rt.body);
             } catch (err) {
                 console.error(`[dashboard] ${card.type} could not draw`, err);
-                rt.body.innerHTML = Ant.empty({ compact: true, title: 'Could not draw this card' });
+                rt.body.innerHTML = Ant.empty({ compact: true, title: I18N.t('Could not draw this card') });
             }
         }
         syncGear(rt, card);
@@ -694,7 +694,7 @@
             syncChrome(rt, card);
             syncGear(rt, card);
             rt.el.tabIndex = ui.editing ? 0 : -1;
-            rt.el.setAttribute('aria-roledescription', ui.editing ? 'movable card' : 'card');
+            rt.el.setAttribute('aria-roledescription', ui.editing ? I18N.t('movable card') : I18N.t('card'));
             if (rt.key !== dataKey(card)) loadCard(card);
             else if (rt.sig !== JSON.stringify(card.settings)) paint(card.id, true);
         }
@@ -742,12 +742,12 @@
             if (!ui.editing) return `<button type="button" class="ant-tabs-tab dash-tab" ${tab}>${escapeHtml(l.name)}</button>`;
             return `<div class="ant-tabs-tab"><button type="button" class="ant-tabs-tab-btn dash-tab" ${tab}>${escapeHtml(l.name)}</button>${many
                 ? `<button type="button" class="ant-tabs-tab-remove" data-act="delete-layout" data-layout="${id}"
-                    aria-label="${escapeHtml(`Delete the ${l.name} layout`)}">${Ant.icon('close')}</button>` : ''}</div>`;
+                    aria-label="${escapeHtml(I18N.t('Delete the {name} layout', { name: l.name }))}">${Ant.icon('close')}</button>` : ''}</div>`;
         }).join('');
         const full = state.layouts.length >= MAX_LAYOUTS;
-        dom.tabs.innerHTML = `<div class="dash-tablist${ui.editing ? ' ant-tabs-card' : ''}" role="tablist" aria-label="Layouts">${tabs}</div>${ui.editing
-            ? `<button type="button" class="ant-tabs-nav-add" data-act="new-layout" aria-label="New layout" aria-haspopup="menu"
-                aria-expanded="false" data-tip="${full ? `Up to ${MAX_LAYOUTS} layouts` : 'New layout'}"${full ? ' disabled' : ''}>${Ant.icon('plus')}</button>` : ''}`;
+        dom.tabs.innerHTML = `<div class="dash-tablist${ui.editing ? ' ant-tabs-card' : ''}" role="tablist" aria-label="${I18N.t('Layouts')}">${tabs}</div>${ui.editing
+            ? `<button type="button" class="ant-tabs-nav-add" data-act="new-layout" aria-label="${I18N.t('New layout')}" aria-haspopup="menu"
+                aria-expanded="false" data-tip="${full ? I18N.t('Up to {n} layouts', { n: MAX_LAYOUTS }) : I18N.t('New layout')}"${full ? ' disabled' : ''}>${Ant.icon('plus')}</button>` : ''}`;
     }
 
     /** The extra content, built once per mode and then kept in step by
@@ -756,16 +756,16 @@
     function buildControls() {
         if (!ui.editing) {
             dom.actions.innerHTML = `<button type="button" class="ant-btn ant-btn-default dash-customize" data-act="customize" disabled>
-                ${Ant.icon('appstore-add')}<span>Customize</span></button>`;
+                ${Ant.icon('appstore-add')}<span>${I18N.t('Customize')}</span></button>`;
             dom.customize = dom.actions.querySelector('[data-act="customize"]');
             dom.nameInput = null;
             return;
         }
         dom.actions.innerHTML = `
-            <input type="text" class="ant-input dash-name-input" maxlength="${NAME_MAX}" aria-label="Layout name" spellcheck="false">
-            <button type="button" class="ant-btn ant-btn-default" data-act="widgets" aria-haspopup="dialog">${Ant.icon('appstore-add')}<span>Add widgets</span></button>
-            <button type="button" class="ant-btn ant-btn-default" data-act="cancel">Cancel</button>
-            <button type="button" class="ant-btn ant-btn-primary" data-act="save">Save</button>`;
+            <input type="text" class="ant-input dash-name-input" maxlength="${NAME_MAX}" aria-label="${I18N.t('Layout name')}" spellcheck="false">
+            <button type="button" class="ant-btn ant-btn-default" data-act="widgets" aria-haspopup="dialog">${Ant.icon('appstore-add')}<span>${I18N.t('Add widgets')}</span></button>
+            <button type="button" class="ant-btn ant-btn-default" data-act="cancel">${I18N.t('Cancel')}</button>
+            <button type="button" class="ant-btn ant-btn-primary" data-act="save">${I18N.t('Save')}</button>`;
         dom.nameInput = dom.actions.querySelector('.dash-name-input');
         dom.nameInput.addEventListener('focus', () => { renaming = false; });
         dom.nameInput.addEventListener('input', onNameInput);
@@ -796,7 +796,7 @@
             renaming = true;
         }
         const layout = activeLayout();
-        layout.name = dom.nameInput.value.trim().slice(0, NAME_MAX) || 'Untitled';
+        layout.name = dom.nameInput.value.trim().slice(0, NAME_MAX) || I18N.t('Untitled');
         const tab = dom.tabs.querySelector(`[data-layout="${CSS.escape(layout.id)}"][role="tab"]`);
         if (tab) tab.textContent = layout.name;
         dom.canvas.setAttribute('aria-label', layout.name);
@@ -840,7 +840,7 @@
         renderAll({ enter: true });
         syncNameInput();
         saveSoon();
-        announce(`${activeLayout().name} layout`);
+        announce(I18N.t('{name} layout', { name: activeLayout().name }));
     }
 
     /** A new tab: 'blank', or a 'copy' of the open one. */
@@ -850,7 +850,7 @@
         checkpoint();
         let layout;
         if (kind === 'blank') {
-            layout = { id: uid('l'), name: uniqueName('New layout'), cards: [] };
+            layout = { id: uid('l'), name: uniqueName(I18N.t('New layout')), cards: [] };
         } else {
             const from = activeLayout();
             layout = {
@@ -865,7 +865,7 @@
         renderAll({ enter: true });
         syncNameInput();
         if (kind === 'blank') openDrawer();
-        announce(`${layout.name} layout created`);
+        announce(I18N.t('{name} layout created', { name: layout.name }));
     }
 
     /** The + after the tabs: a blank layout, or a copy of the open one. */
@@ -873,8 +873,8 @@
         if (pop && pop.anchor !== anchor) closePop();
         const handle = Ant.dropdown(anchor, {
             items: [
-                { label: 'Blank layout', icon: 'plus' },
-                { label: `Copy of ${activeLayout().name}`, icon: 'appstore' },
+                { label: I18N.t('Blank layout'), icon: 'plus' },
+                { label: I18N.t('Copy of {name}', { name: activeLayout().name }), icon: 'appstore' },
             ],
             onPick: (_item, i) => createLayout(i === 0 ? 'blank' : 'copy'),
         });
@@ -886,9 +886,9 @@
         if (!layout || state.layouts.length < 2) return;
         closePop();
         const ok = await Ant.popconfirm(anchor, {
-            title: `Delete ${layout.name}?`,
-            desc: 'The layout and its cards go. Cancel brings them back until you save.',
-            okText: 'Delete',
+            title: I18N.t('Delete {name}?', { name: layout.name }),
+            desc: I18N.t('The layout and its cards go. Cancel brings them back until you save.'),
+            okText: I18N.t('Delete'),
             danger: true,
         });
         if (!ok || !ui.editing || !state.layouts.includes(layout)) return;
@@ -899,8 +899,8 @@
         renderAll({ enter: true });
         syncNameInput();
         dom.tabs.querySelector('[role="tab"][aria-selected="true"]')?.focus();
-        Ant.message.success(`Deleted ${layout.name}`);
-        announce(`${layout.name} layout deleted`);
+        Ant.message.success(I18N.t('Deleted {name}', { name: layout.name }));
+        announce(I18N.t('{name} layout deleted', { name: layout.name }));
     }
 
     // ─── Card commands ───────────────────────────────────────────────────────
@@ -925,7 +925,7 @@
         const def = TYPES[type];
         if (!def) return null;
         if (cards().length >= MAX_CARDS) {
-            Ant.message.info(`A layout holds up to ${MAX_CARDS} cards`);
+            Ant.message.info(I18N.t('A layout holds up to {n} cards', { n: MAX_CARDS }));
             return null;
         }
         if (!ui.editing) enterEdit();
@@ -942,8 +942,8 @@
         renderCanvas();
         if (drawer) renderWidgets();
         flashCard(card.id);
-        Ant.message.success(`Added ${def.name}`);
-        announce(`${def.name} added`);
+        Ant.message.success(I18N.t('Added {name}', { name: def.name }));
+        announce(I18N.t('{name} added', { name: def.name }));
         return card.id;
     }
 
@@ -956,8 +956,8 @@
         layout.cards = layout.cards.filter((c) => c.id !== id);
         renderCanvas();
         if (drawer) renderWidgets();
-        Ant.message.success(`Removed ${title}`);
-        announce(`${title} removed. Ctrl+Z puts it back.`);
+        Ant.message.success(I18N.t('Removed {name}', { name: title }));
+        announce(I18N.t('{name} removed. Ctrl+Z puts it back.', { name: title }));
     }
 
     /** Merge `patch` into a card's settings and redraw it. */
@@ -1010,7 +1010,10 @@
         }
         changed.forEach(refreshCard);
         saveSoon();
-        announce(`${cardTitle(card)}: ${resolvePeriod(card).label}${changed.length > 1 ? `, and ${changed.length - 1} linked card${changed.length > 2 ? 's' : ''}` : ''}`);
+        const others = changed.length - 1;
+        announce(others > 0
+            ? I18N.tn(others, '{name}: {period}, and {n} linked card', '{name}: {period}, and {n} linked cards', { name: cardTitle(card), period: resolvePeriod(card).label, n: others })
+            : `${cardTitle(card)}: ${resolvePeriod(card).label}`);
     }
 
     /** A month card's month: the current month follows the calendar (null),
@@ -1046,7 +1049,9 @@
         if (rt) syncChrome(rt, card);
         if (mate) refreshCard(card);
         saveSoon();
-        announce(next ? `${cardTitle(card)}: ${COLORS[next]} link${mate ? `, now ${resolvePeriod(card).label}` : ''}` : `${cardTitle(card)}: no link`);
+        const vars = { name: cardTitle(card), color: COLORS[next], period: resolvePeriod(card).label };
+        announce(!next ? I18N.t('{name}: no link', vars)
+            : mate ? I18N.t('{name}: {color} link, now {period}', vars) : I18N.t('{name}: {color} link', vars));
     }
 
     // ─── Period picker ───────────────────────────────────────────────────────
@@ -1063,7 +1068,7 @@
         const offersMonth = def.periods.includes('month');
         let panels = '';
         if (presets.length) {
-            panels += `<ul class="ant-picker-presets" role="group" aria-label="${offersMonth ? 'Ranges' : 'Periods'}">${presets.map((p) => {
+            panels += `<ul class="ant-picker-presets" role="group" aria-label="${offersMonth ? I18N.t('Ranges') : I18N.t('Periods')}">${presets.map((p) => {
                 const resolved = DashPeriod.resolve({ preset: p });
                 return `<li><button type="button" data-pp="preset:${p}" aria-pressed="${spec.preset === p}"
                     title="${escapeHtml(resolved.label)}">${escapeHtml(DashPeriod.PRESETS[p].name)}</button></li>`;
@@ -1076,7 +1081,7 @@
             const following = spec.preset === 'month' && !spec.month;
             footer += `<label class="ant-checkbox-wrapper dash-follow">
                 <input type="checkbox" class="ant-checkbox" data-pp="follow"${following ? ' checked' : ''}>
-                <span>Follow the current month</span></label>`;
+                <span>${I18N.t('Follow the current month')}</span></label>`;
         }
         if (!def.noLink) {
             const swatch = (key, name) => {
@@ -1085,11 +1090,11 @@
                     role="radio" aria-checked="${on}" aria-label="${name}" data-tip="${name}" tabindex="${on ? 0 : -1}"></button>`;
             };
             footer += `<div class="dash-link">
-                <span class="dash-link-label">${Ant.icon('link')}<span>Link</span>
-                    <span class="ant-info-tip" tabindex="0" role="img" aria-label="Cards in the same colour share their period"
-                        data-tip="Cards in the same colour share their period: change it on one and the rest follow.">${Ant.icon('info-circle-outlined')}</span></span>
-                <div class="dash-swatches" role="radiogroup" aria-label="Link colour">${
-                    Object.entries(COLORS).map(([key, name]) => swatch(key, name)).join('')}${swatch('', 'No link')}</div>
+                <span class="dash-link-label">${Ant.icon('link')}<span>${I18N.t('Link')}</span>
+                    <span class="ant-info-tip" tabindex="0" role="img" aria-label="${I18N.t('Cards in the same colour share their period')}"
+                        data-tip="${I18N.t('Cards in the same colour share their period: change it on one and the rest follow.')}">${Ant.icon('info-circle-outlined')}</span></span>
+                <div class="dash-swatches" role="radiogroup" aria-label="${I18N.t('Link colour')}">${
+                    Object.entries(COLORS).map(([key, name]) => swatch(key, name)).join('')}${swatch('', I18N.t('No link'))}</div>
             </div>`;
         }
         return `<div class="ant-picker-panel-container dash-period-panels">${panels}</div>${footer ? `<div class="ant-picker-footer dash-period-footer">${footer}</div>` : ''}`;
@@ -1192,7 +1197,7 @@
             <span class="ant-form-item-label">${escapeHtml(f.label)}</span>
             <div class="ant-space-compact dash-percent">
                 <input type="number" class="ant-input" inputmode="decimal" min="${f.min}" max="${f.max}" step="any"
-                    value="${escapeHtml(card.settings[f.key])}" data-percent="${escapeHtml(f.key)}" aria-label="${escapeHtml(f.label)}, percent of income">
+                    value="${escapeHtml(card.settings[f.key])}" data-percent="${escapeHtml(f.key)}" aria-label="${escapeHtml(I18N.t('{label}, percent of income', { label: f.label }))}">
                 <span class="ant-input-addon">%</span>
             </div>
         </div>`;
@@ -1289,7 +1294,7 @@
         if (!ui.editing) enterEdit();
         closePop();
         drawer = Ant.drawer({
-            title: 'Widgets',
+            title: I18N.t('Widgets'),
             className: 'dash-drawer',
             width: 380,
             onClose: () => {
@@ -1316,7 +1321,7 @@
         const onLayout = new Set(cards().map((c) => c.type));
         const full = cards().length >= MAX_CARDS;
         const focused = document.activeElement?.closest?.('[data-add]')?.dataset.add;
-        drawer.body.innerHTML = `<p class="dash-widgets-hint">Add a widget, or drag one onto the grid.</p>${GROUPS.map((group) => `
+        drawer.body.innerHTML = `<p class="dash-widgets-hint">${I18N.t('Add a widget, or drag one onto the grid.')}</p>${GROUPS.map((group) => `
             <section class="dash-widget-group" aria-label="${escapeHtml(group.name)}">
                 <h3 class="dash-widget-group-title">${escapeHtml(group.name)}</h3>
                 <ul class="dash-widget-list">${group.types.map((t) => {
@@ -1326,10 +1331,10 @@
                             <span class="dash-widget-thumb">${thumbHtml(t)}</span>
                             <span class="dash-widget-text">
                                 <span class="dash-widget-name">${escapeHtml(def.name)}</span>
-                                ${onLayout.has(t) ? `<span class="dash-widget-meta">${Ant.icon('check')}On this layout</span>` : ''}
+                                ${onLayout.has(t) ? `<span class="dash-widget-meta">${Ant.icon('check')}${I18N.t('On this layout')}</span>` : ''}
                             </span>
-                            <button type="button" class="ant-btn ant-btn-default" data-add="${t}" aria-label="Add ${escapeHtml(def.name)}"${full ? ' disabled' : ''}>
-                                ${Ant.icon('plus')}<span>Add</span></button>
+                            <button type="button" class="ant-btn ant-btn-default" data-add="${t}" aria-label="${I18N.t('Add {name}', { name: escapeHtml(def.name) })}"${full ? ' disabled' : ''}>
+                                ${Ant.icon('plus')}<span>${I18N.t('Add')}</span></button>
                         </div></li>`;
                 }).join('')}</ul>
             </section>`).join('')}`;
@@ -1556,8 +1561,8 @@
             activeLayout().cards = g.preview;
             const card = findCard(g.id);
             announce(g.mode === 'move'
-                ? `${cardTitle(card)} moved to column ${card.x + 1}, row ${card.y + 1}`
-                : `${cardTitle(card)} resized to ${card.w} columns by ${card.h} rows`);
+                ? I18N.t('{name} moved to column {x}, row {y}', { name: cardTitle(card), x: card.x + 1, y: card.y + 1 })
+                : I18N.t('{name} resized to {w} columns by {h} rows', { name: cardTitle(card), w: card.w, h: card.h }));
         }
         renderCanvas();
     }
@@ -1624,14 +1629,15 @@
             } else {
                 next = DashGrid.moveVertical(layout.cards, card.id, dy);
             }
-            if (!next) { announce(`${title} cannot go further that way`); return; }
+            if (!next) { announce(I18N.t('{name} cannot go further that way', { name: title })); return; }
             checkpoint();
             layout.cards = next;
             renderCanvas();
             live.get(card.id)?.el.focus({ preventScroll: true });
             flashCard(card.id);
             const moved = findCard(card.id);
-            announce(e.shiftKey ? `${title}: ${moved.w} columns by ${moved.h} rows` : `${title}: column ${moved.x + 1}, row ${moved.y + 1}`);
+            announce(e.shiftKey ? I18N.t('{name}: {w} columns by {h} rows', { name: title, w: moved.w, h: moved.h })
+                : I18N.t('{name}: column {x}, row {y}', { name: title, x: moved.x + 1, y: moved.y + 1 }));
         } else if (e.key === 'Delete' || e.key === 'Backspace') {
             e.preventDefault();
             const order = [...layout.cards].sort(DashGrid.byPosition);
@@ -1846,9 +1852,9 @@
         if (!dom.canvas) return;
 
         dom.empty.innerHTML = Ant.empty({
-            title: 'This layout has no cards yet',
-            desc: 'Add widgets to it from the widget list.',
-            action: { label: 'Add widgets', name: 'add-widgets' },
+            title: I18N.t('This layout has no cards yet'),
+            desc: I18N.t('Add widgets to it from the widget list.'),
+            action: { label: I18N.t('Add widgets'), name: 'add-widgets' },
         });
         buildControls();
         wire();

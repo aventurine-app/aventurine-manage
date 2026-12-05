@@ -114,7 +114,8 @@
     // ─── Date format ──────────────────────────────────────────────────────────
     // formatDate() is the single date renderer for app-controlled date text (the
     // transactions list, etc.). <input type="date"> fields are formatted by the OS
-    // and unaffected. Default 'long' keeps the prior "Jun 18, 2026" look.
+    // and unaffected. Default 'long' is "Jun 18, 2026", in the app's language
+    // ("18. Juni 2026"; core/format.js formatDayMonth).
 
     const DATE_FORMATS = ['long', 'iso', 'us', 'eu'];
 
@@ -141,7 +142,7 @@
             case 'iso': return `${y}-${pad(m)}-${pad(d)}`;
             case 'us':  return `${pad(m)}/${pad(d)}/${y}`;
             case 'eu':  return `${pad(d)}/${pad(m)}/${y}`;
-            default:    return `${MONTHS_SHORT[m - 1]} ${d}, ${y}`;
+            default:    return formatDayMonth(y, m, d);
         }
     }
 

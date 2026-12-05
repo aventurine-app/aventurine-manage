@@ -41,26 +41,26 @@
     // What "automatic" does depends on what this install can do
     // (updatePolicy.js, resolveUpdateMode).
     const AUTO_DESCRIPTIONS = {
-        replace: 'Checks for a new version when Aventurine Manage starts and every few hours, downloads it in the background, and installs it the next time you quit.',
-        package: 'Checks for a new version when Aventurine Manage starts and every few hours and downloads it in the background. Installing needs your administrator password, so it waits for you to choose Restart & Install.',
+        replace: I18N.t('Checks for a new version when Aventurine Manage starts and every few hours, downloads it in the background, and installs it the next time you quit.'),
+        package: I18N.t('Checks for a new version when Aventurine Manage starts and every few hours and downloads it in the background. Installing needs your administrator password, so it waits for you to choose Restart & Install.'),
         notify:  '',
     };
 
     let current = null;
 
     function statusText(s) {
-        const version = `version ${s.newVersion}`;
+        const vars = { version: s.newVersion, current: s.currentVersion, percent: Math.floor(s.percent || 0) };
         switch (s.state) {
-            case 'checking':    return 'Checking for updates…';
-            case 'up-to-date':  return `You have the latest version, ${s.currentVersion}.`;
-            case 'available':   return `Aventurine Manage ${s.newVersion} is available.`;
-            case 'downloading': return `Downloading ${version} (${Math.floor(s.percent || 0)}%)…`;
+            case 'checking':    return I18N.t('Checking for updates…');
+            case 'up-to-date':  return I18N.t('You have the latest version, {current}.', vars);
+            case 'available':   return I18N.t('Aventurine Manage {version} is available.', vars);
+            case 'downloading': return I18N.t('Downloading version {version} ({percent}%)…', vars);
             case 'downloaded':  return s.mode === 'package'
-                ? `Aventurine Manage ${s.newVersion} is ready. Installing asks for your administrator password.`
-                : `Aventurine Manage ${s.newVersion} is ready. It installs when you quit, or you can restart now.`;
-            case 'installing':  return `Installing ${version}…`;
+                ? I18N.t('Aventurine Manage {version} is ready. Installing asks for your administrator password.', vars)
+                : I18N.t('Aventurine Manage {version} is ready. It installs when you quit, or you can restart now.', vars);
+            case 'installing':  return I18N.t('Installing version {version}…', vars);
             // idle, and error (whose message shows on its own line below)
-            default:            return `You have version ${s.currentVersion}.`;
+            default:            return I18N.t('You have version {current}.', vars);
         }
     }
 
@@ -106,7 +106,7 @@
         // row doesn't jump and a second click can't queue another check.
         const busy = s.state === 'checking';
         buttons.check.disabled = busy;
-        buttons.check.textContent = busy ? 'Checking…' : 'Check for Updates';
+        buttons.check.textContent = busy ? I18N.t('Checking…') : I18N.t('Check for Updates');
         buttons.install.disabled = s.state === 'installing';
     }
 
@@ -118,15 +118,15 @@
         if (prev && prev.state === s.state) return;
         if (s.state === 'downloaded') {
             UI.toast(s.mode === 'package'
-                ? `Aventurine Manage ${s.newVersion} is ready to install.`
-                : `Aventurine Manage ${s.newVersion} is ready. It installs when you quit.`, {
+                ? I18N.t('Aventurine Manage {version} is ready to install.', { version: s.newVersion })
+                : I18N.t('Aventurine Manage {version} is ready. It installs when you quit.', { version: s.newVersion }), {
                 duration: 10000,
-                action: { label: 'Restart & Install', run: () => call(updater.install) },
+                action: { label: I18N.t('Restart & Install'), run: () => call(updater.install) },
             });
         } else if (s.state === 'available' && s.mode === 'notify') {
-            UI.toast(`Aventurine Manage ${s.newVersion} is available.`, {
+            UI.toast(I18N.t('Aventurine Manage {version} is available.', { version: s.newVersion }), {
                 duration: 10000,
-                action: { label: 'Download', run: openDownloadPage },
+                action: { label: I18N.t('Download'), run: openDownloadPage },
             });
         }
     }
@@ -140,7 +140,7 @@
     function openDownloadPage() {
         updater.openDownloadPage().catch(err => {
             console.error('[updates] opening the download page failed:', err);
-            UI.toast('Couldn’t open the download page.', { type: 'error' });
+            UI.toast(I18N.t('Couldn’t open the download page.'), { type: 'error' });
         });
     }
 
@@ -160,7 +160,7 @@
             } catch (err) {
                 console.error('[updates] saving Automatic Updates failed:', err);
                 if (current) syncRadios(current.autoUpdate);
-                UI.toast('Couldn’t save the Automatic Updates setting.', { type: 'error' });
+                UI.toast(I18N.t('Couldn’t save the Automatic Updates setting.'), { type: 'error' });
             }
         });
     });

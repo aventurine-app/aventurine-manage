@@ -39,8 +39,7 @@
 // and formatCurrency (currency.js), MONTHS_SHORT (format.js).
 
 (function () {
-  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'];
+  const MONTHS = Array.from({ length: 12 }, (_, i) => I18N.monthLong(i));
 
   // From the ECharts example. DIM matches the rail's focus fade.
   const AREA_OPACITY = 0.8;
@@ -84,7 +83,7 @@
 
   function monthTitle(ym) {
     const { year, monthIdx } = parseMonth(ym);
-    return `${MONTHS[monthIdx]} ${year}`;
+    return I18N.t('{month} {year}', { month: MONTHS[monthIdx], year });
   }
 
   // ─── Option ──────────────────────────────────────────────────────────────
@@ -105,7 +104,7 @@
         rows.push({ color: s.color, name: s.label, value: formatCurrency(value, true) });
       }
       if (!rows.length) return '';
-      if (stacked) rows.push({ name: 'Total', value: formatCurrency(total, true), total: true });
+      if (stacked) rows.push({ name: I18N.t('Total'), value: formatCurrency(total, true), total: true });
       return EChartKit.tipHtml({ title: monthTitle(items[0].axisValue), rows });
     };
   }

@@ -43,16 +43,22 @@
     else root.PlanCatalog = api;
 }(typeof self !== 'undefined' ? self : this, function () {
 
+    // Words a person reads are in the app's language in the renderer
+    // (core/i18n.js) and English under Node (the backend validator and the
+    // tests), where there is no I18N. T_ also marks them for the translation
+    // catalog (electron/scripts/i18n.js).
+    const T_ = (text) => (typeof I18N !== 'undefined' ? I18N.t(text) : text); // i18n-dynamic: T_ is the marker
+
     // ── Roles ──────────────────────────────────────────────────────────────
     // hasIn decides whether a module draws an input port (whether it draws an
     // output port depends on its bases: plan.js, basesFor). `holds` marks the
     // two roles that carry a balance from month to month.
     const ROLES = {
-        source:   { id: 'source',   label: 'Income',   hasIn: false, holds: false },
-        account:  { id: 'account',  label: 'Account',  hasIn: true,  holds: true },
-        expense:  { id: 'expense',  label: 'Spending', hasIn: true,  holds: false },
-        debt:     { id: 'debt',     label: 'Debt',     hasIn: true,  holds: true },
-        modifier: { id: 'modifier', label: 'Modifier', hasIn: true,  holds: false },
+        source:   { id: 'source',   label: T_('Income'),   hasIn: false, holds: false },
+        account:  { id: 'account',  label: T_('Account'),  hasIn: true,  holds: true },
+        expense:  { id: 'expense',  label: T_('Spending'), hasIn: true,  holds: false },
+        debt:     { id: 'debt',     label: T_('Debt'),     hasIn: true,  holds: true },
+        modifier: { id: 'modifier', label: T_('Modifier'), hasIn: true,  holds: false },
     };
     const ROLE_ORDER = ['source', 'account', 'expense', 'debt', 'modifier'];
 
@@ -62,7 +68,7 @@
     // neutral 'Group' so it does not read as a tax or fee.
     const SWATCHES = {
         ...ROLES,
-        group: { id: 'group', label: 'Group' },
+        group: { id: 'group', label: T_('Group') },
     };
 
     /** The swatch a preset wears: a SWATCHES id. */
@@ -94,32 +100,32 @@
     //   yearmonth  'YYYY-MM', or null when optional and left blank
     //   account    the id of an account in the plan, or null
     const FIELDS = {
-        amount:     { type: 'money',     label: 'Amount',           min: 0,    max: 1e10 },
-        cost:       { type: 'money',     label: 'Cost',             min: 0,    max: 1e10, optional: true },
-        per:        { type: 'choice',    label: 'Every',
-                      options: [['week', 'Week'], ['biweek', '2 weeks'], ['month', 'Month'],
-                                ['year', 'Year'], ['once', 'Once']] },
-        payMonth:   { type: 'month',     label: 'Paid in' },
-        growth:     { type: 'percent',   label: 'Raise',            min: -100, max: 100, suffix: '/yr' },
-        tax:        { type: 'percent',   label: 'Withholding',      min: 0,    max: 95 },
-        start:      { type: 'yearmonth', label: 'Starts',           optional: true },
-        end:        { type: 'yearmonth', label: 'Ends',             optional: true },
-        balance:    { type: 'money',     label: 'Starting balance', min: 0,    max: 1e11 },
-        minBalance: { type: 'money',     label: 'Keep at least',    min: 0,    max: 1e11, optional: true },
-        rate:       { type: 'percent',   label: 'Interest',         min: -100, max: 1000, suffix: '/yr' },
-        lockUntil:  { type: 'yearmonth', label: 'Locked until',     optional: true },
-        capYearly:  { type: 'money',     label: 'Yearly limit',     min: 0,    max: 1e10, optional: true },
-        cashBack:   { type: 'percent',   label: 'Cash back',        min: 0,    max: 100 },
-        cashBackTo: { type: 'account',   label: 'Cash back to',     optional: true },
-        annualFee:  { type: 'money',     label: 'Annual fee',       min: 0,    max: 1e10, optional: true },
-        limit:      { type: 'money',     label: 'Credit limit',     min: 0,    max: 1e10, optional: true },
-        match:      { type: 'percent',   label: 'Employer match',   min: 0,    max: 200 },
-        matchLimit: { type: 'money',     label: 'Yearly match limit', min: 0, max: 1e10, optional: true },
-        stopBy:     { type: 'choice',    label: 'Stops',
-                      options: [['never', 'Never'], ['date', 'On a date'], ['age', 'At an age'], ['retire', 'At retirement age']] },
-        endAge:     { type: 'number',    label: 'At age',           min: 1,    max: 120,  optional: true, suffix: 'yrs' },
-        asset:      { type: 'money',     label: 'Asset value',      min: 0,    max: 1e11, optional: true },
-        assetRate:  { type: 'percent',   label: 'Appreciation',     min: -100, max: 100,  suffix: '/yr' },
+        amount:     { type: 'money',     label: T_('Amount'),           min: 0,    max: 1e10 },
+        cost:       { type: 'money',     label: T_('Cost'),             min: 0,    max: 1e10, optional: true },
+        per:        { type: 'choice',    label: T_('Every'),
+                      options: [['week', T_('Week')], ['biweek', T_('2 weeks')], ['month', T_('Month')],
+                                ['year', T_('Year')], ['once', T_('Once')]] },
+        payMonth:   { type: 'month',     label: T_('Paid in') },
+        growth:     { type: 'percent',   label: T_('Raise'),            min: -100, max: 100, suffix: T_('/yr') },
+        tax:        { type: 'percent',   label: T_('Withholding'),      min: 0,    max: 95 },
+        start:      { type: 'yearmonth', label: T_('Starts'),           optional: true },
+        end:        { type: 'yearmonth', label: T_('Ends'),             optional: true },
+        balance:    { type: 'money',     label: T_('Starting balance'), min: 0,    max: 1e11 },
+        minBalance: { type: 'money',     label: T_('Keep at least'),    min: 0,    max: 1e11, optional: true },
+        rate:       { type: 'percent',   label: T_('Interest'),         min: -100, max: 1000, suffix: T_('/yr') },
+        lockUntil:  { type: 'yearmonth', label: T_('Locked until'),     optional: true },
+        capYearly:  { type: 'money',     label: T_('Yearly limit'),     min: 0,    max: 1e10, optional: true },
+        cashBack:   { type: 'percent',   label: T_('Cash back'),        min: 0,    max: 100 },
+        cashBackTo: { type: 'account',   label: T_('Cash back to'),     optional: true },
+        annualFee:  { type: 'money',     label: T_('Annual fee'),       min: 0,    max: 1e10, optional: true },
+        limit:      { type: 'money',     label: T_('Credit limit'),     min: 0,    max: 1e10, optional: true },
+        match:      { type: 'percent',   label: T_('Employer match'),   min: 0,    max: 200 },
+        matchLimit: { type: 'money',     label: T_('Yearly match limit'), min: 0, max: 1e10, optional: true },
+        stopBy:     { type: 'choice',    label: T_('Stops'),
+                      options: [['never', T_('Never')], ['date', T_('On a date')], ['age', T_('At an age')], ['retire', T_('At retirement age')]] },
+        endAge:     { type: 'number',    label: T_('At age'),           min: 1,    max: 120,  optional: true, suffix: T_('yrs') },
+        asset:      { type: 'money',     label: T_('Asset value'),      min: 0,    max: 1e11, optional: true },
+        assetRate:  { type: 'percent',   label: T_('Appreciation'),     min: -100, max: 100,  suffix: T_('/yr') },
     };
 
     // How many of each `per` period fall in a month. A yearly amount and a
@@ -150,12 +156,12 @@
     // its preset's icon (the user picks one in the inspector). Every preset's
     // own icon is offered too (see iconChoices).
     const CATEGORIES = [
-        { id: 'income',     name: 'Income',     icon: 'briefcase',
+        { id: 'income',     name: T_('Income'),     icon: 'briefcase',
           icons: ['briefcase', 'money', 'arrow-u-up-left', 'laptop', 'coins', 'hand-coins', 'storefront',
                   'receipt', 'handshake', 'chalkboard-teacher', 'hammer', 'paint-brush', 'camera', 'pen-nib',
                   'microphone', 'music-notes', 'truck', 'stethoscope', 'wrench', 'code', 'shopping-bag',
                   'house-line', 'gift', 'scroll', 'hand-heart', 'trophy', 'calendar-check', 'currency-dollar', 'chart-line-up'] },
-        { id: 'accounts',   name: 'Accounts',   icon: 'bank',
+        { id: 'accounts',   name: T_('Accounts'),   icon: 'bank',
           icons: ['wallet', 'piggy-bank', 'vault', 'coin-vertical', 'lifebuoy', 'certificate', 'money-wavy', 'bank',
                   'coins', 'currency-dollar', 'lock-key', 'shield-check', 'umbrella', 'house-line', 'car',
                   'airplane-tilt', 'graduation-cap', 'heart', 'star', 'flag', 'target', 'calendar-check',
@@ -166,7 +172,7 @@
                   'seal-percent', 'currency-btc', 'currency-eth', 'building-office', 'diamond', 'chart-bar',
                   'chart-line', 'chart-donut', 'scales', 'globe', 'rocket', 'lightning', 'cpu', 'flask', 'crown',
                   'medal', 'coin'] },
-        { id: 'spending',   name: 'Spending',   icon: 'shopping-cart',
+        { id: 'spending',   name: T_('Spending'),   icon: 'shopping-cart',
           icons: ['folder', 'house', 'basket', 'fork-knife', 'lightning', 'bus', 'shield-check', 'first-aid', 'siren',
                   'repeat', 'popcorn', 'handbag', 'airplane-tilt', 'island', 'baby', 'book-open', 'paw-print', 'gift',
                   'hand-heart', 'receipt', 'hammer', 'shopping-cart', 'shopping-bag', 'package', 'coffee', 'pizza',
@@ -175,12 +181,12 @@
                   'gas-pump', 'car', 'train', 'bicycle', 'tooth', 'pill', 'heart', 'dog', 'cat',
                   'graduation-cap', 'barbell', 'ticket', 'camera', 'paint-brush', 'wrench', 'plant',
                   'flower', 'toolbox', 'lamp', 'bed', 'cake', 'balloon'] },
-        { id: 'debt',       name: 'Debt',       icon: 'credit-card',
+        { id: 'debt',       name: T_('Debt'),       icon: 'credit-card',
           icons: ['credit-card', 'student', 'car-profile', 'house-simple', 'key', 'handshake', 'first-aid-kit',
                   'shopping-cart-simple', 'bank', 'receipt', 'scales', 'warning', 'clock', 'hourglass', 'link',
                   'anchor', 'lock', 'notebook', 'file-text', 'percent', 'money', 'coins', 'hand-coins', 'wallet',
                   'gavel', 'cardholder'] },
-        { id: 'groups',     name: 'Group',      icon: 'folder',
+        { id: 'groups',     name: T_('Group'),      icon: 'folder',
           icons: ['folder', 'arrows-split', 'squares-four', 'funnel', 'house', 'basket', 'shopping-cart',
                   'wallet', 'piggy-bank'] },
     ];
@@ -208,7 +214,7 @@
     // the month its plan's person reaches an age, its own or the plan's
     // retirement age (plan.js, incomeEnd).
     const STOPS = ['stopBy', 'end', 'endAge'];
-    const STOP_LABELS = { end: 'Last paid' };
+    const STOP_LABELS = { end: T_('Last paid') };
     const P = (cat, role, id, name, icon, extra = {}) => ({ cat, role, id, name, icon, ...extra });
 
     // A new link into a spending module starts at 0 with this timing.
@@ -218,34 +224,34 @@
         // Income
         // Only a one-time income takes a date. The rest run for the whole plan
         // unless set to stop (STOPS).
-        P('income', 'source', 'salary', 'Salary', 'briefcase', {
+        P('income', 'source', 'salary', T_('Salary'), 'briefcase', {
             defaults: { per: 'year' },
             fixed: { payMonth: 0 },          // a yearly salary is paid out monthly
             fields: ['amount', 'per', 'growth', 'tax', ...STOPS],
-            labels: { tax: 'Income tax', ...STOP_LABELS },
+            labels: { tax: T_('Income tax'), ...STOP_LABELS },
             keywords: 'job wage pay employment freelance contract consulting side hustle' }),
-        P('income', 'source', 'paycheck', 'Paycheck', 'money', {
+        P('income', 'source', 'paycheck', T_('Paycheck'), 'money', {
             defaults: { per: 'biweek' },
             fixed: { tax: 0 },               // take-home pay is already after tax
             fields: ['amount', 'per', 'payMonth', 'growth', ...STOPS],
-            labels: { amount: 'Take-home', ...STOP_LABELS },
+            labels: { amount: T_('Take-home'), ...STOP_LABELS },
             keywords: 'net pay biweekly job gig allowance support royalties other income tax refund irs return' }),
-        P('income', 'source', 'one-time-income', 'One-time income', 'sparkle', {
+        P('income', 'source', 'one-time-income', T_('One-time income'), 'sparkle', {
             fixed: { per: 'once' },
             fields: ['amount', 'tax', 'start'],
-            labels: { start: 'Date', tax: 'Tax' },
+            labels: { start: T_('Date'), tax: T_('Tax') },
             keywords: 'windfall lottery prize inheritance estate gift one-time' }),
 
         // Accounts. Banking first: cash, checking, savings and a money market
         // are one thing at different rates; only a lock date makes a deposit
         // its own module.
-        P('accounts', 'account', 'bank-account', 'Bank account', 'bank', {
+        P('accounts', 'account', 'bank-account', T_('Bank account'), 'bank', {
             fields: ['balance', 'minBalance', 'rate'],
-            labels: { rate: 'APY' },
+            labels: { rate: T_('APY') },
             keywords: 'checking savings hysa high-yield money market emergency fund cash bank debit everyday save interest' }),
-        P('accounts', 'account', 'term-deposit', 'Term deposit', 'certificate', {
+        P('accounts', 'account', 'term-deposit', T_('Term deposit'), 'certificate', {
             fields: ['balance', 'minBalance', 'rate', 'lockUntil'],
-            labels: { rate: 'APY', lockUntil: 'Matures' },
+            labels: { rate: T_('APY'), lockUntil: T_('Matures') },
             keywords: 'cd certificate of deposit locked fixed term' }),
 
         // Retirement and investing. Every holding is a balance that grows at an
@@ -254,45 +260,45 @@
         // pre-tax and an employer may add to it (401(k), Traditional IRA, HSA).
         // Anything paid from take-home pay (a Roth IRA, a 529, a brokerage) is
         // an Investment, which may be locked until a date like any account.
-        P('accounts', 'account', '401k', 'Retirement Account', 'piggy-bank', {
+        P('accounts', 'account', '401k', T_('Retirement Account'), 'piggy-bank', {
             pretax: true,
             employerMatch: true,
             fields: ['balance', 'minBalance', 'rate', 'lockUntil', 'capYearly', 'match', 'matchLimit'],
-            labels: { rate: 'Expected return', capYearly: 'Yearly contribution limit' },
+            labels: { rate: T_('Expected return'), capYearly: T_('Yearly contribution limit') },
             keywords: '401k 403b 457 tsp workplace retirement employer match pre-tax free money traditional ira hsa health savings account' }),
-        P('accounts', 'account', 'investment', 'Investment', 'chart-line-up', {
+        P('accounts', 'account', 'investment', T_('Investment'), 'chart-line-up', {
             fields: ['balance', 'minBalance', 'rate', 'lockUntil'],
-            labels: { rate: 'Expected return' },
+            labels: { rate: T_('Expected return') },
             keywords: 'brokerage stocks etf index fund s&p 500 bonds treasury t-bills crypto bitcoin reit gold invest taxable roth ira 529 plan college education retirement tax-free' }),
 
         // Spending. Every expense consumes what arrives. It may have a cost of
         // its own, on a schedule like income's; a link set to the cost pays it.
         // Without one, what it spends is up to its links.
-        P('spending', 'expense', 'expense', 'Expense', 'shopping-cart', {
-            labels: { growth: 'Inflation' },
+        P('spending', 'expense', 'expense', T_('Expense'), 'shopping-cart', {
+            labels: { growth: T_('Inflation') },
             inLink: monthly(),
             keywords: 'rent groceries food dining utilities bills transport insurance healthcare subscriptions entertainment shopping travel childcare education pets gifts charity taxes home upkeep repairs' }),
-        P('spending', 'expense', 'one-time-expense', 'One-time expense', 'package', {
+        P('spending', 'expense', 'one-time-expense', T_('One-time expense'), 'package', {
             fixed: { per: 'once' },
             fields: ['cost', 'start'],
-            labels: { start: 'Date' },
+            labels: { start: T_('Date') },
             inLink: { mode: 'fixed', value: 0, when: 'once', relDate: 12 },
             keywords: 'wedding renovation remodel vacation trip down payment car purchase furniture appliance funeral emergency repair medical bill one-off big purchase' }),
 
         // Debt. A card is its own thing (purchases, cash back). All
         // other debt is a balance owed at a rate, repaid by the links into it.
-        P('debt', 'debt', 'credit-card', 'Credit card', 'credit-card', {
+        P('debt', 'debt', 'credit-card', T_('Credit card'), 'credit-card', {
             kind: 'card',
             fields: ['balance', 'rate', 'limit', 'cashBack', 'cashBackTo', 'annualFee'],
-            labels: { balance: 'Balance owed', rate: 'APR' },
+            labels: { balance: T_('Balance owed'), rate: T_('APR') },
             keywords: 'cash back rewards points miles travel revolving debt' }),
-        P('debt', 'debt', 'loan', 'Loan', 'handshake', {
+        P('debt', 'debt', 'loan', T_('Loan'), 'handshake', {
             fields: DEBT_FIELDS,
-            labels: { balance: 'Balance owed', rate: 'APR' },
+            labels: { balance: T_('Balance owed'), rate: T_('APR') },
             keywords: 'mortgage student car auto personal home house property real estate vehicle asset equity heloc medical bnpl buy now pay later installment borrow' }),
 
         // Group: a modifier that changes nothing, shelved and coloured on its own.
-        P('groups', 'modifier', 'living', 'Budget Group', 'folder', {
+        P('groups', 'modifier', 'living', T_('Budget Group'), 'folder', {
             kind: 'group',
             fields: [],
             keywords: 'living expenses cost of living spending budget group category split' }),

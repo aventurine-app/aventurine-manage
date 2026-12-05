@@ -66,7 +66,7 @@
         light: { bg: '#f5f5f5', surface: '#ffffff', accent: '#1677ff' },
         dark:  { bg: '#000000', surface: '#141414', accent: '#1668dc' },
     };
-    const DEFAULT_THEME = { id: '', name: 'Default', preview: DEFAULT_PREVIEW };
+    const DEFAULT_THEME = { id: '', name: I18N.t('Default'), preview: DEFAULT_PREVIEW };
 
     /** The theme files last listed; null until the first list arrives. */
     let fileThemes = null;
@@ -172,7 +172,7 @@
                 const res = await themesApi.openFolder().catch(() => ({ ok: false }));
                 if (res.ok) return;
                 // Ant (widgets/ant.js) is on every page but the sign-in page.
-                if (window.Ant) Ant.message.error('The themes folder could not be opened.');
+                if (window.Ant) Ant.message.error(I18N.t('The themes folder could not be opened.'));
                 else console.error('[themes] the themes folder could not be opened:', res.error);
             });
         });
@@ -253,6 +253,46 @@
     wireSelect('.settings-number-format', 'number_format', 'us', setNumberFormat);
     wireSelect('.settings-date-format', 'date_format', 'long', setDateFormat);
 
+    // ── Language (Electron only) ──────────────────────────────────────────────
+    // Kept by the main process (electron/i18n.js), which translates each page
+    // as it serves it, so a change reloads the window. The options are the
+    // languages' own names; "System" also names the language it resolves to.
+    async function wireLanguage() {
+        if (!window.electronI18n) return;
+        let state;
+        try {
+            state = await window.electronI18n.getState();
+        } catch (err) {
+            console.error('[settings] language state unavailable:', err);
+            return;
+        }
+        const resolved = state.languages.find(l => l.code === state.language);
+        const options = [
+            { value: 'system', label: I18N.t('System ({language})', { language: resolved ? resolved.name : state.language }) },
+            ...state.languages.map(l => ({ value: l.code, label: l.name })),
+        ];
+        document.querySelectorAll('.settings-language').forEach(sel => {
+            sel.replaceChildren(...options.map(({ value, label }) => new Option(label, value)));
+            sel.value = state.choice;
+            sel.addEventListener('change', async () => {
+                const chosen = sel.value;
+                const res = await window.electronI18n.setLanguage(chosen)
+                    .catch(err => {
+                        console.error('[settings] language not saved:', err);
+                        return { ok: false };
+                    });
+                if (res.ok) {
+                    location.reload();
+                    return;
+                }
+                sel.value = state.choice;
+                UI.toast(I18N.t('The language could not be saved.'), { type: 'error' });
+            });
+        });
+        document.querySelectorAll('.settings-language-row').forEach(row => { row.hidden = false; });
+    }
+    wireLanguage();
+
     // Keep the currency preview chip in step with any Format change.
     window.addEventListener('currencychange', () => {
         document.querySelectorAll('.settings-currency-preview').forEach(p => {
@@ -311,7 +351,7 @@
     ];
 
     async function restoreDefaults() {
-        if (!window.confirm('Reset all preferences to their defaults? This affects only settings, not your financial data.')) {
+        if (!window.confirm(I18N.t('Reset all preferences to their defaults? This affects only settings, not your financial data.'))) {
             return;
         }
         // Reset the DB-backed matching setting to its seed value.
@@ -321,6 +361,11 @@
         // webContents zoom otherwise survives the reload).
         if (window.aventurineZoom) window.aventurineZoom.reset();
         PREF_KEYS.forEach(k => localStorage.removeItem(k));
+        // The language lives in the main process; its default is "System".
+        if (window.electronI18n) {
+            await window.electronI18n.setLanguage('system')
+                .catch(() => { /* non-critical; the reload still resets the rest */ });
+        }
         location.reload();
     }
 
@@ -413,7 +458,7 @@
             applyAutolockState();
             applyEncryptionRows();
             document.querySelectorAll('[data-enc-settings-status]').forEach(el => {
-                el.textContent = s.encrypted ? 'Currently encrypted.' : 'Currently not encrypted.';
+                el.textContent = s.encrypted ? I18N.t('Currently encrypted.') : I18N.t('Currently not encrypted.');
             });
         })
         .catch(() => {
@@ -529,7 +574,7 @@
                 location.reload();
             } catch (_) {
                 if (error) {
-                    error.textContent = 'Could not delete transactions. Please try again.';
+                    error.textContent = I18N.t('Could not delete transactions. Please try again.');
                     error.hidden = false;
                 }
                 submit.disabled = false;

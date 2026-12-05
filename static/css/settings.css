@@ -260,6 +260,9 @@
 .settings-select:hover { border-color: var(--text-tertiary); }
 .settings-select:focus { border-color: var(--accent-primary); }
 
+/* The Language select lists words, not number samples: the UI font. */
+.settings-select.settings-language { font-family: inherit; }
+
 /* ── Zoom stepper ───────────────────────────────────────────────────────
    −/+ round buttons flanking the live percentage, plus a Reset pill. */
 .settings-zoom-control {

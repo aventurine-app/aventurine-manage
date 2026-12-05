@@ -27,6 +27,12 @@
 
 (function () {
 
+    // Words for people (a file's error, a row's reason) are marked T_ so the
+    // translation catalog finds them (electron/scripts/i18n.js), but stay
+    // English here: this file also runs in the backend's tests, which have no
+    // I18N. The import wizard translates them where it shows them.
+    const T_ = (text) => text;
+
     // ── Text decoding ────────────────────────────────────────────────────────
     // Bank exports are usually UTF-8, but some tools still emit Windows-1252.
     // Try strict UTF-8 first; on failure fall back rather than render
@@ -258,13 +264,13 @@
     function parseJSONTable(text) {
         let data;
         try { data = JSON.parse(text); }
-        catch { throw new Error('the file is not valid JSON.'); }
+        catch { throw new Error(T_('the file is not valid JSON.')); }
 
         let arr = Array.isArray(data) ? data : Object.values(data || {}).find(
             v => Array.isArray(v) && v.length && typeof v[0] === 'object'
         );
         arr = (arr || []).filter(o => o && typeof o === 'object' && !Array.isArray(o));
-        if (!arr.length) throw new Error('no array of transaction objects found in the JSON.');
+        if (!arr.length) throw new Error(T_('no array of transaction objects found in the JSON.'));
 
         // Headers = union of keys, in order of first appearance.
         const headers = [];
@@ -306,7 +312,7 @@
         // than as "this file is not readable"; bounds-check instead and report.
         const need = (off, len) => {
             if (off < 0 || off + len > bytes.length) {
-                throw new Error('zip archive is truncated or corrupt.');
+                throw new Error(T_('zip archive is truncated or corrupt.'));
             }
         };
 
@@ -317,7 +323,7 @@
         for (let i = bytes.length - 22; i >= minPos; i--) {
             if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
         }
-        if (eocd < 0) throw new Error('not a valid zip archive.');
+        if (eocd < 0) throw new Error(T_('not a valid zip archive.'));
 
         const count   = view.getUint16(eocd + 10, true);
         const entries = new Map();
@@ -352,7 +358,7 @@
         const data     = zip.bytes.subarray(start, start + e.compSize);
 
         if (e.method === 0) return new TextDecoder().decode(data);   // stored
-        if (e.method !== 8) throw new Error('unsupported zip compression method.');
+        if (e.method !== 8) throw new Error(T_('unsupported zip compression method.'));
 
         // Read the inflated stream in chunks and stop at MAX_INFLATED_BYTES,
         // rather than letting Response.text() buffer whatever the entry decides
@@ -371,8 +377,8 @@
                 if (done) break;
                 total += value.length;
                 if (total > MAX_INFLATED_BYTES) {
-                    throw new Error('this workbook expands to far more data than a '
-                        + 'statement should contain — it may be corrupt.');
+                    throw new Error(T_('this workbook expands to far more data than a '
+                        + 'statement should contain — it may be corrupt.'));
                 }
                 out += decoder.decode(value, { stream: true });
             }
@@ -410,7 +416,7 @@
         const sheetName = [...zip.entries.keys()]
             .filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n))
             .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10))[0];
-        if (!sheetName) throw new Error('no worksheet found — is this really an .xlsx workbook?');
+        if (!sheetName) throw new Error(T_('no worksheet found — is this really an .xlsx workbook?'));
         const xml = await readZipFile(zip, sheetName);
 
         // Sheet XML is machine-generated and regular, so targeted regexes are
@@ -469,15 +475,15 @@
 
         if (at(0, 0x50) && at(1, 0x4B)) return await parseXLSX(buf);  // zip container
         if (at(0, 0xD0) && at(1, 0xCF)) {
-            throw new Error('legacy .xls workbooks are not supported — re-save the file as .xlsx or CSV.');
+            throw new Error(T_('legacy .xls workbooks are not supported — re-save the file as .xlsx or CSV.'));
         }
         if (at(0, 0x25) && at(1, 0x50) && at(2, 0x44) && at(3, 0x46)) {
-            throw new Error('PDF statements cannot be imported — download a CSV, OFX, or Excel export from your bank instead.');
+            throw new Error(T_('PDF statements cannot be imported — download a CSV, OFX, or Excel export from your bank instead.'));
         }
 
         const text = decodeText(buf);
         if (text.slice(0, 4096).includes('\u0000')) {
-            throw new Error('unrecognised binary file. Supported formats: CSV/TSV, Excel (.xlsx), OFX/QFX, QIF, JSON.');
+            throw new Error(T_('unrecognised binary file. Supported formats: CSV/TSV, Excel (.xlsx), OFX/QFX, QIF, JSON.'));
         }
 
         const ext  = (name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
@@ -787,7 +793,7 @@
 
             const date = parseIsoDate(dateRaw);
             if (!date) {
-                errors.push({ row: rowNum, reason: `unparseable date "${dateRaw}"` });
+                errors.push({ row: rowNum, reason: `unparseable date "${dateRaw}"`, template: T_('unparseable date "{value}"'), value: dateRaw });
                 return;
             }
 
@@ -805,12 +811,13 @@
                 const deb = readSide(mapping.debit);
                 const cre = readSide(mapping.credit);
                 if (deb?.bad || cre?.bad) {
-                    errors.push({ row: rowNum, reason: `unparseable amount "${(deb?.bad ? deb : cre).raw}"` });
+                    const raw = (deb?.bad ? deb : cre).raw;
+                    errors.push({ row: rowNum, reason: `unparseable amount "${raw}"`, template: T_('unparseable amount "{value}"'), value: raw });
                     return;
                 }
                 if (deb && cre && deb.value !== 0 && cre.value !== 0) {
                     // Direction is ambiguous — reject the row rather than pick one.
-                    errors.push({ row: rowNum, reason: 'both debit and credit have values' });
+                    errors.push({ row: rowNum, reason: T_('both debit and credit have values') });
                     return;
                 }
                 // The non-zero side is used; a lone zero cell still takes its
@@ -819,7 +826,7 @@
                            : (cre && cre.value !== 0) ? 'credit'
                            : deb ? 'debit' : cre ? 'credit' : null;
                 if (side === null) {
-                    errors.push({ row: rowNum, reason: 'empty amount' });
+                    errors.push({ row: rowNum, reason: T_('empty amount') });
                     return;
                 }
                 amount  = Math.abs(side === 'debit' ? deb.value : cre.value);
@@ -828,7 +835,7 @@
                 const amtRaw = row[mapping.amount] ?? '';
                 const v = parseAmount(amtRaw, style);
                 if (Number.isNaN(v)) {
-                    errors.push({ row: rowNum, reason: `unparseable amount "${amtRaw}"` });
+                    errors.push({ row: rowNum, reason: `unparseable amount "${amtRaw}"`, template: T_('unparseable amount "{value}"'), value: amtRaw });
                     return;
                 }
                 amount  = Math.abs(v);
@@ -836,7 +843,7 @@
             }
 
             if (!descRaw) {
-                errors.push({ row: rowNum, reason: 'empty description' });
+                errors.push({ row: rowNum, reason: T_('empty description') });
                 return;
             }
 

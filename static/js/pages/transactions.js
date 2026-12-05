@@ -35,9 +35,9 @@
 (function () {
     const esc = escapeHtml;
 
-    const TYPE_LABELS = { income: 'Income', expense: 'Expense', transfer: 'Transfer' };
+    const TYPE_LABELS = { income: I18N.t('Income'), expense: I18N.t('Expense'), transfer: I18N.t('Transfer') };
     // The category groups, in the order every category list shows them.
-    const TYPE_GROUPS = [['income', 'Income'], ['expense', 'Expenses'], ['transfer', 'Transfers']];
+    const TYPE_GROUPS = [['income', I18N.t('Income')], ['expense', I18N.t('Expenses')], ['transfer', I18N.t('Transfers')]];
     const PAGE_SIZES = [25, 50, 100, 200];
     const PAGE_SIZE_KEY = 'tx_page_size';
     // "Apply to similar" and the similar-transactions notice start here.
@@ -114,7 +114,6 @@
     // Money in or out: income is in; expenses and transfers go out.
     const flowOf = (t) => (t.tx_type === 'income' ? 'in' : 'out');
     const fitsFlow = (catType, flow) => (catType === 'income') === (flow === 'in');
-    const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 
     /** "+ $3,035.76" for money in, "- $109.49" for money out. */
     const flowMoney = (t) => `${t.tx_type === 'income' ? '+' : '-'} ${formatCurrency(Math.abs(t.amount))}`;
@@ -141,7 +140,7 @@
     /** A category as a tag in its type's hue; no category is the warning tag. */
     function categoryTag(catId) {
         const c = catId == null ? null : catById(catId);
-        if (!c || c.locked) return '<span class="ant-tag ant-tag-warning tx-cat-tag">Uncategorized</span>';
+        if (!c || c.locked) return `<span class="ant-tag ant-tag-warning tx-cat-tag">${I18N.t('Uncategorized')}</span>`;
         const hue = TYPE_HUES[c.cat_type] ?? Ant.categoryHue(c.key);
         return `<span class="ant-tag ant-tag-hue tx-cat-tag" style="--ant-tag-hue: ${hue}">${esc(c.name)}</span>`;
     }
@@ -152,12 +151,12 @@
     function tagCellHtml(t, name) {
         const tag = tagById(t.tag_id);
         return tag
-            ? `<button type="button" class="tx-tag-btn" data-tag-edit aria-label="Tag: ${esc(tag.name)}. Change the tag of ${esc(name)}">${TxTags.tagHtml(tag.name)}</button>`
-            : `<button type="button" class="tx-tag-btn tx-tag-add" data-tag-edit aria-label="Tag ${esc(name)}">${Ant.icon('plus')}Add tag</button>`;
+            ? `<button type="button" class="tx-tag-btn" data-tag-edit aria-label="${I18N.t('Tag: {tag}. Change the tag of {name}', { tag: esc(tag.name), name: esc(name) })}">${TxTags.tagHtml(tag.name)}</button>`
+            : `<button type="button" class="tx-tag-btn tx-tag-add" data-tag-edit aria-label="${I18N.t('Tag {name}', { name: esc(name) })}">${Ant.icon('plus')}${I18N.t('Add tag')}</button>`;
     }
 
     function accountTag(key) {
-        return `<span class="ant-tag ant-tag-filled tx-acct-tag">${esc(accountLabel(key) ?? 'No account')}</span>`;
+        return `<span class="ant-tag ant-tag-filled tx-acct-tag">${esc(accountLabel(key) ?? I18N.t('No account'))}</span>`;
     }
 
     /** The categories a row on `flow`'s side of the ledger can take, as
@@ -242,7 +241,7 @@
     const filtersActive = () => JSON.stringify(state.filters) !== JSON.stringify(EMPTY_FILTERS());
 
     // ─── The table ───────────────────────────────────────────────────────────
-    const SORT_TIPS = { null: 'Click to sort ascending', ascend: 'Click to sort descending', descend: 'Click to cancel sorting' };
+    const SORT_TIPS = { null: I18N.t('Click to sort ascending'), ascend: I18N.t('Click to sort descending'), descend: I18N.t('Click to cancel sorting') };
 
     function sortableTh(key, title, cls) {
         const order = state.sort.key === key ? state.sort.order : null;
@@ -257,18 +256,18 @@
 
     function renderHead() {
         document.getElementById('tx-thead').innerHTML = `<tr>
-            <th class="ant-table-selection-column tx-col-select"><input type="checkbox" class="ant-checkbox" id="tx-select-all" aria-label="Select every transaction on this page"></th>
-            ${sortableTh('date', 'Date', 'tx-col-date')}
-            ${sortableTh('description', 'Description', 'tx-col-desc')}
-            <th class="tx-col-account">Account</th>
-            <th class="tx-col-category"><span class="tx-th-manage">Category
+            <th class="ant-table-selection-column tx-col-select"><input type="checkbox" class="ant-checkbox" id="tx-select-all" aria-label="${I18N.t('Select every transaction on this page')}"></th>
+            ${sortableTh('date', I18N.t('Date'), 'tx-col-date')}
+            ${sortableTh('description', I18N.t('Description'), 'tx-col-desc')}
+            <th class="tx-col-account">${I18N.t('Account')}</th>
+            <th class="tx-col-category"><span class="tx-th-manage">${I18N.t('Category')}
                 <button type="button" class="ant-btn ant-btn-text ant-btn-sm ant-btn-icon-only tx-manage-btn" data-manage-categories
-                    aria-label="Manage categories" data-tip="Manage categories">${Ant.icon('setting')}</button></span></th>
-            ${sortableTh('amount', 'Amount', 'tx-col-amount ant-table-cell-end')}
-            <th class="tx-col-tag"><span class="tx-th-manage">Tag
+                    aria-label="${I18N.t('Manage categories')}" data-tip="${I18N.t('Manage categories')}">${Ant.icon('setting')}</button></span></th>
+            ${sortableTh('amount', I18N.t('Amount'), 'tx-col-amount ant-table-cell-end')}
+            <th class="tx-col-tag"><span class="tx-th-manage">${I18N.t('Tag')}
                 <button type="button" class="ant-btn ant-btn-text ant-btn-sm ant-btn-icon-only tx-manage-btn" data-manage-tags
-                    aria-label="Manage tags" data-tip="Manage tags">${Ant.icon('setting')}</button></span></th>
-            <th class="tx-col-notes">Notes</th>
+                    aria-label="${I18N.t('Manage tags')}" data-tip="${I18N.t('Manage tags')}">${Ant.icon('setting')}</button></span></th>
+            <th class="tx-col-notes">${I18N.t('Notes')}</th>
         </tr>`;
     }
 
@@ -281,26 +280,26 @@
         const notes = t.notes || '';
         return `<tr class="tx-row${on ? ' ant-table-row-selected' : ''}" data-id="${t.id}">
             <td class="ant-table-selection-column tx-col-select"><input type="checkbox" class="ant-checkbox tx-row-cb" ${on ? 'checked' : ''}
-                aria-label="Select ${esc(name)}, ${esc(formatDate(t.date))}"></td>
+                aria-label="${I18N.t('Select {name}, {date}', { name: esc(name), date: esc(formatDate(t.date)) })}"></td>
             <td class="tx-col-date tx-num${sorted('date')}">${esc(formatDate(t.date))}</td>
             <td class="tx-col-desc${sorted('description')}"><div class="tx-desc">${merchantAvatarHtml(name)}
                 <div class="tx-desc-text"><span class="tx-desc-name" title="${esc(name)}">${esc(name)}</span>${raw}</div></div></td>
             <td class="tx-col-account">${accountTag(t.account_key)}</td>
             <td class="tx-col-category"><button type="button" class="tx-cat-btn" data-cat-edit
-                aria-label="Category: ${esc(catById(t.category_id)?.name ?? 'Uncategorized')}. Change the category of ${esc(name)}">${categoryTag(t.category_id)}</button></td>
+                aria-label="${I18N.t('Category: {category}. Change the category of {name}', { category: esc(catById(t.category_id)?.name ?? I18N.t('Uncategorized')), name: esc(name) })}">${categoryTag(t.category_id)}</button></td>
             <td class="tx-col-amount ant-table-cell-end${sorted('amount')}">${amountHtml(t)}</td>
             <td class="tx-col-tag">${tagCellHtml(t, name)}</td>
             <td class="tx-col-notes"><div class="tx-notes${notes ? '' : ' tx-notes-empty'}">
                 <span class="tx-notes-text ant-typography-secondary" data-notes-edit>${esc(notes)}</span>
-                <button type="button" class="ant-typography-edit" data-notes-edit aria-label="Edit the note on ${esc(name)}" data-tip="Edit note">${Ant.icon('edit')}</button>
+                <button type="button" class="ant-typography-edit" data-notes-edit aria-label="${I18N.t('Edit the note on {name}', { name: esc(name) })}" data-tip="${I18N.t('Edit note')}">${Ant.icon('edit')}</button>
             </div></td>
         </tr>`;
     }
 
     function emptyRow() {
         const inner = state.rows.length
-            ? Ant.empty({ title: 'No matching transactions', desc: 'Try clearing a filter.', action: { label: 'Clear filters', name: 'tx-clear-filters' } })
-            : Ant.empty({ title: 'No transactions yet', desc: 'Import a bank export or add one by hand.', action: { label: 'Import transactions', name: 'tx-import' } });
+            ? Ant.empty({ title: I18N.t('No matching transactions'), desc: I18N.t('Try clearing a filter.'), action: { label: I18N.t('Clear filters'), name: 'tx-clear-filters' } })
+            : Ant.empty({ title: I18N.t('No transactions yet'), desc: I18N.t('Import a bank export or add one by hand.'), action: { label: I18N.t('Import transactions'), name: 'tx-import' } });
         return `<tr class="tx-empty-row"><td colspan="8">${inner}</td></tr>`;
     }
 
@@ -346,8 +345,8 @@
         bar.hidden = n === 0;
         if (n) {
             const net = state.rows.filter((t) => state.selected.has(t.id)).reduce((s, t) => s + signed(t), 0);
-            document.getElementById('tx-batch-count').textContent = `${n.toLocaleString()} selected`;
-            document.getElementById('tx-batch-net').textContent = `Net ${signedMoney(net)}`;
+            document.getElementById('tx-batch-count').textContent = I18N.t('{count} selected', { count: I18N.count(n) });
+            document.getElementById('tx-batch-net').textContent = I18N.t('Net {amount}', { amount: signedMoney(net) });
         }
     }
 
@@ -366,16 +365,16 @@
         const min = parseAmount(state.filters.amountMin);
         const max = parseAmount(state.filters.amountMax);
         const money = (n) => formatCurrency(n, true);
+        const active = min !== null || max !== null;
         const text = min !== null && max !== null ? `${money(min)} – ${money(max)}`
-            : min !== null ? `Over ${money(min)}`
-                : max !== null ? `Under ${money(max)}` : 'Amount';
+            : min !== null ? I18N.t('Over {amount}', { amount: money(min) })
+                : max !== null ? I18N.t('Under {amount}', { amount: money(max) }) : I18N.t('Amount');
         document.getElementById('tx-amount-text').textContent = text;
         const btn = document.getElementById('tx-amount-btn');
-        const active = text !== 'Amount';
         btn.classList.toggle('ant-btn-default', !active);
         btn.classList.toggle('ant-btn-primary', active);
         btn.classList.toggle('ant-btn-background-ghost', active);
-        btn.setAttribute('aria-label', active ? `Amount: ${text}, change` : 'Filter by amount');
+        btn.setAttribute('aria-label', active ? I18N.t('Amount: {range}, change', { range: text }) : I18N.t('Filter by amount'));
     }
 
     /** Put the filters' values back into their controls (after a reset, a
@@ -391,7 +390,7 @@
     }
 
     function categoryFilterOptions() {
-        const items = [{ value: 'none', label: 'Uncategorized' }];
+        const items = [{ value: 'none', label: I18N.t('Uncategorized') }];
         for (const [type, title] of TYPE_GROUPS) {
             const cats = state.categories.filter((c) => c.cat_type === type && !c.locked).sort((a, b) => a.position - b.position);
             if (!cats.length) continue;
@@ -401,9 +400,9 @@
         return items;
     }
 
-    const tagFilterOptions = () => [{ value: 'none', label: 'No tag' }, ...state.tags.map((g) => ({ value: String(g.id), label: g.name }))];
+    const tagFilterOptions = () => [{ value: 'none', label: I18N.t('No tag') }, ...state.tags.map((g) => ({ value: String(g.id), label: g.name }))];
 
-    const accountFilterOptions = () => [{ value: 'none', label: 'No account' }, ...state.accounts.map((a) => ({ value: a.key, label: a.label }))];
+    const accountFilterOptions = () => [{ value: 'none', label: I18N.t('No account') }, ...state.accounts.map((a) => ({ value: a.key, label: a.label }))];
 
     function datePresets() {
         const now = new Date();
@@ -414,11 +413,11 @@
         const m = now.getMonth();
         const back = weekStart() === 1 ? (now.getDay() + 6) % 7 : now.getDay();
         return [
-            { label: 'This week', value: [day(y, m, now.getDate() - back), today] },
-            { label: 'This month', value: [day(y, m, 1), today] },
-            { label: 'Last 30 days', value: [day(y, m, now.getDate() - 29), today] },
-            { label: 'This year', value: [day(y, 0, 1), today] },
-            { label: 'Last 12 months', value: [day(y, m - 12, now.getDate() + 1), today] },
+            { label: I18N.t('This week'), value: [day(y, m, now.getDate() - back), today] },
+            { label: I18N.t('This month'), value: [day(y, m, 1), today] },
+            { label: I18N.t('Last 30 days'), value: [day(y, m, now.getDate() - 29), today] },
+            { label: I18N.t('This year'), value: [day(y, 0, 1), today] },
+            { label: I18N.t('Last 12 months'), value: [day(y, m - 12, now.getDate() + 1), today] },
         ];
     }
 
@@ -433,20 +432,20 @@
         body.className = 'tx-amount-pop';
         body.innerHTML = `
             <div class="tx-amount-presets">
-                <button type="button" class="ant-btn ant-btn-default ant-btn-sm" data-range=",50">Under ${esc(money(50))}</button>
-                <button type="button" class="ant-btn ant-btn-default ant-btn-sm" data-range=",100">Under ${esc(money(100))}</button>
-                <button type="button" class="ant-btn ant-btn-default ant-btn-sm" data-range="100,">Over ${esc(money(100))}</button>
+                <button type="button" class="ant-btn ant-btn-default ant-btn-sm" data-range=",50">${esc(I18N.t('Under {amount}', { amount: money(50) }))}</button>
+                <button type="button" class="ant-btn ant-btn-default ant-btn-sm" data-range=",100">${esc(I18N.t('Under {amount}', { amount: money(100) }))}</button>
+                <button type="button" class="ant-btn ant-btn-default ant-btn-sm" data-range="100,">${esc(I18N.t('Over {amount}', { amount: money(100) }))}</button>
             </div>
             <div class="tx-amount-fields">
-                <input type="number" class="ant-input" id="tx-amount-min" placeholder="Min" min="0" step="any" aria-label="Minimum amount" value="${esc(f.amountMin)}">
+                <input type="number" class="ant-input" id="tx-amount-min" placeholder="${I18N.t('Min')}" min="0" step="any" aria-label="${I18N.t('Minimum amount')}" value="${esc(f.amountMin)}">
                 <span aria-hidden="true">–</span>
-                <input type="number" class="ant-input" id="tx-amount-max" placeholder="Max" min="0" step="any" aria-label="Maximum amount" value="${esc(f.amountMax)}">
+                <input type="number" class="ant-input" id="tx-amount-max" placeholder="${I18N.t('Max')}" min="0" step="any" aria-label="${I18N.t('Maximum amount')}" value="${esc(f.amountMax)}">
             </div>
             <div class="tx-amount-actions">
-                <button type="button" class="ant-btn ant-btn-text ant-btn-sm" data-clear${f.amountMin || f.amountMax ? '' : ' disabled'}>Clear</button>
-                <button type="button" class="ant-btn ant-btn-primary ant-btn-sm" data-apply>Apply</button>
+                <button type="button" class="ant-btn ant-btn-text ant-btn-sm" data-clear${f.amountMin || f.amountMax ? '' : ' disabled'}>${I18N.t('Clear')}</button>
+                <button type="button" class="ant-btn ant-btn-primary ant-btn-sm" data-apply>${I18N.t('Apply')}</button>
             </div>`;
-        const pop = Ant.popover(btn, { title: 'Amount', content: body, className: 'tx-amount-popover' });
+        const pop = Ant.popover(btn, { title: I18N.t('Amount'), content: body, className: 'tx-amount-popover' });
         if (!pop) return;
         const apply = (min, max) => {
             pop.close();
@@ -485,33 +484,33 @@
         ui.dates = Ant.rangePicker(document.getElementById('tx-dates'), {
             presets: datePresets(),
             format: formatDate,
-            placeholder: ['From', 'To'],
-            ariaLabel: 'Dates',
+            placeholder: [I18N.t('From'), I18N.t('To')],
+            ariaLabel: I18N.t('Dates'),
             weekStart: weekStart(),
             onChange: ([from, to]) => setFilters({ dateFrom: from || '', dateTo: to || '' }),
         });
         ui.type = Ant.multiSelect(document.getElementById('tx-filter-type'), {
-            placeholder: 'Type',
-            ariaLabel: 'Filter by type',
+            placeholder: I18N.t('Type'),
+            ariaLabel: I18N.t('Filter by type'),
             options: Object.entries(TYPE_LABELS).map(([value, text]) => ({ value, label: text })),
             onChange: (v) => setFilters({ type: v }),
         });
         ui.account = Ant.multiSelect(document.getElementById('tx-filter-account'), {
-            placeholder: 'Account',
-            ariaLabel: 'Filter by account',
+            placeholder: I18N.t('Account'),
+            ariaLabel: I18N.t('Filter by account'),
             options: accountFilterOptions(),
             onChange: (v) => setFilters({ account: v }),
         });
         ui.category = Ant.multiSelect(document.getElementById('tx-filter-category'), {
-            placeholder: 'Category',
-            ariaLabel: 'Filter by category',
+            placeholder: I18N.t('Category'),
+            ariaLabel: I18N.t('Filter by category'),
             search: true,
             options: categoryFilterOptions(),
             onChange: (v) => setFilters({ category: v }),
         });
         ui.tag = Ant.multiSelect(document.getElementById('tx-filter-tag'), {
-            placeholder: 'Tag',
-            ariaLabel: 'Filter by tag',
+            placeholder: I18N.t('Tag'),
+            ariaLabel: I18N.t('Filter by tag'),
             search: true,
             options: tagFilterOptions(),
             onChange: (v) => setFilters({ tag: v }),
@@ -663,23 +662,23 @@
         const ids = [...state.selected];
         if (!ids.length) return;
         const ok = await Ant.confirm({
-            title: `Delete ${plural(ids.length, 'transaction')}?`,
-            content: '<p>They are removed from the ledger and every report built from it. This cannot be undone.</p>',
-            okText: 'Delete',
+            title: I18N.tn(ids.length, 'Delete {n} transaction?', 'Delete {n} transactions?', { n: I18N.count(ids.length) }),
+            content: `<p>${I18N.t('They are removed from the ledger and every report built from it. This cannot be undone.')}</p>`,
+            okText: I18N.t('Delete'),
             danger: true,
         });
         if (!ok) return;
         try {
             await api('/api/transactions/bulk-delete', { method: 'POST', body: { ids } });
         } catch {
-            Ant.message.error(`The ${plural(ids.length, 'transaction')} could not be deleted.`);
+            Ant.message.error(I18N.tn(ids.length, 'The {n} transaction could not be deleted.', 'The {n} transactions could not be deleted.', { n: I18N.count(ids.length) }));
             return;
         }
         const gone = new Set(ids);
         state.rows = state.rows.filter((t) => !gone.has(t.id));
         state.selected.clear();
         render();
-        Ant.message.success(`Deleted ${plural(ids.length, 'transaction')}`);
+        Ant.message.success(I18N.tn(ids.length, 'Deleted {n} transaction', 'Deleted {n} transactions', { n: I18N.count(ids.length) }));
     }
 
     // ─── Editing in place: category, tag and note ────────────────────────────
@@ -702,8 +701,8 @@
     function editCategory(td, t) {
         const flow = flowOf(t);
         td.innerHTML = selectHtml(
-            `${t.category_id == null ? '<option value="" selected disabled hidden>Choose a category</option>' : ''}${categoryOptionsHtml(flow, t.category_id)}`,
-            `aria-label="Category of ${esc(label(t))}"`, true);
+            `${t.category_id == null ? `<option value="" selected disabled hidden>${I18N.t('Choose a category')}</option>` : ''}${categoryOptionsHtml(flow, t.category_id)}`,
+            `aria-label="${I18N.t('Category of {name}', { name: esc(label(t)) })}"`, true);
         const sel = td.querySelector('select');
         let done = false;
         // Escape hands the focus back to the tag; leaving for somewhere else
@@ -723,7 +722,7 @@
                 const { transaction } = await api(`/api/transactions/${t.id}`, { method: 'PUT', body: { category_id: catId } });
                 replaceRow(transaction);
             } catch {
-                Ant.message.error('The category could not be saved.');
+                Ant.message.error(I18N.t('The category could not be saved.'));
             }
             renderKeepingFocus(t.id, '.tx-cat-btn');
             if (was == null) offerSimilar(rowById(t.id) || t, catId);
@@ -751,7 +750,7 @@
     // open. Picking saves, creating a new tag first; Escape or leaving puts the
     // cell back.
     function editTag(td, t) {
-        td.innerHTML = tagFieldHtml(`aria-label="Tag of ${esc(label(t))}"`, true);
+        td.innerHTML = tagFieldHtml(`aria-label="${I18N.t('Tag of {name}', { name: esc(label(t)) })}"`, true);
         const input = td.querySelector('input');
         let done = false;
         const restore = (refocus) => {
@@ -783,7 +782,7 @@
                         replaceRow(transaction);
                     }
                 } catch {
-                    Ant.message.error('The tag could not be saved.');
+                    Ant.message.error(I18N.t('The tag could not be saved.'));
                 }
                 renderKeepingFocus(t.id, '[data-tag-edit]');
             },
@@ -796,7 +795,7 @@
     // Enter saves, Shift+Enter is a new line, Escape cancels, leaving saves.
     function editNotes(td, t) {
         td.innerHTML = `<div class="ant-typography-edit-content">
-            <textarea class="ant-input" rows="1" maxlength="500" aria-label="Note on ${esc(label(t))}">${esc(t.notes || '')}</textarea>
+            <textarea class="ant-input" rows="1" maxlength="500" aria-label="${I18N.t('Note on {name}', { name: esc(label(t)) })}">${esc(t.notes || '')}</textarea>
             <span class="ant-typography-edit-content-confirm" aria-hidden="true">${Ant.icon('enter')}</span></div>`;
         const area = td.querySelector('textarea');
         const fit = () => { area.style.height = 'auto'; area.style.height = `${area.scrollHeight + 2}px`; };
@@ -812,7 +811,7 @@
                     const { transaction } = await api(`/api/transactions/${t.id}`, { method: 'PUT', body: { notes } });
                     replaceRow(transaction);
                 } catch {
-                    Ant.message.error('The note could not be saved.');
+                    Ant.message.error(I18N.t('The note could not be saved.'));
                 }
             }
             if (refocus) renderKeepingFocus(t.id, 'button[data-notes-edit]');
@@ -855,29 +854,29 @@
         const names = [...new Set(hits.map(label))];
         Ant.notification({
             key: `similar-${t.id}`,
-            title: `${plural(hits.length, 'similar transaction')} ${hits.length === 1 ? 'is' : 'are'} uncategorized`,
+            title: I18N.tn(hits.length, '{n} similar transaction is uncategorized', '{n} similar transactions are uncategorized', { n: I18N.count(hits.length) }),
             description: `${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''}`,
             icon: 'thunderbolt',
             iconClass: 'tx-similar-icon',
             duration: 8000,
             actions: [
-                { label: 'Not now' },
+                { label: I18N.t('Not now') },
                 {
-                    label: `Make them ${cat.name}`,
+                    label: I18N.t('Make them {category}', { category: cat.name }),
                     primary: true,
                     onClick: async () => {
                         const ids = hits.map((x) => x.id);
                         try {
                             await api('/api/transactions/categorize-similar', { method: 'POST', body: { ids, category_id: cat.id } });
                         } catch {
-                            Ant.message.error('The similar transactions could not be categorized.');
+                            Ant.message.error(I18N.t('The similar transactions could not be categorized.'));
                             return;
                         }
                         const set = new Set(ids);
                         state.rows = state.rows.map((x) => (set.has(x.id) && x.category_id == null
                             ? { ...x, category_id: cat.id, tx_type: cat.cat_type } : x));
                         render();
-                        Ant.message.success(`${plural(ids.length, 'transaction')} now in ${cat.name}`);
+                        Ant.message.success(I18N.tn(ids.length, '{n} transaction now in {category}', '{n} transactions now in {category}', { n: I18N.count(ids.length), category: cat.name }));
                     },
                 },
             ],
@@ -894,36 +893,36 @@
         const today = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 10);
         const descriptions = [...new Set(state.rows.map((t) => t.description).filter(Boolean))].sort();
         const body = `
-            <div class="ant-segmented ant-segmented-block tx-flow" role="group" aria-label="Direction">
-                <button type="button" class="ant-segmented-item" data-flow="out" aria-pressed="true">Money out</button>
-                <button type="button" class="ant-segmented-item" data-flow="in" aria-pressed="false">Money in</button>
+            <div class="ant-segmented ant-segmented-block tx-flow" role="group" aria-label="${I18N.t('Direction')}">
+                <button type="button" class="ant-segmented-item" data-flow="out" aria-pressed="true">${I18N.t('Money out')}</button>
+                <button type="button" class="ant-segmented-item" data-flow="in" aria-pressed="false">${I18N.t('Money in')}</button>
             </div>
             <div class="tx-form-row">
-                <label class="ant-form-item"><span class="ant-form-item-label">Date</span>
+                <label class="ant-form-item"><span class="ant-form-item-label">${I18N.t('Date')}</span>
                     <input type="date" class="ant-input" data-f="date" value="${today}" required>
                     <span class="ant-form-item-explain" data-explain="date"></span></label>
-                <label class="ant-form-item"><span class="ant-form-item-label">Amount</span>
+                <label class="ant-form-item"><span class="ant-form-item-label">${I18N.t('Amount')}</span>
                     <span class="ant-input-affix-wrapper"><span class="ant-input-prefix ant-input-prefix-text">${esc(window.CURRENCY_SYMBOL || '$')}</span>
                     <input type="text" class="ant-input" data-f="amount" inputmode="decimal" autocomplete="off" placeholder="0.00"></span>
                     <span class="ant-form-item-explain" data-explain="amount"></span></label>
             </div>
-            <label class="ant-form-item"><span class="ant-form-item-label">Description</span>
-                <input type="text" class="ant-input" data-f="description" maxlength="200" placeholder="e.g. GROCERIES" spellcheck="false">
+            <label class="ant-form-item"><span class="ant-form-item-label">${I18N.t('Description')}</span>
+                <input type="text" class="ant-input" data-f="description" maxlength="200" placeholder="${I18N.t('e.g. GROCERIES')}" spellcheck="false">
                 <span class="ant-form-item-explain" data-explain="description"></span></label>
             <div class="tx-form-row">
-                <label class="ant-form-item"><span class="ant-form-item-label">Account</span>
-                    ${selectHtml(`<option value="">No account</option>${state.accounts.map((a, i) => `<option value="${esc(a.key)}"${i === 0 ? ' selected' : ''}>${esc(a.label)}</option>`).join('')}`, 'data-f="account"')}</label>
-                <label class="ant-form-item"><span class="ant-form-item-label">Category
+                <label class="ant-form-item"><span class="ant-form-item-label">${I18N.t('Account')}</span>
+                    ${selectHtml(`<option value="">${I18N.t('No account')}</option>${state.accounts.map((a, i) => `<option value="${esc(a.key)}"${i === 0 ? ' selected' : ''}>${esc(a.label)}</option>`).join('')}`, 'data-f="account"')}</label>
+                <label class="ant-form-item"><span class="ant-form-item-label">${I18N.t('Category')}
                     <span class="ant-tag ant-tag-processing tx-suggest-tag" hidden></span></span>
                     ${selectHtml('', 'data-f="category"')}</label>
             </div>
-            <label class="ant-form-item"><span class="ant-form-item-label">Tag</span>
+            <label class="ant-form-item"><span class="ant-form-item-label">${I18N.t('Tag')}</span>
                 ${tagFieldHtml('data-f="tag"')}</label>
-            <label class="ant-form-item"><span class="ant-form-item-label">Notes</span>
+            <label class="ant-form-item"><span class="ant-form-item-label">${I18N.t('Notes')}</span>
                 <textarea class="ant-input tx-notes-field" data-f="notes" rows="1" maxlength="500"></textarea></label>`;
-        const footer = `<button type="button" class="ant-btn ant-btn-default" data-act="cancel">Cancel</button>
-            <button type="button" class="ant-btn ant-btn-primary" data-act="add">Add</button>`;
-        const { dialog, close } = Ant.modal({ title: 'Add transaction', body, footer, width: 520, className: 'tx-form-modal' });
+        const footer = `<button type="button" class="ant-btn ant-btn-default" data-act="cancel">${I18N.t('Cancel')}</button>
+            <button type="button" class="ant-btn ant-btn-primary" data-act="add">${I18N.t('Add')}</button>`;
+        const { dialog, close } = Ant.modal({ title: I18N.t('Add transaction'), body, footer, width: 520, className: 'tx-form-modal' });
         const $ = (sel) => dialog.querySelector(sel);
         const field = (name) => $(`[data-f="${name}"]`);
         let flow = 'out';
@@ -934,7 +933,7 @@
         const fillCategories = () => {
             const sel = field('category');
             const keep = Number(sel.value) || null;
-            sel.innerHTML = `<option value="">Uncategorized</option>${categoryOptionsHtml(flow, keep)}`;
+            sel.innerHTML = `<option value="">${I18N.t('Uncategorized')}</option>${categoryOptionsHtml(flow, keep)}`;
             if (keep && !sel.querySelector(`option[value="${keep}"]`)) sel.value = '';
             syncSuggestTag();
         };
@@ -942,8 +941,8 @@
             const tag = $('.tx-suggest-tag');
             const shown = !!suggestion && Number(field('category').value) === suggestion.category_id;
             tag.hidden = !shown;
-            tag.textContent = suggestion?.how === 'rule' ? 'Learned' : 'Suggested';
-            tag.dataset.tip = suggestion?.how === 'rule' ? 'From a category you gave this description before' : 'Recognized from the description';
+            tag.textContent = suggestion?.how === 'rule' ? I18N.t('Learned') : I18N.t('Suggested');
+            tag.dataset.tip = suggestion?.how === 'rule' ? I18N.t('From a category you gave this description before') : I18N.t('Recognized from the description');
         };
 
         // The suggestion follows the description, a moment after typing stops.
@@ -996,9 +995,9 @@
             const date = field('date').value;
             const amount = parseAmount(field('amount').value);
             const description = field('description').value.trim();
-            explain('date', date ? '' : 'Date is required.');
-            explain('amount', amount === null ? 'Enter an amount.' : amount <= 0 ? 'The amount has to be more than zero.' : '');
-            explain('description', description ? '' : 'Describe the transaction.');
+            explain('date', date ? '' : I18N.t('Date is required.'));
+            explain('amount', amount === null ? I18N.t('Enter an amount.') : amount <= 0 ? I18N.t('The amount has to be more than zero.') : '');
+            explain('description', description ? '' : I18N.t('Describe the transaction.'));
             const bad = dialog.querySelector('[aria-invalid="true"]');
             if (bad) { bad.focus(); return; }
             const catRaw = field('category').value;
@@ -1015,14 +1014,14 @@
                 return api('/api/transactions', { method: 'POST', body: { ...payload, tag_id: tagId } });
             });
             if (!saved) {
-                Ant.message.error('The transaction could not be added.');
+                Ant.message.error(I18N.t('The transaction could not be added.'));
                 return;
             }
             close();
             state.rows.unshift(saved.transaction);
             sortRows();
             render();
-            Ant.message.success(`Added ${description}`);
+            Ant.message.success(I18N.t('Added {description}', { description }));
             if (saved.transaction.category_id != null) offerSimilar(saved.transaction, saved.transaction.category_id);
         }
 
@@ -1073,7 +1072,7 @@
         let saving = false;
         let fetchToken = 0;
 
-        const keepLabel = 'Keep current';
+        const keepLabel = I18N.t('Keep current');
         // Each field sits in the preview's header cell, over the column it
         // changes, as in the import wizard's column mapping. Date, Description
         // and Amount are editable for one row only; for several they are labels.
@@ -1084,15 +1083,15 @@
             <div class="ant-table-wrapper tx-edit-preview">
                 <table class="ant-table ant-table-small ant-table-fixed">
                     <thead><tr>
-                        ${th('tx-p-date', 'Date', single ? `<input type="date" class="ant-input" data-e="date" value="${esc(single.date)}" required>` : '')}
-                        ${th('', 'Description', single ? `<input type="text" class="ant-input" data-e="description" maxlength="200" value="${esc(single.description)}" spellcheck="false">` : '', 'description')}
-                        ${th('tx-p-acct', 'Account', selectHtml(`<option value="${KEEP}">${keepLabel}</option><option value="">No account</option>${state.accounts.map((a) => `<option value="${esc(a.key)}">${esc(a.label)}</option>`).join('')}`, 'data-e="account"'))}
-                        ${th('tx-p-cat', 'Category', selectHtml(flow
-                            ? `<option value="${KEEP}">${keepLabel}</option><option value="none">Uncategorized</option>${categoryOptionsHtml(flow)}`
-                            : '<option value="">Mixed money in and out</option>', `data-e="category"${flow ? '' : ' disabled'}`))}
-                        ${th('tx-p-tag', 'Tag', tagFieldHtml('data-e="tag"'))}
-                        ${th('tx-p-notes', 'Notes', `<input type="text" class="ant-input" data-e="notes" maxlength="500" placeholder="${single ? '' : keepLabel}" value="${esc(single ? single.notes || '' : '')}">`)}
-                        ${th('tx-p-amt ant-table-cell-end', 'Amount', single ? `<span class="ant-input-affix-wrapper"><span class="ant-input-prefix ant-input-prefix-text">${esc(window.CURRENCY_SYMBOL || '$')}</span>
+                        ${th('tx-p-date', I18N.t('Date'), single ? `<input type="date" class="ant-input" data-e="date" value="${esc(single.date)}" required>` : '')}
+                        ${th('', I18N.t('Description'), single ? `<input type="text" class="ant-input" data-e="description" maxlength="200" value="${esc(single.description)}" spellcheck="false">` : '', 'description')}
+                        ${th('tx-p-acct', I18N.t('Account'), selectHtml(`<option value="${KEEP}">${keepLabel}</option><option value="">${I18N.t('No account')}</option>${state.accounts.map((a) => `<option value="${esc(a.key)}">${esc(a.label)}</option>`).join('')}`, 'data-e="account"'))}
+                        ${th('tx-p-cat', I18N.t('Category'), selectHtml(flow
+                            ? `<option value="${KEEP}">${keepLabel}</option><option value="none">${I18N.t('Uncategorized')}</option>${categoryOptionsHtml(flow)}`
+                            : `<option value="">${I18N.t('Mixed money in and out')}</option>`, `data-e="category"${flow ? '' : ' disabled'}`))}
+                        ${th('tx-p-tag', I18N.t('Tag'), tagFieldHtml('data-e="tag"'))}
+                        ${th('tx-p-notes', I18N.t('Notes'), `<input type="text" class="ant-input" data-e="notes" maxlength="500" placeholder="${single ? '' : keepLabel}" value="${esc(single ? single.notes || '' : '')}">`)}
+                        ${th('tx-p-amt ant-table-cell-end', I18N.t('Amount'), single ? `<span class="ant-input-affix-wrapper"><span class="ant-input-prefix ant-input-prefix-text">${esc(window.CURRENCY_SYMBOL || '$')}</span>
                             <input type="text" class="ant-input" data-e="amount" inputmode="decimal" autocomplete="off" value="${Number(single.amount).toFixed(2)}"></span>` : '', 'amount')}
                     </tr></thead>
                     <tbody></tbody>
@@ -1106,11 +1105,11 @@
             canClose: () => !saving,
             body: `<div class="tx-steps"></div><div class="tx-step" data-step="edit">${fieldsHtml}</div>
                 <div class="tx-step" data-step="match" hidden></div><div class="tx-step" data-step="review" hidden></div>`,
-            footer: `<label class="ant-checkbox-wrapper tx-cascade"><input type="checkbox" class="ant-checkbox" disabled>Apply to similar transactions</label>
+            footer: `<label class="ant-checkbox-wrapper tx-cascade"><input type="checkbox" class="ant-checkbox" disabled>${I18N.t('Apply to similar transactions')}</label>
                 <div class="tx-modal-buttons">
-                    <button type="button" class="ant-btn ant-btn-default" data-act="back" hidden>Back</button>
-                    <button type="button" class="ant-btn ant-btn-default" data-act="cancel">Cancel</button>
-                    <button type="button" class="ant-btn ant-btn-primary" data-act="next">Next</button>
+                    <button type="button" class="ant-btn ant-btn-default" data-act="back" hidden>${I18N.t('Back')}</button>
+                    <button type="button" class="ant-btn ant-btn-default" data-act="cancel">${I18N.t('Cancel')}</button>
+                    <button type="button" class="ant-btn ant-btn-primary" data-act="next">${I18N.t('Next')}</button>
                 </div>`,
         });
         const $ = (sel) => dialog.querySelector(sel);
@@ -1136,7 +1135,9 @@
             if (edit.category === undefined) return flow ? sharedCategory : null;
             return edit.category !== 'none' ? Number(edit.category) : null;
         };
-        const stepNames = () => (cascade && target() ? ['Edit', 'Find similar', 'Review'] : ['Edit', 'Review']);
+        // Step keys, matched to each step's data-step; STEP_LABELS words them.
+        const stepNames = () => (cascade && target() ? ['edit', 'match', 'review'] : ['edit', 'review']);
+        const STEP_LABELS = { edit: I18N.t('Edit'), match: I18N.t('Find similar'), review: I18N.t('Review') };
 
         /** Read the controls into `edit`; undefined means keep. */
         function readControls() {
@@ -1180,10 +1181,10 @@
         function validSingle() {
             if (!single) return true;
             const amountBad = edit.amount === null || edit.amount <= 0;
-            $('[data-explain="amount"]').textContent = amountBad ? 'The amount has to be more than zero.' : '';
+            $('[data-explain="amount"]').textContent = amountBad ? I18N.t('The amount has to be more than zero.') : '';
             control('amount').setAttribute('aria-invalid', String(amountBad));
             const descBad = !edit.description;
-            $('[data-explain="description"]').textContent = descBad ? 'Describe the transaction.' : '';
+            $('[data-explain="description"]').textContent = descBad ? I18N.t('Describe the transaction.') : '';
             control('description').setAttribute('aria-invalid', String(descBad));
             return !amountBad && !descBad;
         }
@@ -1204,10 +1205,10 @@
                 return `<tr>
                     <td class="tx-num">${changed(date !== t.date, esc(formatDate(date)))}</td>
                     <td class="ant-table-cell-ellipsis" title="${esc(desc)}">${changed(single && edit.description !== t.description, esc(desc))}</td>
-                    <td>${edit.account !== undefined ? changed(true, esc(accountLabel(acct) ?? 'No account')) : accountTag(acct)}</td>
+                    <td>${edit.account !== undefined ? changed(true, esc(accountLabel(acct) ?? I18N.t('No account'))) : accountTag(acct)}</td>
                     <td>${categoryTag(cat)}</td>
-                    <td>${tagName ? changed(tagChanged, TxTags.tagHtml(tagName)) : changed(tagChanged, 'No tag')}</td>
-                    <td class="ant-table-cell-ellipsis" title="${esc(notes)}">${notes ? changed(notesChanged, esc(notes)) : changed(notesChanged, '<span class="ant-typography-secondary">No note</span>')}</td>
+                    <td>${tagName ? changed(tagChanged, TxTags.tagHtml(tagName)) : changed(tagChanged, I18N.t('No tag'))}</td>
+                    <td class="ant-table-cell-ellipsis" title="${esc(notes)}">${notes ? changed(notesChanged, esc(notes)) : changed(notesChanged, `<span class="ant-typography-secondary">${I18N.t('No note')}</span>`)}</td>
                     <td class="ant-table-cell-end">${amountHtml({ ...t, amount })}</td></tr>`;
             }).join('');
         }
@@ -1217,8 +1218,8 @@
             renderPreview();
             cascadeBox.disabled = !target();
             if (!target()) cascadeBox.checked = false;
-            const why = !flow ? 'The rows mix money in and out, so they cannot share a category'
-                : !target() ? 'Pick a category to give the similar transactions' : '';
+            const why = !flow ? I18N.t('The rows mix money in and out, so they cannot share a category')
+                : !target() ? I18N.t('Pick a category to give the similar transactions') : '';
             if (why) $('.tx-cascade').dataset.tip = why;
             else delete $('.tx-cascade').dataset.tip;
             cascade = cascadeBox.checked;
@@ -1227,25 +1228,26 @@
         }
 
         function renderSteps() {
-            $('.tx-steps').innerHTML = Ant.steps(stepNames(), step);
+            $('.tx-steps').innerHTML = Ant.steps(stepNames().map((key) => STEP_LABELS[key]), step);
         }
 
         function showStep(next) {
             step = next;
             const name = stepNames()[step];
             dialog.querySelectorAll('.tx-step').forEach((el) => {
-                el.hidden = el.dataset.step !== { Edit: 'edit', 'Find similar': 'match', Review: 'review' }[name];
+                el.hidden = el.dataset.step !== name;
             });
-            setTitle(step === 0 ? `Edit ${plural(rows.length, 'transaction')}` : name === 'Find similar' ? 'Find similar transactions' : 'Review changes');
+            setTitle(step === 0 ? I18N.tn(rows.length, 'Edit {n} transaction', 'Edit {n} transactions', { n: I18N.count(rows.length) })
+                : name === 'match' ? I18N.t('Find similar transactions') : I18N.t('Review changes'));
             $('.tx-cascade').hidden = step !== 0;
             $('[data-act="back"]').hidden = step === 0;
             $('[data-act="cancel"]').hidden = step !== 0;
-            nextBtn.textContent = name === 'Review' ? 'Save all changes' : 'Next';
+            nextBtn.textContent = name === 'review' ? I18N.t('Save all changes') : I18N.t('Next');
             nextBtn.disabled = false;
             renderSteps();
-            if (name === 'Edit') syncEditStep();
-            if (name === 'Find similar') renderMatchStep();
-            if (name === 'Review') renderReview();
+            if (name === 'edit') syncEditStep();
+            if (name === 'match') renderMatchStep();
+            if (name === 'review') renderReview();
         }
 
         // ── Find similar ──
@@ -1254,10 +1256,10 @@
             if (!el.firstElementChild) {
                 el.innerHTML = `
                     <div class="tx-match-strength">
-                        <label class="ant-typography-strong" for="tx-match-slider">Match strength</label>
-                        <span class="ant-typography-secondary">Loose</span>
+                        <label class="ant-typography-strong" for="tx-match-slider">${I18N.t('Match strength')}</label>
+                        <span class="ant-typography-secondary">${I18N.t('Loose')}</span>
                         <input type="range" class="ant-slider" id="tx-match-slider" min="0.5" max="1" step="0.05" value="${strength}">
-                        <span class="ant-typography-secondary">Exact</span>
+                        <span class="ant-typography-secondary">${I18N.t('Exact')}</span>
                         <span class="ant-tag tx-num" id="tx-match-value" aria-live="polite"></span>
                     </div>
                     <div class="tx-match-target"></div>
@@ -1284,7 +1286,7 @@
                 });
             }
             el.querySelector('#tx-match-value').textContent = `${Math.round(strength * 100)}%`;
-            el.querySelector('.tx-match-target').innerHTML = `Ticked transactions will become ${categoryTag(target())}`;
+            el.querySelector('.tx-match-target').innerHTML = I18N.t('Ticked transactions will become {category}', { category: categoryTag(target()) });
             fetchMatches();
         }
 
@@ -1316,16 +1318,16 @@
         function renderMatches() {
             const table = $('.tx-match-table');
             if (!candidates.length) {
-                table.innerHTML = Ant.empty({ title: 'No similar transactions at this strength', desc: 'Loosen the match to look wider.', compact: true });
+                table.innerHTML = Ant.empty({ title: I18N.t('No similar transactions at this strength'), desc: I18N.t('Loosen the match to look wider.'), compact: true });
                 return;
             }
             table.innerHTML = `<table class="ant-table ant-table-small ant-table-fixed">
                 <thead><tr>
-                    <th class="ant-table-selection-column tx-p-check"><input type="checkbox" class="ant-checkbox tx-match-all" aria-label="Tick every similar transaction"></th>
-                    <th class="tx-p-date">Date</th><th>Description</th><th class="tx-p-cat">Now</th><th class="tx-p-match">Match</th><th class="tx-p-amt ant-table-cell-end">Amount</th>
+                    <th class="ant-table-selection-column tx-p-check"><input type="checkbox" class="ant-checkbox tx-match-all" aria-label="${I18N.t('Tick every similar transaction')}"></th>
+                    <th class="tx-p-date">${I18N.t('Date')}</th><th>${I18N.t('Description')}</th><th class="tx-p-cat">${I18N.t('Now')}</th><th class="tx-p-match">${I18N.t('Match')}</th><th class="tx-p-amt ant-table-cell-end">${I18N.t('Amount')}</th>
                 </tr></thead>
                 <tbody>${candidates.map(({ t, score }) => `<tr data-id="${t.id}" class="${picked.has(t.id) ? 'ant-table-row-selected' : ''}">
-                    <td class="ant-table-selection-column"><input type="checkbox" class="ant-checkbox tx-match-cb" ${picked.has(t.id) ? 'checked' : ''} aria-label="Tick ${esc(label(t))}, ${esc(formatDate(t.date))}"></td>
+                    <td class="ant-table-selection-column"><input type="checkbox" class="ant-checkbox tx-match-cb" ${picked.has(t.id) ? 'checked' : ''} aria-label="${I18N.t('Tick {name}, {date}', { name: esc(label(t)), date: esc(formatDate(t.date)) })}"></td>
                     <td class="tx-num">${esc(formatDate(t.date))}</td>
                     <td><div class="tx-desc tx-desc-small">${merchantAvatarHtml(label(t))}<span class="tx-desc-name" title="${esc(t.description)}">${esc(label(t))}</span></div></td>
                     <td>${categoryTag(t.category_id)}</td>
@@ -1344,16 +1346,21 @@
         // ── Review ──
         function describe() {
             const parts = [];
-            if (edit.category !== undefined) parts.push(`category to ${edit.category === 'none' ? 'Uncategorized' : catById(Number(edit.category))?.name}`);
-            if (edit.account !== undefined) parts.push(`account to ${accountLabel(edit.account || null) ?? 'No account'}`);
+            if (edit.category !== undefined) {
+                const name = edit.category === 'none' ? I18N.t('Uncategorized') : catById(Number(edit.category))?.name;
+                parts.push(I18N.t('category to {name}', { name }));
+            }
+            if (edit.account !== undefined) parts.push(I18N.t('account to {name}', { name: accountLabel(edit.account || null) ?? I18N.t('No account') }));
             if (edit.tag !== undefined && changes().some((c) => 'tag_id' in c.patch)) {
-                parts.push(edit.tag.kind === 'none' ? 'the tag cleared' : `tag to ${edit.tag.name}${edit.tag.kind === 'new' ? ' (new)' : ''}`);
+                parts.push(edit.tag.kind === 'none' ? I18N.t('the tag cleared')
+                    : edit.tag.kind === 'new' ? I18N.t('tag to {name} (new)', { name: edit.tag.name })
+                        : I18N.t('tag to {name}', { name: edit.tag.name }));
             }
-            if (edit.notes !== undefined && changes().some((c) => 'notes' in c.patch)) parts.push(edit.notes ? 'a new note' : 'the note cleared');
+            if (edit.notes !== undefined && changes().some((c) => 'notes' in c.patch)) parts.push(edit.notes ? I18N.t('a new note') : I18N.t('the note cleared'));
             if (single && changes().some((c) => 'date' in c.patch || 'description' in c.patch || 'amount' in c.patch)) {
-                parts.push('the date, description or amount edited');
+                parts.push(I18N.t('the date, description or amount edited'));
             }
-            return parts.length ? `set ${parts.join(', ')}` : 'no field changes';
+            return parts.length ? I18N.t('set {changes}', { changes: parts.join(', ') }) : I18N.t('no field changes');
         }
 
         function renderReview() {
@@ -1365,14 +1372,14 @@
                 <div class="ant-alert ant-alert-info ant-alert-with-description" role="status">
                     <span class="ant-alert-icon">${Ant.icon('info-circle')}</span>
                     <div class="ant-alert-content">
-                        <div class="ant-alert-message">${esc(plural(total, 'transaction'))} will change</div>
+                        <div class="ant-alert-message">${esc(I18N.tn(total, '{n} transaction will change', '{n} transactions will change', { n: I18N.count(total) }))}</div>
                         <div class="ant-alert-description"><ul class="tx-review-list">
-                            ${own ? `<li>${own.toLocaleString()} selected: ${esc(describe())}</li>` : ''}
-                            ${extra ? `<li>${esc(plural(extra, 'similar transaction'))} will become ${esc(cat.name)}</li>` : ''}
+                            ${own ? `<li>${esc(I18N.t('{count} selected: {changes}', { count: I18N.count(own), changes: describe() }))}</li>` : ''}
+                            ${extra ? `<li>${esc(I18N.tn(extra, '{n} similar transaction will become {category}', '{n} similar transactions will become {category}', { n: I18N.count(extra), category: cat.name }))}</li>` : ''}
                         </ul></div>
                     </div>
                 </div>
-                ${target() && (extra || edit.category !== undefined) ? '<div class="ant-typography-secondary tx-review-note">Their descriptions are remembered, so future imports that match are categorized for you.</div>' : ''}`;
+                ${target() && (extra || edit.category !== undefined) ? `<div class="ant-typography-secondary tx-review-note">${I18N.t('Their descriptions are remembered, so future imports that match are categorized for you.')}</div>` : ''}`;
             nextBtn.disabled = total === 0;
         }
 
@@ -1405,14 +1412,14 @@
             });
             saving = false;
             if (!ok) {
-                Ant.message.error('Your changes could not be saved. No transactions were changed.');
+                Ant.message.error(I18N.t('Your changes could not be saved. No transactions were changed.'));
                 return;
             }
             close();
             state.selected.clear();
             sortRows();
             render();
-            Ant.message.success(`Saved changes to ${plural(own.length + cascading.length, 'transaction')}`);
+            Ant.message.success(I18N.tn(own.length + cascading.length, 'Saved changes to {n} transaction', 'Saved changes to {n} transactions', { n: I18N.count(own.length + cascading.length) }));
         }
 
         $('[data-step="edit"]').addEventListener('input', syncEditStep);
@@ -1496,7 +1503,7 @@
             current: state.page,
             pageSize: state.pageSize,
             pageSizeOptions: PAGE_SIZES,
-            showTotal: (total, [a, b]) => `Showing ${a.toLocaleString()}–${b.toLocaleString()} of ${total.toLocaleString()}`,
+            showTotal: (total, [a, b]) => I18N.t('Showing {from}–{to} of {total}', { from: I18N.count(a), to: I18N.count(b), total: I18N.count(total) }),
             onChange: (current, size) => {
                 state.page = current;
                 if (size !== state.pageSize) {

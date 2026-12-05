@@ -21,6 +21,7 @@ const { pathToFileURL } = require('url');
 const { initUpdater } = require('./updater');
 const { initLicense } = require('./license');
 const { initThemes, readThemeFile } = require('./themes');
+const i18n = require('./i18n');
 
 const APP_HOST = 'aventurine';
 const APP_ORIGIN = `app://${APP_HOST}`;
@@ -29,6 +30,8 @@ const APP_ORIGIN = `app://${APP_HOST}`;
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const PAGES_DIR = path.join(PROJECT_ROOT, 'pages');
 const STATIC_DIR = path.join(PROJECT_ROOT, 'static');
+// translations/<language>/*.json (i18n.js; the rules are in i18nPolicy.js).
+const TRANSLATIONS_DIR = path.join(PROJECT_ROOT, 'translations');
 
 // Route → page file, mirroring the old Flask pages blueprint so the
 // navbar's absolute hrefs keep working unchanged.
@@ -178,7 +181,9 @@ function startBackend() {
     }
     const { createConn } = require('./backend/conn');
     const { dispatch } = require('./backend/routes');
-    conn = createConn();
+    // New databases get their default category and account names in the app's
+    // language (backend/seed.js); i18n is initialised before this runs.
+    conn = createConn({ label: (english) => i18n.t(english) }); // i18n-dynamic: seed.js marks the names with T_
     try {
         conn.init();
     } catch (err) {
@@ -208,13 +213,13 @@ function startBackend() {
             const win = BrowserWindow.getFocusedWindow() || mainWindow || undefined;
             const choice = dialog.showMessageBoxSync(win, {
                 type:      'warning',
-                buttons:   ['Cancel', 'Write file'],
+                buttons:   [i18n.t('Cancel'), i18n.t('Write file')],
                 defaultId: 0,
                 cancelId:  0,
                 noLink:    true,
-                title:     'Confirm file write',
-                message:   'Aventurine Manage is about to write to a location you didn’t pick from a file dialog:',
-                detail:    `${filePath}\n\nContinue only if you started this action. Cancel if you didn’t.`,
+                title:     i18n.t('Confirm file write'),
+                message:   i18n.t('Aventurine Manage is about to write to a location you didn’t pick from a file dialog:'),
+                detail:    `${filePath}\n\n${i18n.t('Continue only if you started this action. Cancel if you didn’t.')}`,
             });
             return choice === 1;
         },
@@ -248,37 +253,37 @@ function recoverFromUnopenableDb(badPath) {
         const choice = dialog.showMessageBoxSync({
             type:      'warning',
             title:     'Aventurine Manage',
-            buttons:   ['Open Another Database…', 'Create New Database…', 'Quit'],
+            buttons:   [i18n.t('Open Another Database…'), i18n.t('Create New Database…'), i18n.t('Quit')],
             defaultId: 0,
             cancelId:  2,
             noLink:    true,
-            message:   'This database was created by a newer version of Aventurine Manage, so this version can’t open it.',
-            detail:    `${current || '(unknown location)'}\n\n`
-                     + 'Open a different database or create a new one. This file is left unchanged — '
-                     + 'install the newer version of Aventurine Manage to open it again.',
+            message:   i18n.t('This database was created by a newer version of Aventurine Manage, so this version can’t open it.'),
+            detail:    `${current || i18n.t('(unknown location)')}\n\n`
+                     + i18n.t('Open a different database or create a new one. This file is left unchanged — '
+                     + 'install the newer version of Aventurine Manage to open it again.'),
         });
         if (choice !== 0 && choice !== 1) return false;
 
         let target;
         if (choice === 0) {
             const picked = dialog.showOpenDialogSync({
-                title:       'Open Database',
+                title:       i18n.t('Open Database'),
                 properties:  ['openFile'],
-                filters:     DB_FILE_FILTERS,
+                filters:     dbFileFilters(),
                 defaultPath: current ? path.dirname(current) : undefined,
             });
             if (!picked || !picked.length) continue;
             target = picked[0];
         } else {
             target = dialog.showSaveDialogSync({
-                title:       'New Database',
+                title:       i18n.t('New Database'),
                 defaultPath: path.join(defaultDbDir(current), 'finance.db'),
-                filters:     DB_FILE_FILTERS,
+                filters:     dbFileFilters(),
             });
             if (!target) continue;
             if (fs.existsSync(target)) {
                 dialog.showErrorBox('Aventurine Manage',
-                    `A file already exists at that location:\n${target}\n\nChoose a new file name.`);
+                    i18n.t('A file already exists at that location:\n{path}\n\nChoose a new file name.', { path: target }));
                 continue;
             }
         }
@@ -307,8 +312,10 @@ function recoverFromUnopenableDb(badPath) {
                 current = target;  // same problem, new file: ask again about it
                 continue;
             }
-            dialog.showErrorBox('Aventurine Manage',
-                `Could not ${choice === 0 ? 'open' : 'create'} the database:\n${target}\n\n${err.message}`);
+            const vars = { path: target, error: err.message };
+            dialog.showErrorBox('Aventurine Manage', choice === 0
+                ? i18n.t('Could not open the database:\n{path}\n\n{error}', vars)
+                : i18n.t('Could not create the database:\n{path}\n\n{error}', vars));
         }
     }
 }
@@ -343,9 +350,12 @@ ipcMain.on('zoom-set', (_e, level) => {
 // Native file dialogs for the New / Open Database modal (dbactions.js). The
 // renderer receives only a path string (or null); all file I/O happens in
 // backend/, which validates the path.
-const DB_FILE_FILTERS = [
-    { name: 'SQLite Database', extensions: ['db', 'sqlite', 'sqlite3'] },
-    { name: 'All Files',       extensions: ['*'] },
+// Filters are built per dialog, not once, because their names are in the
+// current language, which is not known when this file loads.
+const allFilesFilter = () => ({ name: i18n.t('All Files'), extensions: ['*'] });
+const dbFileFilters = () => [
+    { name: i18n.t('SQLite Database'), extensions: ['db', 'sqlite', 'sqlite3'] },
+    allFilesFilter(),
 ];
 
 ipcMain.handle('db-choose-new-path', async (e, suggested) => {
@@ -354,9 +364,9 @@ ipcMain.handle('db-choose-new-path', async (e, suggested) => {
     // "Change…" starts where the user is, not in some unrelated folder. Only a
     // starting point — nothing is written until the dialog returns a path.
     const r = await dialog.showSaveDialog(w, {
-        title:       'New Database',
+        title:       i18n.t('New Database'),
         defaultPath: typeof suggested === 'string' && suggested ? suggested : 'finance.db',
-        filters:     DB_FILE_FILTERS,
+        filters:     dbFileFilters(),
     });
     if (r.canceled) return null;
     // The user picked this through a native dialog the renderer can't drive —
@@ -368,9 +378,9 @@ ipcMain.handle('db-choose-new-path', async (e, suggested) => {
 ipcMain.handle('db-choose-existing-path', async (e) => {
     const w = BrowserWindow.fromWebContents(e.sender);
     const r = await dialog.showOpenDialog(w, {
-        title:      'Open Database',
+        title:      i18n.t('Open Database'),
         properties: ['openFile'],
-        filters:    DB_FILE_FILTERS,
+        filters:    dbFileFilters(),
     });
     return (r.canceled || !r.filePaths.length) ? null : r.filePaths[0];
 });
@@ -378,24 +388,25 @@ ipcMain.handle('db-choose-existing-path', async (e) => {
 // Save dialog for Export Transactions (txexport.js). The chosen format
 // drives the filter and the suggested file name; the renderer's format
 // string is untrusted, so anything unknown falls back to CSV.
-const EXPORT_FILE_FILTERS = {
-    csv: { name: 'CSV (Comma-Separated Values)',    extensions: ['csv'] },
-    ofx: { name: 'OFX (Open Financial Exchange)',   extensions: ['ofx'] },
-    qfx: { name: 'QFX (Quicken Web Connect)',       extensions: ['qfx'] },
-    qif: { name: 'QIF (Quicken Interchange Format)', extensions: ['qif'] },
-};
+const exportFileFilters = () => ({
+    csv: { name: i18n.t('CSV (Comma-Separated Values)'),     extensions: ['csv'] },
+    ofx: { name: i18n.t('OFX (Open Financial Exchange)'),    extensions: ['ofx'] },
+    qfx: { name: i18n.t('QFX (Quicken Web Connect)'),        extensions: ['qfx'] },
+    qif: { name: i18n.t('QIF (Quicken Interchange Format)'), extensions: ['qif'] },
+});
 
 ipcMain.handle('export-choose-path', async (e, format) => {
     const w = BrowserWindow.fromWebContents(e.sender);
-    const fmt = Object.prototype.hasOwnProperty.call(EXPORT_FILE_FILTERS, format)
+    const filters = exportFileFilters();
+    const fmt = Object.prototype.hasOwnProperty.call(filters, format)
         ? format : 'csv';
     const d = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const r = await dialog.showSaveDialog(w, {
-        title:       'Export Transactions',
+        title:       i18n.t('Export Transactions'),
         defaultPath: `transactions-${today}.${fmt}`,
-        filters:     [EXPORT_FILE_FILTERS[fmt], { name: 'All Files', extensions: ['*'] }],
+        filters:     [filters[fmt], allFilesFilter()],
     });
     if (r.canceled) return null;
     conn?.approveWrite(r.filePath); // dialog-issued → no write re-confirmation
@@ -408,28 +419,28 @@ ipcMain.handle('export-choose-path', async (e, format) => {
 // name); both are untrusted, so the kind falls back to a plan file and the
 // name is cut down to a plain file name before it seeds the dialog.
 
-const PLAN_FILE_FILTERS = {
-    plan: { name: 'Aventurine Plan',  extensions: ['json'] },
-    csv:  { name: 'Spreadsheet (CSV)', extensions: ['csv'] },
-    zip:  { name: 'Zip Archive',       extensions: ['zip'] },
-    pdf:  { name: 'PDF Document',      extensions: ['pdf'] },
-};
+const planFileFilters = () => ({
+    plan: { name: i18n.t('Aventurine Plan'),   extensions: ['json'] },
+    csv:  { name: i18n.t('Spreadsheet (CSV)'), extensions: ['csv'] },
+    zip:  { name: i18n.t('Zip Archive'),       extensions: ['zip'] },
+    pdf:  { name: i18n.t('PDF Document'),      extensions: ['pdf'] },
+});
 
 /** A suggested name as a bare file name with `ext`: no folders, no characters
  *  file systems refuse, at most 80 characters. */
 function planFileName(suggested, ext) {
     // eslint-disable-next-line no-control-regex
     const base = path.basename(String(suggested || '')).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 80);
-    const name = base || 'Plan';
+    const name = base || i18n.t('Plan');
     return name.toLowerCase().endsWith(`.${ext}`) ? name : `${name}.${ext}`;
 }
 
 function planSaveDialog(sender, kind, suggested, title) {
-    const filter = PLAN_FILE_FILTERS[kind];
+    const filter = planFileFilters()[kind];
     return dialog.showSaveDialog(BrowserWindow.fromWebContents(sender), {
         title,
         defaultPath: planFileName(suggested, filter.extensions[0]),
-        filters: [filter, { name: 'All Files', extensions: ['*'] }],
+        filters: [filter, allFilesFilter()],
     });
 }
 
@@ -437,7 +448,7 @@ function planSaveDialog(sender, kind, suggested, title) {
 // the path chosen here, approved like Export Transactions' path.
 ipcMain.handle('plan-export-choose-path', async (e, kind, suggested) => {
     const k = ['plan', 'csv', 'zip'].includes(kind) ? kind : 'plan';
-    const r = await planSaveDialog(e.sender, k, suggested, k === 'zip' ? 'Download All Plans' : 'Export Plan');
+    const r = await planSaveDialog(e.sender, k, suggested, k === 'zip' ? i18n.t('Download All Plans') : i18n.t('Export Plan'));
     if (r.canceled || !r.filePath) return null;
     conn?.approveWrite(r.filePath);
     return r.filePath;
@@ -448,7 +459,7 @@ ipcMain.handle('plan-export-choose-path', async (e, kind, suggested) => {
 // the calling page to PDF and writes it where the user chose. Resolves
 // { saved: true }, { canceled: true } or { error }.
 ipcMain.handle('plan-save-pdf', async (e, suggested) => {
-    const r = await planSaveDialog(e.sender, 'pdf', suggested, 'Save PDF Report');
+    const r = await planSaveDialog(e.sender, 'pdf', suggested, i18n.t('Save PDF Report'));
     if (r.canceled || !r.filePath) return { canceled: true };
     // The page's margins are painted in the window's background colour (dark,
     // for the frameless window's first paint), so the window is white while
@@ -462,7 +473,7 @@ ipcMain.handle('plan-save-pdf', async (e, suggested) => {
         return { saved: true };
     } catch (err) {
         console.error('[plan] the PDF report could not be saved:', err);
-        return { error: 'The report could not be saved.' };
+        return { error: i18n.t('The report could not be saved.') };
     } finally {
         if (w && background) w.setBackgroundColor(background);
     }
@@ -508,15 +519,16 @@ async function serveFile(file) {
 // at its <!-- @include name --> markers — server-side includes without a
 // server or a build step. Everything is read fresh per request so the normal
 // dev loop (edit → Ctrl+R) covers partials too. A missing partial throws,
-// which fails the page load loudly instead of shipping half a page.
+// which fails the page load loudly instead of shipping half a page. The
+// assembled page is then put in the user's language (i18n.js).
 const PARTIALS_DIR = path.join(PAGES_DIR, 'partials');
 const INCLUDE_RE = /<!--\s*@include\s+([\w-]+)\s*-->/g;
 
 async function servePage(file) {
-    const html = (await fs.promises.readFile(file, 'utf8')).replace(
+    const html = i18n.translatePage((await fs.promises.readFile(file, 'utf8')).replace(
         INCLUDE_RE,
         (_, name) => fs.readFileSync(path.join(PARTIALS_DIR, `${name}.html`), 'utf8'),
-    );
+    ));
     return new Response(html, {
         status:  200,
         headers: { 'Content-Type': TEXT_TYPES['.html'] },
@@ -543,6 +555,14 @@ function registerAppProtocol() {
         if (p.startsWith('/static/')) {
             const file = safeJoin(STATIC_DIR, p.slice('/static/'.length));
             if (file) return serveFile(file);
+        }
+        // The renderer's words in the user's language (i18n.js), read by
+        // static/js/core/i18n.js. no-store: it changes with the language.
+        if (p === '/i18n/strings.js') {
+            return new Response(i18n.stringsScript(), {
+                status:  200,
+                headers: { 'Content-Type': TEXT_TYPES['.js'], 'Cache-Control': 'no-store' },
+            });
         }
         // The chosen theme file, from the user's themes folder (themes.js).
         // no-store: the file is edited in place, and an edit must show on the
@@ -660,9 +680,9 @@ async function createWindow() {
         crashTimes = crashTimes.filter((t) => now - t < CRASH_WINDOW_MS);
         crashTimes.push(now);
         if (crashTimes.length > CRASH_RELOADS_MAX) {
-            dialog.showErrorBox('Aventurine Manage',
-                `The window stopped responding several times in a row (${details.reason}). `
-                + 'Restart Aventurine Manage. Changes you already saved are safe.');
+            dialog.showErrorBox('Aventurine Manage', i18n.t(
+                'The window stopped responding several times in a row ({reason}). '
+                + 'Restart Aventurine Manage. Changes you already saved are safe.', { reason: details.reason }));
             return;
         }
         win.webContents.reload();
@@ -682,6 +702,13 @@ app.whenReady().then(async () => {
     if (!gotSingleInstanceLock) return;
 
     registerAppProtocol();
+    // Before anything can show a dialog or serve a page, both of which speak
+    // the user's language.
+    i18n.initI18n({
+        translationsDir: TRANSLATIONS_DIR,
+        // The system Uncategorized buckets are named in the app's language.
+        onLanguageChange: () => conn?.refreshDefaults(),
+    });
     // Before the window: the page asks for its theme file as it loads.
     initThemes({ builtinDir: path.join(STATIC_DIR, 'themes') });
     try {
@@ -692,7 +719,8 @@ app.whenReady().then(async () => {
         // user chose Quit there.
         if (!(err && err.code === 'user_quit')) {
             console.error('[electron] backend failed to start:', err);
-            dialog.showErrorBox('Aventurine Manage', `The database backend failed to start:\n${err.message}`);
+            dialog.showErrorBox('Aventurine Manage',
+                i18n.t('The database backend failed to start:\n{error}', { error: err.message }));
         }
         app.quit();
         return;

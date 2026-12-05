@@ -47,9 +47,12 @@
 // reaches markup, and the chart tooltips escape theirs (EChartKit.tipHtml).
 
 (function () {
+    // MONTH_KEYS index the API's month data; MONTHS and MONTHS_ABBR are labels
+    // in the app's language. Mixing them up empties every card outside English.
+    const MONTH_KEYS = DashPeriod.MONTH_KEYS;
     const MONTHS = DashPeriod.MONTH_NAMES;
     const MONTHS_ABBR = DashPeriod.MONTH_SHORT;
-    const MONTH_INDEX = new Map(MONTHS.map((m, i) => [m, i]));
+    const MONTH_INDEX = new Map(MONTH_KEYS.map((m, i) => [m, i]));
 
     // ─── Shared helpers ──────────────────────────────────────────────────────
 
@@ -106,7 +109,7 @@
     function statementTotals(data, slots) {
         const byKey = new Map();
         for (const s of slots) {
-            const cells = ((data.entries || {})[String(s.year)] || {})[MONTHS[s.monthIdx]] || {};
+            const cells = ((data.entries || {})[String(s.year)] || {})[MONTH_KEYS[s.monthIdx]] || {};
             for (const [key, val] of Object.entries(cells)) {
                 if (typeof val === 'number') byKey.set(key, (byKey.get(key) || 0) + val);
             }
@@ -328,7 +331,7 @@
         if (!change) return '<span class="dash-change">—</span>';
         const up = change.delta >= 0;
         const tone = Math.abs(change.pct) < 0.05 ? 'flat' : up ? 'up' : 'down';
-        return `<span class="dash-change is-${tone}">${Ant.icon(up ? 'caret-up' : 'caret-down')}<span class="ant-visually-hidden">${up ? 'Up' : 'Down'} </span>`
+        return `<span class="dash-change is-${tone}">${Ant.icon(up ? 'caret-up' : 'caret-down')}<span class="ant-visually-hidden">${up ? I18N.t('Up') : I18N.t('Down')} </span>`
             + `${escapeHtml(fmtValue(Math.abs(change.delta)))} (${Math.abs(change.pct).toFixed(1)}%)</span>`;
     }
 
@@ -343,9 +346,9 @@
     const THIS_MONTH = { preset: 'month', month: null };
     const YEAR_TO_DATE = { preset: 'ytd', month: null };
 
-    const ADD_BALANCES = { label: 'Add balances', href: '/statements#balance-sheet' };
-    const OPEN_STATEMENTS = { label: 'Open Statements', href: '/statements#cash-flow' };
-    const ADD_TRANSACTIONS = { label: 'Add transactions', href: '/transactions' };
+    const ADD_BALANCES = { label: I18N.t('Add balances'), href: '/statements#balance-sheet' };
+    const OPEN_STATEMENTS = { label: I18N.t('Open Statements'), href: '/statements#cash-flow' };
+    const ADD_TRANSACTIONS = { label: I18N.t('Add transactions'), href: '/transactions' };
 
     /** Points for one balance column, oldest first. */
     function columnPoints(data, key) {
@@ -389,8 +392,8 @@
         }
         const byDate = (a, b) => a.year - b.year || a.monthIdx - b.monthIdx;
         return [
-            { label: 'Income', color: paint(COLOR.income), points: income.sort(byDate) },
-            { label: 'Expenses', color: paint(COLOR.expense), points: expenses.sort(byDate) },
+            { label: I18N.t('Income'), color: paint(COLOR.income), points: income.sort(byDate) },
+            { label: I18N.t('Expenses'), color: paint(COLOR.expense), points: expenses.sort(byDate) },
         ];
     }
 
@@ -406,9 +409,9 @@
     // info blue, money put away. Every segment links to its category's rows
     // and names itself in a tooltip.
     const MCF_ROWS = [
-        { key: 'income', label: 'Income' },
-        { key: 'expense', label: 'Expenses' },
-        { key: 'transfer', label: 'Transfers' },
+        { key: 'income', label: I18N.t('Income') },
+        { key: 'expense', label: I18N.t('Expenses') },
+        { key: 'transfer', label: I18N.t('Transfers') },
     ];
 
     function segmentColor(type, key, i) {
@@ -425,7 +428,7 @@
                 const tip = `${s.name}: ${fmtValue(s.value)}`;
                 const style = `flex-grow:${s.value};background:${segmentColor(r.key, s.key, i)}`;
                 return `<a class="dash-seg" href="${escapeHtml(ledgerHref(period, { cat: s.key }))}" style="${escapeHtml(style)}"
-                    data-tip="${escapeHtml(tip)}" aria-label="${escapeHtml(`${tip}, view transactions`)}"></a>`;
+                    data-tip="${escapeHtml(tip)}" aria-label="${escapeHtml(I18N.t('{what}, view transactions', { what: tip }))}"></a>`;
             }).join('');
             const width = r.value > 0 ? Math.max(2, (100 * r.value) / max) : 0;
             return `<div class="dash-cf-row">
@@ -437,7 +440,7 @@
         const left = month.totals.income - month.totals.expense - month.totals.transfer;
         return `<div class="dash-cf">${rows.map(rowHtml).join('')}
             <div class="dash-cf-net">
-                <span class="dash-cf-net-label">${left >= 0 ? 'Left over' : 'Overspent'}</span>
+                <span class="dash-cf-net-label">${left >= 0 ? I18N.t('Left over') : I18N.t('Overspent')}</span>
                 <span class="dash-cf-net-value is-${left >= 0 ? 'up' : 'down'}">${left >= 0 ? '+' : '-'}${escapeHtml(fmtValue(Math.abs(left)))}</span>
             </div></div>`;
     }
@@ -482,17 +485,17 @@
         if (Object.keys(curr).length === 0) {
             // A truly empty balance sheet, or a month from before the first entry.
             host.innerHTML = Object.keys(latestValueByColumn(data.entries)).length
-                ? empty(`No balances by ${ctx.period.label}`)
-                : empty('No balances to show yet', ADD_BALANCES);
+                ? empty(I18N.t('No balances by {period}', { period: ctx.period.label }))
+                : empty(I18N.t('No balances to show yet'), ADD_BALANCES);
             return;
         }
         const columns = data.columns || [];
         const sumType = (type) => columns.filter((c) => c.type === type).reduce((s, c) => s + (curr[c.key] ?? 0), 0);
         const raw = [
-            { label: 'Investments', type: 'investment', signed: sumType('investment') },
-            { label: 'Cash',        type: 'cash',       signed: sumType('cash') },
-            { label: 'Retirement',  type: 'retirement', signed: sumType('retirement') },
-            { label: 'Debt',        type: 'debt',       signed: -sumType('debt') },
+            { label: I18N.t('Investments'), type: 'investment', signed: sumType('investment') },
+            { label: I18N.t('Cash'),        type: 'cash',       signed: sumType('cash') },
+            { label: I18N.t('Retirement'),  type: 'retirement', signed: sumType('retirement') },
+            { label: I18N.t('Debt'),        type: 'debt',       signed: -sumType('debt') },
         ];
         // Magnitudes: a debt of 12k carries the same weight as 12k of assets.
         const slices = raw.map((s) => ({
@@ -503,13 +506,13 @@
             href: BALANCE_SHEET_HREF,
         })).filter((s) => s.value > 0);
         if (slices.length === 0) {
-            host.innerHTML = empty('All balances are zero', { label: 'Edit balances', href: BALANCE_SHEET_HREF });
+            host.innerHTML = empty(I18N.t('All balances are zero'), { label: I18N.t('Edit balances'), href: BALANCE_SHEET_HREF });
             return;
         }
         // Assets minus debt at the shown month: Net Worth's sign convention.
         const net = raw.reduce((t, s) => t + s.signed, 0);
         // ECharts' Doughnut Chart with Rounded Corner (donut.js `rounded`).
-        renderRing(host, ctx, { slices, centerLabel: 'Net', centerValue: fmtValue(net), linkHint: 'open the Balance Sheet', rounded: true });
+        renderRing(host, ctx, { slices, centerLabel: I18N.t('Net'), centerValue: fmtValue(net), linkHint: I18N.t('Click to open the Balance Sheet'), rounded: true });
     }
 
     // The ring keeps its biggest categories and folds the rest into one slice,
@@ -521,8 +524,8 @@
         const slice = sliceStatement(ctx.data, slotsOf(period));
         if (slice.categories.length === 0) {
             host.innerHTML = period.isCurrentMonth
-                ? empty('No spending this month yet', ADD_TRANSACTIONS)
-                : empty(`Nothing in ${period.label}`);
+                ? empty(I18N.t('No spending this month yet'), ADD_TRANSACTIONS)
+                : empty(I18N.t('Nothing in {period}', { period: period.label }));
             return;
         }
         const ranked = [...slice.categories].sort((a, b) => b.total - a.total);
@@ -533,13 +536,13 @@
         const rest = ranked.slice(shown.length);
         if (rest.length) {
             slices.push({
-                label: 'Other', value: rest.reduce((s, c) => s + c.total, 0),
+                label: I18N.t('Other'), value: rest.reduce((s, c) => s + c.total, 0),
                 color: paint(COLOR.neutral), href: ledgerHref(period, { type: 'expense' }),
             });
         }
         for (const s of slices) s.valueText = fmtValue(s.value);
         const total = slices.reduce((s, x) => s + x.value, 0);
-        renderRing(host, ctx, { slices, centerLabel: 'Spent', centerValue: fmtValue(total), linkHint: 'view transactions' });
+        renderRing(host, ctx, { slices, centerLabel: I18N.t('Spent'), centerValue: fmtValue(total), linkHint: I18N.t('Click to view transactions') });
     }
 
     // ─── Spending ────────────────────────────────────────────────────────────
@@ -550,7 +553,7 @@
         return [...slice.categories].sort((a, b) => b.total - a.total).map((c) => {
             const points = [];
             for (const s of slots) {
-                const cells = ((data.entries || {})[String(s.year)] || {})[MONTHS[s.monthIdx]] || {};
+                const cells = ((data.entries || {})[String(s.year)] || {})[MONTH_KEYS[s.monthIdx]] || {};
                 if (typeof cells[c.key] === 'number' && cells[c.key] > 0) points.push({ year: s.year, monthIdx: s.monthIdx, value: cells[c.key] });
             }
             return { label: c.name, color: catColor(c.key), points };
@@ -562,7 +565,7 @@
         const slots = slotsOf(period);
         const series = spendingSeries(ctx.data, slots);
         if (series.length === 0) {
-            host.innerHTML = empty(`Nothing in ${period.label}`, ADD_TRANSACTIONS);
+            host.innerHTML = empty(I18N.t('Nothing in {period}', { period: period.label }), ADD_TRANSACTIONS);
             return;
         }
         const { plot } = chartBody(host);
@@ -595,7 +598,7 @@
     function fillList(list, items, fits, rowHtml, more) {
         const overflow = items.length > fits;
         const shown = overflow ? items.slice(0, Math.max(1, fits - 1)) : items;
-        const moreLabel = more.label || `${items.length - shown.length} more`;
+        const moreLabel = more.label || I18N.t('{n} more', { n: I18N.count(items.length - shown.length) });
         list.innerHTML = shown.map(rowHtml).join('')
             + (overflow ? `<a class="dash-more" href="${escapeHtml(more.href)}">${escapeHtml(moreLabel)}${Ant.icon('right')}</a>` : '');
     }
@@ -620,7 +623,7 @@
     /** A ledger row's category as its Tag, in the hue it wears in the ledger;
      *  none (or a locked Uncategorized bucket) is the warning tag. */
     const categoryTagHtml = (cat) => (!cat || cat.locked
-        ? '<span class="ant-tag ant-tag-warning dash-tag">Uncategorized</span>'
+        ? `<span class="ant-tag ant-tag-warning dash-tag">${I18N.t('Uncategorized')}</span>`
         : `<span class="ant-tag ant-tag-hue dash-tag" style="--ant-tag-hue:${Ant.categoryHue(cat.key)}">${escapeHtml(cat.name)}</span>`);
 
     /** 'YYYY-MM-DD' as a whole-day count, for day arithmetic without time zones. */
@@ -642,7 +645,7 @@
     const transferColumns = (data) => (data.columns || []).filter((c) => c.type === 'transfer');
 
     /** The month's statement cells, or null when the statement has no month there. */
-    const cellsAt = (data, slot) => ((data.entries || {})[String(slot.year)] || {})[MONTHS[slot.monthIdx]] || null;
+    const cellsAt = (data, slot) => ((data.entries || {})[String(slot.year)] || {})[MONTH_KEYS[slot.monthIdx]] || null;
 
     /** Total put away per month of the period. A month the statement has no
      *  cells for is left out rather than drawn as a zero. */
@@ -682,8 +685,8 @@
      *  set to Transfer, else just the period. */
     function savedEmpty(data, period) {
         return transferColumns(data).length === 0
-            ? empty('Nothing saved or invested yet', { label: 'Open transactions', href: '/transactions' })
-            : empty(`Nothing put away in ${period.label}`);
+            ? empty(I18N.t('Nothing saved or invested yet'), { label: I18N.t('Open transactions'), href: '/transactions' })
+            : empty(I18N.t('Nothing put away in {period}', { period: period.label }));
     }
 
     // ─── Savings Rate ────────────────────────────────────────────────────────
@@ -712,7 +715,7 @@
         const types = new Map(columns.map((c) => [c.key, c.type]));
         return slots.map((slot) => {
             let income = 0, transfers = 0;
-            const cells = ((data.entries || {})[String(slot.year)] || {})[MONTHS[slot.monthIdx]] || {};
+            const cells = ((data.entries || {})[String(slot.year)] || {})[MONTH_KEYS[slot.monthIdx]] || {};
             for (const [key, val] of Object.entries(cells)) {
                 if (typeof val !== 'number') continue;
                 if (types.get(key) === 'income') income += val;
@@ -739,16 +742,16 @@
                     axisPointer: { type: 'shadow', shadowStyle: { color: EChartKit.alpha(t.text, 0.04) } },
                     formatter: (params) => {
                         const m = months[params[0].dataIndex];
-                        const title = `${MONTHS[m.slot.monthIdx]} ${m.slot.year}`;
-                        if (m.rate === null) return EChartKit.tipHtml({ title, note: 'No income this month' });
+                        const title = I18N.t('{month} {year}', { month: MONTHS[m.slot.monthIdx], year: m.slot.year });
+                        if (m.rate === null) return EChartKit.tipHtml({ title, note: I18N.t('No income this month') });
                         return EChartKit.tipHtml({
                             title,
                             rows: [
-                                { color, name: 'Saved', value: pctText(m.rate) },
-                                { name: 'Put away', value: fmtValue(m.transfers) },
-                                { name: 'Income', value: fmtValue(m.income) },
+                                { color, name: I18N.t('Saved'), value: pctText(m.rate) },
+                                { name: I18N.t('Put away'), value: fmtValue(m.transfers) },
+                                { name: I18N.t('Income'), value: fmtValue(m.income) },
                             ],
-                            note: m.rate >= goal ? '' : `Under the ${goalText(goal)} goal`,
+                            note: m.rate >= goal ? '' : I18N.t('Under the {goal} goal', { goal: goalText(goal) }),
                         });
                     },
                 }),
@@ -770,7 +773,7 @@
                         lineStyle: { color: t.textSecondary, type: [4, 4], width: 1 },
                         label: {
                             position: 'insideEndTop',
-                            formatter: `Goal ${goalText(goal)}`,
+                            formatter: I18N.t('Goal {goal}', { goal: goalText(goal) }),
                             color: t.textSecondary,
                             fontFamily: t.font,
                             fontSize: t.fontSize,
@@ -802,8 +805,9 @@
         const ticks = ChartMath.niceTicks(lo <= 0 || lo < span * 0.5 ? Math.min(0, lo) : lo, Math.max(0, hi), 4);
         const domain = d.domain || { start: past[0].date, end: future[future.length - 1].date };
         const ms = (iso) => isoDay(iso) * 86400000;
-        const tip = (p) => (p.anchor ? `Today: ${fmtValue(p.balance)}`
-            : `${p.projected ? 'Projected week' : 'Week'} of ${p.label}: ${fmtValue(p.balance)}`);
+        const tip = (p) => (p.anchor ? I18N.t('Today: {amount}', { amount: fmtValue(p.balance) })
+            : p.projected ? I18N.t('Projected week of {week}: {amount}', { week: p.label, amount: fmtValue(p.balance) })
+                : I18N.t('Week of {week}: {amount}', { week: p.label, amount: fmtValue(p.balance) }));
 
         EChartKit.mount(plot, (t) => {
             const color = paint(COLOR.primary);
@@ -837,7 +841,7 @@
                 silent: true,
                 symbol: 'none',
                 lineStyle: { color: t.textTertiary, type: [3, 3], width: 1 },
-                label: { position: 'end', formatter: 'Today', color: t.textSecondary, fontFamily: t.font, fontSize: t.fontSize },
+                label: { position: 'end', formatter: I18N.t('Today'), color: t.textSecondary, fontFamily: t.font, fontSize: t.fontSize },
                 data: [{ xAxis: ms(anchor.date) }],
             };
             return {
@@ -871,7 +875,7 @@
     /** "Today", "Tomorrow" or "In 9 days", counted from `today`. */
     const relativeDay = (iso, today) => {
         const n = isoDay(iso) - isoDay(today);
-        return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`;
+        return n === 0 ? I18N.t('Today') : n === 1 ? I18N.t('Tomorrow') : I18N.t('In {n} days', { n });
     };
 
     /** Monday or Sunday, as Settings has it (the ledger's date panel reads it
@@ -891,21 +895,22 @@
         const length = new Date(y, m + 1, 0).getDate();
         const prefix = `${y}-${pad2(m + 1)}-`;
         const due = new Set(bills.filter((b) => b.date.startsWith(prefix)).map((b) => Number(b.date.slice(8))));
-        const names = monday ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+        const sunFirst = Array.from({ length: 7 }, (_, i) => I18N.weekdayNarrow(i));
+        const names = monday ? sunFirst.slice(1).concat(sunFirst[0]) : sunFirst;
         let cells = names.map((d) => `<span class="dash-cal-dow">${d}</span>`).join('');
         cells += '<span></span>'.repeat(lead);
         for (let d = 1; d <= length; d++) {
             const cls = `${due.has(d) ? ' is-due' : ''}${d === start.getDate() ? ' is-today' : ''}`;
             cells += `<span class="dash-cal-day${cls}">${d}</span>`;
         }
-        return `<div class="dash-cal" aria-hidden="true"><div class="dash-cal-title">${MONTHS[m]} ${y}</div><div class="dash-cal-grid">${cells}</div></div>`;
+        return `<div class="dash-cal" aria-hidden="true"><div class="dash-cal-title">${I18N.t('{month} {year}', { month: MONTHS[m], year: y })}</div><div class="dash-cal-grid">${cells}</div></div>`;
     }
 
     // ─── The cards ───────────────────────────────────────────────────────────
     const TYPES = {
         networth: {
-            name: 'Net Worth', group: 'Overview',
-            info: 'Computed from the most recent entries in your Balance Sheet.',
+            name: I18N.t('Net Worth'), group: I18N.t('Overview'),
+            info: I18N.t('Computed from the most recent entries in your Balance Sheet.'),
             periods: TREND, period: YEAR_TO_DATE,
             sizes: { S: [3, 3], M: [4, 6], L: [6, 6], XL: [8, 7] }, min: [3, 3],
             defaults: {}, fields: [],
@@ -914,7 +919,7 @@
             render(host, ctx) {
                 const all = computeNetWorth(ctx.data);
                 if (all.length === 0) {
-                    host.innerHTML = empty('No net worth to chart yet', ADD_BALANCES);
+                    host.innerHTML = empty(I18N.t('No net worth to chart yet'), ADD_BALANCES);
                     return;
                 }
                 const points = inSlots(all, slotsOf(ctx.period));
@@ -926,7 +931,7 @@
                 if (points.length === 0) { host.innerHTML = head + empty('Nothing in this range'); return; }
                 const { plot } = chartBody(host, { head });
                 FinanceChart.renderArea(plot, {
-                    series: [{ label: 'Net Worth', color: paint(COLOR.primary), points }],
+                    series: [{ label: I18N.t('Net Worth'), color: paint(COLOR.primary), points }],
                     slots: slotsOf(ctx.period),
                     centred: true,
                     animate: ctx.animate,
@@ -935,8 +940,8 @@
         },
 
         accounts: {
-            name: 'Account Balances', group: 'Overview',
-            info: 'Month-end balances from the Balance Sheet. Choose which accounts to chart with the chips; the gear hides accounts from the chips.',
+            name: I18N.t('Account Balances'), group: I18N.t('Overview'),
+            info: I18N.t('Month-end balances from the Balance Sheet. Choose which accounts to chart with the chips; the gear hides accounts from the chips.'),
             periods: TREND, period: YEAR_TO_DATE,
             sizes: { S: [3, 5], M: [4, 6], L: [6, 6], XL: [8, 7] }, min: [3, 4],
             // hidden: accounts left out of the chips (the gear). plotted: the
@@ -945,9 +950,9 @@
             uses: ['balance'],
             load: (ctx) => ctx.hub.store('balance'),
             gear: {
-                title: 'Choose accounts',
-                label: 'Choose accounts for this chart',
-                heading: 'Accounts on this chart',
+                title: I18N.t('Choose accounts'),
+                label: I18N.t('Choose accounts for this chart'),
+                heading: I18N.t('Accounts on this chart'),
                 options: (ctx) => (ctx.data.columns || []).map((c) => ({
                     key: c.key, label: c.label, on: !(ctx.card.settings.hidden || []).includes(c.key),
                 })),
@@ -970,7 +975,7 @@
                 const data = ctx.data;
                 const columns = data.columns || [];
                 if (columns.length === 0) {
-                    host.innerHTML = empty('No accounts to compare yet', ADD_BALANCES);
+                    host.innerHTML = empty(I18N.t('No accounts to compare yet'), ADD_BALANCES);
                     return;
                 }
                 const hidden = new Set(ctx.card.settings.hidden || []);
@@ -985,15 +990,15 @@
                 const series = offered.filter((c) => plotted.has(c.key)).map((c) => ({
                     label: c.label, color: colors.get(c.key), points: inSlots(columnPoints(data, c.key), slots),
                 }));
-                if (!series.some((s) => s.points.length)) { host.innerHTML = chips + empty('Nothing in this range'); return; }
+                if (!series.some((s) => s.points.length)) { host.innerHTML = chips + empty(I18N.t('Nothing in this range')); return; }
                 const { plot } = chartBody(host, { head: chips });
                 lineChart(plot, series, slots, ctx.animate);
             },
         },
 
         incomeExpenses: {
-            name: 'Income & Expenses', group: 'Cash flow',
-            info: 'Monthly totals from the Cash Flow statement. Transfers between your own accounts are never counted as either.',
+            name: I18N.t('Income & Expenses'), group: I18N.t('Cash flow'),
+            info: I18N.t('Monthly totals from the Cash Flow statement. Transfers between your own accounts are never counted as either.'),
             periods: TREND, period: YEAR_TO_DATE,
             sizes: { S: [3, 5], M: [4, 6], L: [6, 6], XL: [12, 6] }, min: [3, 4],
             // hidden: the series switched off on the card's chips.
@@ -1004,7 +1009,7 @@
             render(host, ctx) {
                 const all = incomeExpenseSeries(ctx.data);
                 if (!all.some((s) => s.points.length)) {
-                    host.innerHTML = empty('No income or expenses yet', OPEN_STATEMENTS);
+                    host.innerHTML = empty(I18N.t('No income or expenses yet'), OPEN_STATEMENTS);
                     return;
                 }
                 const hidden = new Set(ctx.card.settings.hidden || []);
@@ -1012,15 +1017,15 @@
                 const slots = slotsOf(ctx.period);
                 const visible = all.filter((s) => !hidden.has(s.label)).map((s) => ({ ...s, points: inSlots(s.points, slots) }));
                 if (visible.length === 0) { host.innerHTML = chips + empty('Nothing selected'); return; }
-                if (!visible.some((s) => s.points.length)) { host.innerHTML = chips + empty('Nothing in this range'); return; }
+                if (!visible.some((s) => s.points.length)) { host.innerHTML = chips + empty(I18N.t('Nothing in this range')); return; }
                 const { plot } = chartBody(host, { head: chips });
                 lineChart(plot, visible, slots, ctx.animate);
             },
         },
 
         cashflow: {
-            name: 'Monthly Cash Flow', group: 'Cash flow',
-            info: 'Where the shown month’s money went: income, expenses and transfers from your transactions ledger. Transfers are money moved to your own savings or brokerage accounts, neither income nor spending.',
+            name: I18N.t('Monthly Cash Flow'), group: I18N.t('Cash flow'),
+            info: I18N.t('Where the shown month’s money went: income, expenses and transfers from your transactions ledger. Transfers are money moved to your own savings or brokerage accounts, neither income nor spending.'),
             periods: ['month'], period: THIS_MONTH,
             sizes: { S: [3, 5], M: [4, 6], L: [6, 5], XL: [8, 6] }, min: [3, 4],
             defaults: {}, fields: [],
@@ -1030,7 +1035,7 @@
                 const { period } = ctx;
                 const month = sliceStatement(ctx.data, slotsOf(period));
                 if (!Object.values(month.totals).some((v) => v > 0)) {
-                    host.innerHTML = empty(period.isCurrentMonth ? 'No activity this month yet' : `Nothing in ${period.label}`, OPEN_STATEMENTS);
+                    host.innerHTML = empty(period.isCurrentMonth ? I18N.t('No activity this month yet') : I18N.t('Nothing in {period}', { period: period.label }), OPEN_STATEMENTS);
                     return;
                 }
                 host.innerHTML = cashflowHtml(month, period);
@@ -1039,8 +1044,8 @@
         },
 
         balances: {
-            name: 'Breakdown', group: 'Overview',
-            info: 'How your Balance Sheet splits across account types in the shown month: cash, investment, retirement and debt. Each account contributes its most recent balance from that month or earlier, carried forward until you record a newer one.',
+            name: I18N.t('Breakdown'), group: I18N.t('Overview'),
+            info: I18N.t('How your Balance Sheet splits across account types in the shown month: cash, investment, retirement and debt. Each account contributes its most recent balance from that month or earlier, carried forward until you record a newer one.'),
             // A snapshot: one month, as of its end.
             periods: ['month'], period: THIS_MONTH,
             sizes: { S: [3, 5], M: [4, 6], L: [6, 6] }, min: [3, 4],
@@ -1052,8 +1057,8 @@
         },
 
         spending: {
-            name: 'Spending', group: 'Spending',
-            info: 'What you’ve spent each month, stacked by category, from your transactions ledger.',
+            name: I18N.t('Spending'), group: I18N.t('Spending'),
+            info: I18N.t('What you’ve spent each month, stacked by category, from your transactions ledger.'),
             periods: TREND, period: YEAR_TO_DATE,
             sizes: { S: [3, 5], M: [4, 6], L: [6, 6], XL: [8, 6] }, min: [3, 4],
             defaults: {}, fields: [],
@@ -1063,8 +1068,8 @@
         },
 
         monthlySpending: {
-            name: 'Monthly Spending', group: 'Spending',
-            info: 'How the shown month’s spending splits across categories, from your transactions ledger.',
+            name: I18N.t('Monthly Spending'), group: I18N.t('Spending'),
+            info: I18N.t('How the shown month’s spending splits across categories, from your transactions ledger.'),
             periods: ['month'], period: THIS_MONTH,
             sizes: { S: [3, 5], M: [4, 6], L: [6, 6] }, min: [3, 4],
             defaults: {}, fields: [],
@@ -1076,8 +1081,8 @@
 
         // ─── Cards new with the customizable Dashboard ───────────────────────
         budgets: {
-            name: 'Budgets', group: 'Spending',
-            info: 'Each budgeted category against its target for the period: a month’s target, times the months shown. Money put away is drawn in blue and never graded.',
+            name: I18N.t('Budgets'), group: I18N.t('Spending'),
+            info: I18N.t('Each budgeted category against its target for the period: a month’s target, times the months shown. Money put away is drawn in blue and never graded.'),
             periods: SPAN, period: THIS_MONTH,
             sizes: { S: [3, 5], M: [4, 7], L: [6, 7] }, min: [3, 4],
             defaults: {}, fields: [],
@@ -1104,7 +1109,7 @@
                         return { key: c.key, label: c.label, target, actual, away, used: actual / target, over: !away && actual > target };
                     });
                 if (rows.length === 0) {
-                    host.innerHTML = empty('No budgets set', { label: 'Open Budgets', href: '/budgets' });
+                    host.innerHTML = empty(I18N.t('No budgets set'), { label: I18N.t('Open Budgets'), href: '/budgets' });
                     return;
                 }
                 rows.sort((a, b) => b.used - a.used || a.label.localeCompare(b.label));
@@ -1116,8 +1121,9 @@
                 const { list, fits } = listBody(host, { head, rowH: 48 });
                 fillList(list, rows, fits, (r) => {
                     const color = r.away ? COLOR.transfer : r.over ? COLOR.expense : COLOR.primary;
-                    const of = `${formatCurrency(r.actual)} of ${formatCurrency(r.target)}`;
-                    const tip = r.away ? `${r.label}: ${of} put away` : r.over ? `${r.label}: ${of}, over budget` : `${r.label}: ${of}`;
+                    const vars = { name: r.label, actual: formatCurrency(r.actual), target: formatCurrency(r.target) };
+                    const tip = r.away ? I18N.t('{name}: {actual} of {target} put away', vars)
+                        : r.over ? I18N.t('{name}: {actual} of {target}, over budget', vars) : I18N.t('{name}: {actual} of {target}', vars);
                     return `<a class="dash-row dash-row-budget" href="${escapeHtml(ledgerHref(ctx.period, { cat: r.key }))}" aria-label="${escapeHtml(tip)}">
                         <span class="dash-row-line">
                             <span class="dash-row-title">${escapeHtml(r.label)}</span>
@@ -1129,12 +1135,12 @@
         },
 
         savingsRate: {
-            name: 'Savings Rate', group: 'Cash flow',
-            info: 'The share of income you moved into your own savings or brokerage accounts, across every transfer category.',
+            name: I18N.t('Savings Rate'), group: I18N.t('Cash flow'),
+            info: I18N.t('The share of income you moved into your own savings or brokerage accounts, across every transfer category.'),
             periods: ['month', 'm3', 'm6', 'ytd', 'y1'], period: YEAR_TO_DATE,
             sizes: { S: [3, 3], M: [4, 5], L: [6, 5], XL: [8, 6] }, min: [3, 3],
             defaults: { goal: SAVINGS_GOAL_DEFAULT },
-            fields: [{ key: 'goal', label: 'Savings goal', type: 'percent', min: SAVINGS_GOAL_MIN, max: SAVINGS_GOAL_MAX }],
+            fields: [{ key: 'goal', label: I18N.t('Savings goal'), type: 'percent', min: SAVINGS_GOAL_MIN, max: SAVINGS_GOAL_MAX }],
             uses: ['ie'],
             load: (ctx) => ctx.hub.store('ie'),
             render(host, ctx) {
@@ -1143,13 +1149,13 @@
                 const transfers = months.reduce((s, m) => s + m.transfers, 0);
                 if (income <= 0) {
                     const anything = Object.keys(ctx.data.entries || {}).length > 0;
-                    host.innerHTML = !anything ? empty('No income or expenses yet', OPEN_STATEMENTS)
-                        : empty(ctx.period.isCurrentMonth ? 'No income this month yet' : `No income in ${ctx.period.label}`);
+                    host.innerHTML = !anything ? empty(I18N.t('No income or expenses yet'), OPEN_STATEMENTS)
+                        : empty(ctx.period.isCurrentMonth ? I18N.t('No income this month yet') : I18N.t('No income in {period}', { period: ctx.period.label }));
                     return;
                 }
                 const goal = savingsGoal(ctx.card.settings.goal);
                 const head = figureHtml(escapeHtml(pctText(transfers / income)),
-                    `Goal ${escapeHtml(goalText(goal))} · ${escapeHtml(fmtValue(transfers))} put away`);
+                    I18N.t('Goal {goal} · {amount} put away', { goal: escapeHtml(goalText(goal)), amount: escapeHtml(fmtValue(transfers)) }));
                 // A single month, or a card sized down to a tile, is the figure alone.
                 if (months.length === 1 || ctx.h < 150) { host.innerHTML = head; return; }
                 const { plot } = chartBody(host, { head });
@@ -1158,8 +1164,8 @@
         },
 
         savedInvested: {
-            name: 'Saved & Invested', group: 'Cash flow',
-            info: 'How much you moved into your own savings and investment accounts each month. Any category set to Transfer counts. Money moved this way is never counted as spending, so this is where it is reported.',
+            name: I18N.t('Saved & Invested'), group: I18N.t('Cash flow'),
+            info: I18N.t('How much you moved into your own savings and investment accounts each month. Any category set to Transfer counts. Money moved this way is never counted as spending, so this is where it is reported.'),
             periods: TREND, period: YEAR_TO_DATE,
             sizes: { S: [3, 3], M: [4, 6], L: [6, 6], XL: [8, 6] }, min: [3, 3],
             defaults: {}, fields: [],
@@ -1170,22 +1176,22 @@
                 const points = savedPoints(ctx.data, slotsOf(period));
                 const total = points.reduce((sum, p) => sum + p.value, 0);
                 if (!(total > 0)) { host.innerHTML = savedEmpty(ctx.data, period); return; }
-                const head = figureHtml(escapeHtml(fmtValue(total)), 'put away');
+                const head = figureHtml(escapeHtml(fmtValue(total)), I18N.t('put away'));
                 // A card sized down to a tile is the figure alone.
                 if (ctx.h < 150) { host.innerHTML = head; return; }
                 const { plot } = chartBody(host, { head });
                 // zeroBase: the line is read against the zero-based stack on the
                 // by-account card, so both share one floor.
                 FinanceChart.render(plot, {
-                    series: [{ label: 'Saved & invested', color: paint(COLOR.transfer), points }],
+                    series: [{ label: I18N.t('Saved & invested'), color: paint(COLOR.transfer), points }],
                     slots: slotsOf(period), zeroBase: true, centred: true, dots: false, animate: ctx.animate,
                 });
             },
         },
 
         savedByAccount: {
-            name: 'Saved & Invested by Account', group: 'Cash flow',
-            info: 'The same months split by which of your accounts the money went into, one band per Transfer row of the Cash Flow statement, so the columns add up to the Saved & Invested card.',
+            name: I18N.t('Saved & Invested by Account'), group: I18N.t('Cash flow'),
+            info: I18N.t('The same months split by which of your accounts the money went into, one band per Transfer row of the Cash Flow statement, so the columns add up to the Saved & Invested card.'),
             periods: TREND, period: YEAR_TO_DATE,
             sizes: { S: [3, 5], M: [4, 6], L: [6, 6], XL: [8, 6] }, min: [3, 4],
             defaults: {}, fields: [],
@@ -1202,8 +1208,8 @@
         },
 
         merchants: {
-            name: 'Top Merchants', group: 'Spending',
-            info: 'Where the period’s spending went, by merchant, each bar in its main category’s colour. Click one to see its transactions.',
+            name: I18N.t('Top Merchants'), group: I18N.t('Spending'),
+            info: I18N.t('Where the period’s spending went, by merchant, each bar in its main category’s colour. Click one to see its transactions.'),
             periods: SPAN, period: THIS_MONTH,
             sizes: { S: [3, 5], M: [4, 6], L: [6, 6] }, min: [3, 4],
             defaults: {}, fields: [],
@@ -1220,16 +1226,16 @@
                 const merchants = (ctx.data && ctx.data.merchants) || [];
                 if (merchants.length === 0) {
                     host.innerHTML = period.isCurrentMonth
-                        ? empty('No spending this month yet', ADD_TRANSACTIONS)
-                        : empty(`Nothing in ${period.label}`);
+                        ? empty(I18N.t('No spending this month yet'), ADD_TRANSACTIONS)
+                        : empty(I18N.t('Nothing in {period}', { period: period.label }));
                     return;
                 }
                 const spent = ctx.data.total || 0;
                 const max = merchants[0].total || 1;
                 const { list, fits } = listBody(host, { rowH: 44 });
                 fillList(list, merchants, fits, (m) => {
-                    const share = spent > 0 ? `, ${pctText(m.total / spent)} of spending` : '';
-                    const tip = `${m.name}: ${m.count} transaction${m.count === 1 ? '' : 's'}${share}`;
+                    const share = spent > 0 ? `, ${I18N.t('{percent} of spending', { percent: pctText(m.total / spent) })}` : '';
+                    const tip = `${I18N.tn(m.count, '{name}: {n} transaction', '{name}: {n} transactions', { name: m.name, n: I18N.count(m.count) })}${share}`;
                     const inner = `${merchantAvatarHtml(m.name)}<span class="dash-row-main">
                         <span class="dash-row-line"><span class="dash-row-title">${escapeHtml(m.name)}</span>
                         <span class="dash-row-amt">${escapeHtml(fmtValue(m.total))}</span></span>
@@ -1243,7 +1249,7 @@
         },
 
         transactions: {
-            name: 'Recent Transactions', group: 'Spending',
+            name: I18N.t('Recent Transactions'), group: I18N.t('Spending'),
             // The newest rows, whatever their date: no period picker or link.
             noPeriod: true,
             periods: SPAN, period: { preset: 'm3', month: null },
@@ -1251,8 +1257,8 @@
             defaults: { show: 'all' },
             // In the header, as Ant's Segmented: [value, label, what it shows].
             fields: [{
-                key: 'show', label: 'Show', inline: true,
-                options: [['all', 'All', 'All transactions'], ['expense', 'Out', 'Expenses only'], ['income', 'In', 'Income only']],
+                key: 'show', label: I18N.t('Show'), inline: true,
+                options: [['all', I18N.t('All'), I18N.t('All transactions')], ['expense', I18N.t('Out'), I18N.t('Expenses only')], ['income', I18N.t('In'), I18N.t('Income only')]],
             }],
             skeleton: 'rows',
             uses: [],
@@ -1265,8 +1271,8 @@
                 const rows = all.filter((t) => show === 'all' || t.tx_type === show);
                 if (rows.length === 0) {
                     host.innerHTML = all.length
-                        ? empty(show === 'income' ? 'No recent income' : 'No recent expenses')
-                        : empty('No transactions yet', ADD_TRANSACTIONS);
+                        ? empty(show === 'income' ? I18N.t('No recent income') : I18N.t('No recent expenses'))
+                        : empty(I18N.t('No transactions yet'), ADD_TRANSACTIONS);
                     return;
                 }
                 const cats = new Map((ctx.data.categories || []).map((c) => [c.id, c]));
@@ -1281,16 +1287,16 @@
                             <span class="dash-row-title" title="${escapeHtml(label)}">${escapeHtml(label)}</span>${categoryTagHtml(cat)}${txAmountHtml(t.tx_type, t.amount)}</div>`
                         : `<div class="dash-row dash-row-tx">${merchantAvatarHtml(label)}<span class="dash-row-main">
                             <span class="dash-row-title" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
-                            <span class="dash-row-sub">${date} · ${escapeHtml(cat && !cat.locked ? cat.name : 'Uncategorized')}</span></span>${txAmountHtml(t.tx_type, t.amount)}</div>`;
+                            <span class="dash-row-sub">${date} · ${escapeHtml(cat && !cat.locked ? cat.name : I18N.t('Uncategorized'))}</span></span>${txAmountHtml(t.tx_type, t.amount)}</div>`;
                 // The response stops at TX_LIMIT rows, so past that the count of
                 // what was left out is not known and the link just opens them.
-                }, { href: '/transactions', label: all.length >= TX_LIMIT ? 'View all' : '' });
+                }, { href: '/transactions', label: all.length >= TX_LIMIT ? I18N.t('View all') : '' });
             },
         },
 
         upcoming: {
-            name: 'Upcoming Bills', group: 'Planning',
-            info: 'Expenses your recurring schedules expect in the coming days.',
+            name: I18N.t('Upcoming Bills'), group: I18N.t('Planning'),
+            info: I18N.t('Expenses your recurring schedules expect in the coming days.'),
             noLink: true,
             periods: ['d14', 'd30', 'd60'], period: { preset: 'd30', month: null },
             sizes: { S: [3, 5], M: [4, 6], L: [8, 6] }, min: [3, 4],
@@ -1324,14 +1330,15 @@
                 if (bills.length === 0) {
                     const schedules = ctx.data.some((page) => (page.series || []).length > 0);
                     host.innerHTML = schedules
-                        ? empty(`Nothing due in the ${period.short.toLowerCase()}`)
-                        : empty('No recurring bills yet', { label: 'Open Recurring', href: '/recurring' });
+                        ? empty({ d14: I18N.t('Nothing due in the next 14 days'), d60: I18N.t('Nothing due in the next 60 days') }[period.preset]
+                            || I18N.t('Nothing due in the next 30 days'))
+                        : empty(I18N.t('No recurring bills yet'), { label: I18N.t('Open Recurring'), href: '/recurring' });
                     return;
                 }
                 bills.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.amount - a.amount));
                 const total = bills.reduce((s, b) => s + b.amount, 0);
                 const head = ctx.h >= 170
-                    ? figureHtml(escapeHtml(fmtValue(total)), `${bills.length} bill${bills.length === 1 ? '' : 's'} due`) : '';
+                    ? figureHtml(escapeHtml(fmtValue(total)), I18N.tn(bills.length, '{n} bill due', '{n} bills due', { n: bills.length })) : '';
                 const tight = ctx.w < 340;
                 const calendar = ctx.w >= 540 && ctx.h >= 250 ? billCalendarHtml(bills, period.start) : '';
                 host.innerHTML = `${head}<div class="dash-bills">${calendar}<div class="dash-list" style="--dash-row-h:52px" data-list></div></div>`;
@@ -1340,7 +1347,7 @@
                 fillList(list, bills, fits, (b) => {
                     const name = names.get(b.key) || b.key;
                     const [, m, d] = b.date.split('-').map(Number);
-                    return `<a class="dash-row dash-row-bill${tight ? ' is-tight' : ''}" href="/recurring" aria-label="${escapeHtml(`${name}: ${formatCurrency(b.amount, true)}, ${relativeDay(b.date, from)}`)}">
+                    return `<a class="dash-row dash-row-bill${tight ? ' is-tight' : ''}" href="/recurring" aria-label="${escapeHtml(I18N.t('{name}: {amount}, {when}', { name, amount: formatCurrency(b.amount, true), when: relativeDay(b.date, from) }))}">
                         <span class="dash-datechip${b.date === from ? ' is-today' : ''}" aria-hidden="true"><span>${MONTHS_ABBR[m - 1]}</span><b>${d}</b></span>
                         ${tight ? '' : merchantAvatarHtml(name)}
                         <span class="dash-row-main"><span class="dash-row-title">${escapeHtml(name)}</span>
@@ -1351,8 +1358,8 @@
         },
 
         forecast: {
-            name: 'Balance Forecast', group: 'Planning',
-            info: 'Projects one account’s balance forward, week by week, from your typical income and spending over recent complete months.',
+            name: I18N.t('Balance Forecast'), group: I18N.t('Planning'),
+            info: I18N.t('Projects one account’s balance forward, week by week, from your typical income and spending over recent complete months.'),
             periods: ['f1', 'f3', 'f6'], period: { preset: 'f3', month: null },
             sizes: { S: [3, 4], M: [6, 5], L: [8, 6], XL: [12, 6] }, min: [3, 3],
             defaults: {}, fields: [],
@@ -1364,7 +1371,7 @@
                 const anything = series.length > 0
                     && ((d.history && d.history.length > 0) || (d.planned || []).length > 0 || !!d.start_balance);
                 if (!anything) {
-                    host.innerHTML = empty('Nothing to forecast yet', ADD_TRANSACTIONS);
+                    host.innerHTML = empty(I18N.t('Nothing to forecast yet'), ADD_TRANSACTIONS);
                     return;
                 }
                 const { summary } = d;
@@ -1374,7 +1381,7 @@
                 if (summary.belowZero && summary.lowest) {
                     head += `<div class="ant-alert ant-alert-error dash-alert" role="status">
                         <span class="ant-alert-icon">${Ant.icon('close-circle')}</span>
-                        <div class="ant-alert-content"><div class="ant-alert-message">Runs out of money the week of ${escapeHtml(summary.lowest.label)}, down to ${escapeHtml(fmtValue(summary.lowest.balance))}.</div></div>
+                        <div class="ant-alert-content"><div class="ant-alert-message">${I18N.t('Runs out of money the week of {week}, down to {amount}.', { week: escapeHtml(summary.lowest.label), amount: escapeHtml(fmtValue(summary.lowest.balance)) })}</div></div>
                     </div>`;
                 }
                 if (ctx.h < 150) { host.innerHTML = head; return; }
@@ -1437,7 +1444,7 @@
     const thumbHtml = (type) => `<svg class="dash-thumb" viewBox="0 0 120 72" aria-hidden="true">${THUMBS[type] || ''}</svg>`;
 
     // The widget Drawer's groups, in the order they list.
-    const GROUPS = ['Overview', 'Cash flow', 'Spending', 'Planning'].map((name) => ({
+    const GROUPS = [I18N.t('Overview'), I18N.t('Cash flow'), I18N.t('Spending'), I18N.t('Planning')].map((name) => ({
         name,
         types: Object.keys(TYPES).filter((type) => TYPES[type].group === name),
     }));
@@ -1448,7 +1455,7 @@
     // A card here is { type, x, y, w, h, period?, settings? }; the page fills in
     // the id and anything left out from the card's own definition.
     const OVERVIEW = {
-        name: 'Overview',
+        name: I18N.t('Overview'),
         cards: [
             { type: 'networth', x: 0, y: 0, w: 4, h: 6 },
             { type: 'spending', x: 4, y: 0, w: 4, h: 6 },

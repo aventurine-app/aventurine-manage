@@ -50,7 +50,7 @@
     /** A write that did not reach the database is data loss unless it is
      *  reported: the value is on screen but was never stored. */
     function reportSaveFailure() {
-        Ant.message.error("Couldn't save your change — it hasn't been stored.");
+        Ant.message.error(I18N.t("Couldn't save your change — it hasn't been stored."));
     }
 
     // ─── API ────────────────────────────────────────────────────────────────
@@ -131,16 +131,18 @@
         const now = thisMonthIndex();
         const cells = (month) => columns.map((c) => `<td class="data-cell"><input type="text"
             class="stmt-input" inputmode="decimal" data-month="${month}" data-col="${escapeHtml(c.key)}"
-            aria-label="${escapeHtml(c.label)}, ${month} ${year}"></td>`).join('');
+            aria-label="${escapeHtml(c.label)}, ${I18N.t('{month} {year}', { month: I18N.monthLong(MONTHS.indexOf(month)), year })}"></td>`).join('');
+        // MONTHS are the data's keys (English); the row names the month in the
+        // app's language.
         const rows = MONTHS.map((month, i) => `
             <tr${monthIndex(year, i) > now ? ' class="stmt-future"' : ''}>
-                <th class="stmt-month stmt-fixed-start" scope="row">${month}</th>
+                <th class="stmt-month stmt-fixed-start" scope="row">${I18N.monthLong(i)}</th>
                 ${cells(month)}
                 <td class="stmt-summary stmt-fixed-end"></td>
             </tr>`).join('');
         const totals = !ctx.includeTotals ? '' : `
             <tfoot><tr class="stmt-total">
-                <th class="stmt-month stmt-fixed-start" scope="row">Total</th>
+                <th class="stmt-month stmt-fixed-start" scope="row">${I18N.t('Total')}</th>
                 ${columns.map((c) => `<td class="stmt-total-cell" data-total-col="${escapeHtml(c.key)}"></td>`).join('')}
                 <td class="stmt-summary stmt-fixed-end"></td>
             </tr></tfoot>`;
@@ -149,7 +151,7 @@
                 <table class="ant-table stmt-grid">
                     <thead>
                         <tr>
-                            <th class="stmt-month stmt-fixed-start" rowspan="2" scope="col">Month</th>
+                            <th class="stmt-month stmt-fixed-start" rowspan="2" scope="col">${I18N.t('Month')}</th>
                             ${groups.map((g) => `<th class="stmt-group" colspan="${g.columns.length}" scope="colgroup"
                                 data-type="${g.key}">${escapeHtml(g.label)}</th>`).join('')}
                             <th class="stmt-summary stmt-fixed-end" rowspan="2" scope="col">${ctx.summaryHead}</th>
@@ -261,8 +263,8 @@
     function revertButton(computed) {
         const amount = formatCurrency(computed);
         return `<button type="button" class="ant-btn ant-btn-text ant-btn-sm ant-btn-icon-only stmt-revert"
-            data-tip="Typed over. From transactions: ${escapeHtml(amount)}. Click to use that instead."
-            aria-label="Use ${escapeHtml(amount)} from transactions">${Ant.icon('undo')}</button>`;
+            data-tip="${I18N.t('Typed over. From transactions: {amount}. Click to use that instead.', { amount: escapeHtml(amount) })}"
+            aria-label="${I18N.t('Use {amount} from transactions', { amount: escapeHtml(amount) })}">${Ant.icon('undo')}</button>`;
     }
 
     /** Sync a cell's value, colour and ↺ to the layers. `flash` fades in a
@@ -302,8 +304,8 @@
         } catch {
             return;   // no storage: skip the hint rather than repeat it forever
         }
-        Ant.message.info('This cell now holds your value and won’t update from transactions. '
-            + 'Clear it to return to the figure from transactions.', { duration: 8000 });
+        Ant.message.info(I18N.t('This cell now holds your value and won’t update from transactions. '
+            + 'Clear it to return to the figure from transactions.'), { duration: 8000 });
     }
 
     // ─── Summaries ──────────────────────────────────────────────────────────

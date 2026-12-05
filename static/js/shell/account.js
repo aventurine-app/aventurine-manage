@@ -50,32 +50,32 @@
     const errorText   = section.querySelector('[data-account-error]');
 
     const ERRORS = {
-        offline:       'Couldn’t reach Aventurine. Check your internet connection and try again.',
-        server:        'Something went wrong on our side. Try again in a few minutes.',
-        rate_limited:  'Too many tries. Wait a minute and try again.',
-        invalid_email: 'Enter a valid email address.',
-        invalid_code:  'That code didn’t work. Check it and try again, or ask for a new one.',
-        bad_license:   'This version of Aventurine Manage can’t read your license. Update the app and try again.',
+        offline:       I18N.t('Couldn’t reach Aventurine. Check your internet connection and try again.'),
+        server:        I18N.t('Something went wrong on our side. Try again in a few minutes.'),
+        rate_limited:  I18N.t('Too many tries. Wait a minute and try again.'),
+        invalid_email: I18N.t('Enter a valid email address.'),
+        invalid_code:  I18N.t('That code didn’t work. Check it and try again, or ask for a new one.'),
+        bad_license:   I18N.t('This version of Aventurine Manage can’t read your license. Update the app and try again.'),
         // Asking for a code (the server says whether the address can sign in).
         // The trial and plans buttons sit just below on the sign-in page.
-        not_found:     (email) => `We couldn’t find a subscription for ${email}. Check that the spelling is identical to the address on your subscription receipt. If you’ve just subscribed, wait a minute and try again.`,
-        inactive:      (email) => `The subscription for ${email} has ended. You can start a new one from our plans.`,
+        not_found:     (email) => I18N.t('We couldn’t find a subscription for {email}. Check that the spelling is identical to the address on your subscription receipt. If you’ve just subscribed, wait a minute and try again.', { email }),
+        inactive:      (email) => I18N.t('The subscription for {email} has ended. You can start a new one from our plans.', { email }),
         // Manage (Paddle's customer portal).
-        no_billing:          'Your access is complimentary, so there’s no billing to manage.',
-        billing_unavailable: 'Couldn’t open your billing page just now. Try again in a few minutes.',
-        signed_out:          'This computer was signed out. Sign in again to manage your subscription.',
+        no_billing:          I18N.t('Your access is complimentary, so there’s no billing to manage.'),
+        billing_unavailable: I18N.t('Couldn’t open your billing page just now. Try again in a few minutes.'),
+        signed_out:          I18N.t('This computer was signed out. Sign in again to manage your subscription.'),
     };
 
     let pendingEmail = null;
     let current = null;
     let autoSubmitted = '';   // the last code auto-submitted (codeInput's input handler)
 
-    const longDate = (ms) => new Date(ms).toLocaleDateString(undefined, { dateStyle: 'long' });
+    const longDate = (ms) => new Date(ms).toLocaleDateString(I18N.locale, { dateStyle: 'long' });
 
     // `email` fills in the messages that name the address (not_found, inactive).
     function showError(code, email) {
         const message = code ? (ERRORS[code] || ERRORS.server) : '';
-        errorText.textContent = typeof message === 'function' ? message(email || 'this address') : message;
+        errorText.textContent = typeof message === 'function' ? message(email || I18N.t('this address')) : message;
         errorRow.hidden = !code;
     }
 
@@ -83,24 +83,26 @@
 
     // One sentence on the subscription, then when it was last confirmed.
     function describe(s) {
-        if (!s.email) return 'Checking your subscription…';
+        if (!s.email) return I18N.t('Checking your subscription…');
         let line;
         if (s.unlocked) {
-            const name = TIER_NAMES[s.tier] || 'Active';
-            if (s.status === 'complimentary') line = `${name}, complimentary.`;
-            else if (s.cancelsAt) line = `${name}, until ${longDate(s.cancelsAt)}. It won’t renew.`;
-            else if (s.status === 'past_due') line = `${name}. Your last payment didn’t go through, so Paddle will try again. Choose Manage to update your card.`;
-            else if (s.status === 'trialing') line = s.renewsAt ? `${name}, free trial until ${longDate(s.renewsAt)}.` : `${name}, free trial.`;
-            else line = s.renewsAt ? `${name}. Renews on ${longDate(s.renewsAt)}.` : `${name}.`;
-            if (s.tier === 'basic') line += ' Aventurine Planner comes with Pro.';
+            const name = TIER_NAMES[s.tier] || I18N.t('Active');
+            if (s.status === 'complimentary') line = I18N.t('{name}, complimentary.', { name });
+            else if (s.cancelsAt) line = I18N.t('{name}, until {date}. It won’t renew.', { name, date: longDate(s.cancelsAt) });
+            else if (s.status === 'past_due') line = I18N.t('{name}. Your last payment didn’t go through, so Paddle will try again. Choose Manage to update your card.', { name });
+            else if (s.status === 'trialing') line = s.renewsAt
+                ? I18N.t('{name}, free trial until {date}.', { name, date: longDate(s.renewsAt) })
+                : I18N.t('{name}, free trial.', { name });
+            else line = s.renewsAt ? I18N.t('{name}. Renews on {date}.', { name, date: longDate(s.renewsAt) }) : `${name}.`;
+            if (s.tier === 'basic') line += ` ${I18N.t('Aventurine Planner comes with Pro.')}`;
         } else if (s.active) {
-            line = 'Not confirmed for 30 days. Connect to the internet and choose Check Now to open Aventurine Manage again.';
+            line = I18N.t('Not confirmed for 30 days. Connect to the internet and choose Check Now to open Aventurine Manage again.');
         } else {
-            line = 'No active subscription. Aventurine Manage needs a Basic or Pro subscription.';
+            line = I18N.t('No active subscription. Aventurine Manage needs a Basic or Pro subscription.');
         }
-        if (s.checking) return `${line} Checking…`;
-        if (s.error && s.unlocked) return `${line} Couldn’t check just now; this computer stays signed in until ${longDate(s.validUntil)}.`;
-        return `${line} Last checked ${longDate(s.checkedAt)}.`;
+        if (s.checking) return `${line} ${I18N.t('Checking…')}`;
+        if (s.error && s.unlocked) return `${line} ${I18N.t('Couldn’t check just now; this computer stays signed in until {date}.', { date: longDate(s.validUntil) })}`;
+        return `${line} ${I18N.t('Last checked {date}.', { date: longDate(s.checkedAt) })}`;
     }
 
     function render(s) {
@@ -115,7 +117,7 @@
             statusText.textContent = describe(s);
             if (checkBtn) {
                 checkBtn.disabled = s.checking;
-                checkBtn.textContent = s.checking ? 'Checking…' : checkLabel;
+                checkBtn.textContent = s.checking ? I18N.t('Checking…') : checkLabel;
             }
             // Complimentary and beta access was never billed by Paddle.
             if (manageBtn) manageBtn.hidden = s.status === 'complimentary';
@@ -159,7 +161,7 @@
             emailInput.focus();
             return;
         }
-        const result = await run(sendBtn, 'Sending…', () => license.requestCode(email), { quietError: 'too_many_codes', email });
+        const result = await run(sendBtn, I18N.t('Sending…'), () => license.requestCode(email), { quietError: 'too_many_codes', email });
         // Three codes in 10 minutes already: no new one, but the newest still
         // works, so go on to the code step and say so.
         if (!result.ok && result.error !== 'too_many_codes') {
@@ -169,15 +171,17 @@
         pendingEmail = email;
         autoSubmitted = '';
         if (result.error === 'too_many_codes') {
-            // The address in bold, built as nodes so it is never parsed as HTML.
+            // The address in bold, built as nodes so it is never parsed as HTML:
+            // the sentence is split at its {email} placeholder.
             const strong = document.createElement('strong');
             strong.textContent = email;
-            codeDesc.replaceChildren('We’ve already sent 3 codes to ', strong,
-                ' in the last 10 minutes. Enter the newest one, or wait a few minutes and ask again.');
+            const [before, after = ''] = I18N.t('We’ve already sent 3 codes to {email} in the last 10 minutes. '
+                + 'Enter the newest one, or wait a few minutes and ask again.').split('{email}');
+            codeDesc.replaceChildren(before, strong, after);
         } else if (result.sent) {
-            codeDesc.textContent = `We sent a 6-digit code to ${email}. It expires in 10 minutes. If it isn’t in your inbox, check your spam folder.`;
+            codeDesc.textContent = I18N.t('We sent a 6-digit code to {email}. It expires in 10 minutes. If it isn’t in your inbox, check your spam folder.', { email });
         } else {
-            codeDesc.textContent = `If ${email} has an active Aventurine subscription, a 6-digit code is on its way. It expires in 10 minutes.`;
+            codeDesc.textContent = I18N.t('If {email} has an active Aventurine subscription, a 6-digit code is on its way. It expires in 10 minutes.', { email });
         }
         codeInput.value = '';
         render(current || { signedIn: false });
@@ -192,10 +196,10 @@
             codeInput.focus();
             return;
         }
-        if ((await run(verifyBtn, 'Signing in…', () => license.verifyCode(pendingEmail, code))).ok) {
+        if ((await run(verifyBtn, I18N.t('Signing in…'), () => license.verifyCode(pendingEmail, code))).ok) {
             pendingEmail = null;
             codeInput.value = '';
-            UI.toast('Signed in to your Aventurine account.');
+            UI.toast(I18N.t('Signed in to your Aventurine account.'));
         }
     });
 
@@ -222,8 +226,8 @@
     });
 
     manageBtn?.addEventListener('click', async () => {
-        if ((await run(manageBtn, 'Opening…', () => license.openPortal())).ok) {
-            UI.toast('Your billing page opened in your browser.');
+        if ((await run(manageBtn, I18N.t('Opening…'), () => license.openPortal())).ok) {
+            UI.toast(I18N.t('Your billing page opened in your browser.'));
         }
     });
 
@@ -244,7 +248,7 @@
         try {
             await license.signOut();
             emailInput.value = '';
-            UI.toast('Signed out of your Aventurine account.');
+            UI.toast(I18N.t('Signed out of your Aventurine account.'));
         } catch (err) {
             console.error('[account] sign-out failed:', err);
             showError('server');
@@ -254,14 +258,14 @@
     pricingBtns.forEach(btn => btn.addEventListener('click', () => {
         license.openPricingPage().catch(err => {
             console.error('[account] opening the pricing page failed:', err);
-            UI.toast('Couldn’t open the pricing page.', { type: 'error' });
+            UI.toast(I18N.t('Couldn’t open the pricing page.'), { type: 'error' });
         });
     }));
 
     trialBtns.forEach(btn => btn.addEventListener('click', () => {
         license.openTrialPage().catch(err => {
             console.error('[account] opening the trial checkout failed:', err);
-            UI.toast('Couldn’t open the website.', { type: 'error' });
+            UI.toast(I18N.t('Couldn’t open the website.'), { type: 'error' });
         });
     }));
 

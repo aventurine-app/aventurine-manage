@@ -59,7 +59,7 @@
      *  in place of the figure and 'warning' a clock (met, but late), as the
      *  Goals stat cards do; 'exception' and 'warning' colour the bar. */
     const PROGRESS_ICONS = { success: 'check-circle', warning: 'clock' };
-    function progress(fraction, { status = 'normal', label = 'Progress' } = {}) {
+    function progress(fraction, { status = 'normal', label = I18N.t('Progress') } = {}) {
         const pct = Math.round(Math.min(1, Math.max(0, fraction)) * 100);
         const text = PROGRESS_ICONS[status] ? planIcon(PROGRESS_ICONS[status]) : `${pct}%`;
         const cls = status === 'warning' ? 'plan-progress-late' : `ant-progress-status-${status}`;
@@ -99,7 +99,7 @@
 
     /** A dropdown that shows one plan, shaped like a Select. The view fills
      *  .plan-pick-name and opens the plans' menu on [data-act="act"]. */
-    function planPick({ act = 'plan', id = '', label = 'Plan' }) {
+    function planPick({ act = 'plan', id = '', label = I18N.t('Plan') }) {
         return `<button class="field-select plan-pick" type="button" data-act="${esc(act)}" aria-haspopup="menu" aria-expanded="false"
                 aria-label="${esc(label)}"${id ? ` id="${esc(id)}"` : ''}>
             ${planIcon('file')}<span class="plan-pick-name"></span>${planIcon('caret-down')}</button>`;

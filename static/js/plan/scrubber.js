@@ -24,7 +24,7 @@
 
     root.innerHTML = `
         <div class="scrub-lane">
-            <div class="scrub-track" role="slider" tabindex="0" aria-label="Net worth over time" aria-valuemin="0">
+            <div class="scrub-track" role="slider" tabindex="0" aria-label="${I18N.t('Net worth over time')}" aria-valuemin="0">
                 <div class="scrub-plot" aria-hidden="true">
                     <div class="scrub-canvas"></div>
                     <span class="scrub-cursor"></span>
@@ -33,12 +33,12 @@
                 <span class="scrub-edge scrub-edge--start" aria-hidden="true"></span>
                 <span class="scrub-edge scrub-edge--end" aria-hidden="true"></span>
             </div>
-            <div class="scrub-pins" role="group" aria-label="Issues and payoffs by month"></div>
+            <div class="scrub-pins" role="group" aria-label="${I18N.t('Issues and payoffs by month')}"></div>
             <div class="scrub-tip" aria-hidden="true" hidden></div>
         </div>
         <div class="scrub-length">
-            <div class="ant-segmented ant-segmented-sm plan-chips" role="group" aria-label="Plan length">
-                ${LENGTHS.map((y) => `<button class="ant-segmented-item" type="button" data-years="${y}">${y}Y</button>`).join('')}
+            <div class="ant-segmented ant-segmented-sm plan-chips" role="group" aria-label="${I18N.t('Plan length')}">
+                ${LENGTHS.map((y) => `<button class="ant-segmented-item" type="button" data-years="${y}">${I18N.t('{n}Y', { n: y })}</button>`).join('')}
             </div>
         </div>`;
 
@@ -133,7 +133,7 @@
                     },
                 }],
             };
-        }, { animate: false, label: 'Net worth over time' });
+        }, { animate: false, label: I18N.t('Net worth over time') });
     }
 
     // ── Pins ───────────────────────────────────────────────────────────────

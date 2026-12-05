@@ -32,9 +32,9 @@
 
     const PREFS = { view: 'outlook-view', table: 'outlook-table' };
 
-    const VIEWS = [['worth', 'Net worth', 'chart-line'], ['flow', 'Cash flow', 'chart-bar'], ['sankey', 'Sankey', 'flow-arrow'],
-        ['table', 'Table', 'table']];
-    const TABLES = [['year', 'By year'], ['balances', 'Balances'], ['links', 'Money moved']];
+    const VIEWS = [['worth', I18N.t('Net worth'), 'chart-line'], ['flow', I18N.t('Cash flow'), 'chart-bar'], ['sankey', I18N.t('Sankey'), 'flow-arrow'],
+        ['table', I18N.t('Table'), 'table']];
+    const TABLES = [['year', I18N.t('By year')], ['balances', I18N.t('Balances')], ['links', I18N.t('Money moved')]];
     let view = PlanPrefs.get(PREFS.view, 'worth');
     if (!VIEWS.some(([v]) => v === view)) view = 'worth';
     let tableView = PlanPrefs.get(PREFS.table, 'year');
@@ -60,16 +60,16 @@
     root.innerHTML = `
         <div class="ws-page scroll-y">
             ${K.pageHead({
-                start: K.planPick({ act: 'plan', label: 'Plan to analyze' }),
-                extra: K.segmented(LENGTHS.map((y) => [y, `${y}Y`]), null, { attr: 'years', label: 'Plan length', chips: true }),
+                start: K.planPick({ act: 'plan', label: I18N.t('Plan to analyze') }),
+                extra: K.segmented(LENGTHS.map((y) => [y, I18N.t('{n}Y', { n: y })]), null, { attr: 'years', label: I18N.t('Plan length'), chips: true }),
             })}
             <div class="plan-stat-cards" data-stats></div>
-            <section class="ant-card outlook-card" aria-label="Charts and tables">
+            <section class="ant-card outlook-card" aria-label="${I18N.t('Charts and tables')}">
                 <div class="outlook-bar">
-                    ${K.tabs(VIEWS, view, { label: 'Analyze view' })}
+                    ${K.tabs(VIEWS, view, { label: I18N.t('Analyze view') })}
                     <div class="outlook-tools">
                         <button class="ant-btn ant-btn-default span-btn" type="button" data-act="span" aria-haspopup="menu" aria-expanded="false" hidden>${planIcon('calendar-blank')}<span></span>${planIcon('caret-down')}</button>
-                        <div data-table-views hidden>${K.segmented(TABLES, tableView, { attr: 'table', label: 'Table' })}</div>
+                        <div data-table-views hidden>${K.segmented(TABLES, tableView, { attr: 'table', label: I18N.t('Table') })}</div>
                     </div>
                 </div>
                 <div class="chart-pane">
@@ -109,7 +109,7 @@
     function people(plan, from, to = from) {
         const a = P.ageAt(plan, P.ymAdd(plan.settings.start, from));
         const b = P.ageAt(plan, P.ymAdd(plan.settings.start, to));
-        return a == null ? [] : [{ name: 'Age', age: a === b ? `${a}` : `${a}–${b}` }];
+        return a == null ? [] : [{ name: I18N.t('Age'), age: a === b ? `${a}` : `${a}–${b}` }];
     }
 
     /** Bands as the chart shows them, top to bottom. They stack away from
@@ -138,15 +138,15 @@
                 }
             });
         };
-        fold(accounts, ACCOUNT_BANDS, 1, 'Other accounts');
+        fold(accounts, ACCOUNT_BANDS, 1, I18N.t('Other accounts'));
         for (const n of debts) {
             const value = res.nodes[n.id] && res.nodes[n.id].assetValue;
             if (value) bands.push({ label: D.assetLabel(n), values: balances(value, def), sign: 1, id: n.id, role: 'asset' });
         }
         if (res.unassigned.some((v) => v > 0.005)) {
-            bands.push({ label: 'Unassigned', values: balances(res.unassigned, def), sign: 1 });
+            bands.push({ label: I18N.t('Unassigned'), values: balances(res.unassigned, def), sign: 1 });
         }
-        fold(debts, DEBT_BANDS, -1, 'Other debts');
+        fold(debts, DEBT_BANDS, -1, I18N.t('Other debts'));
         const used = {};
         for (const b of bands) {
             if (!b.role) { b.color = '--chart-unassigned'; continue; }
@@ -161,12 +161,12 @@
     function renderStats(plan, res, def) {
         const f = S.headline(res, def);
         statsEl.innerHTML = [
-            K.statCard({ title: `Net worth, ${label(plan, res.months)}`, value: money(f.end), tone: f.end < -0.5 ? 'down' : '' }),
-            K.statCard({ title: 'Change', value: money(f.change, { sign: true }), tone: f.change >= 0 ? 'up' : 'down' }),
-            K.statCard({ title: 'Take-home pay', value: money(f.takeHome) }),
-            K.statCard({ title: 'Spent', value: money(f.spent) }),
-            K.statCard({ title: 'Growth', value: money(f.growth), tone: f.growth < -0.5 ? 'down' : '' }),
-            K.statCard({ title: 'Interest paid', value: money(f.interest), tone: f.interest > 0.5 ? 'down' : '' }),
+            K.statCard({ title: I18N.t('Net worth, {month}', { month: label(plan, res.months) }), value: money(f.end), tone: f.end < -0.5 ? 'down' : '' }),
+            K.statCard({ title: I18N.t('Change'), value: money(f.change, { sign: true }), tone: f.change >= 0 ? 'up' : 'down' }),
+            K.statCard({ title: I18N.t('Take-home pay'), value: money(f.takeHome) }),
+            K.statCard({ title: I18N.t('Spent'), value: money(f.spent) }),
+            K.statCard({ title: I18N.t('Growth'), value: money(f.growth), tone: f.growth < -0.5 ? 'down' : '' }),
+            K.statCard({ title: I18N.t('Interest paid'), value: money(f.interest), tone: f.interest > 0.5 ? 'down' : '' }),
         ].join('');
     }
 
@@ -208,14 +208,14 @@
         const listed = topDown(bands);
         // The legend names the bands that hold something at some point.
         const shown = listed.filter((b) => b.values.some((v) => Math.abs(v) > 0.5));
-        legend([{ label: 'Net worth', color: '--chart-worth-line', line: true }, ...shown.map((b) => ({ label: b.label, color: b.color }))]);
+        legend([{ label: I18N.t('Net worth'), color: '--chart-worth-line', line: true }, ...shown.map((b) => ({ label: b.label, color: b.color }))]);
         PlanChart.draw(box, {
             kind: 'area',
-            label: 'Net worth over time',
+            label: I18N.t('Net worth over time'),
             count,
             xTicks: PlanChart.yearTicks(plan, count),
             bands,
-            line: { label: 'Net worth', color: '--chart-worth-line', values: worth },
+            line: { label: I18N.t('Net worth'), color: '--chart-worth-line', values: worth },
             markers,
             format: (v) => money(v, { compact: true }),
             tooltip: (k) => ({
@@ -225,7 +225,7 @@
                     ...listed.filter((b) => Math.abs(b.values[k]) > 0.5).map((b) => ({
                         label: b.label, color: b.color, value: money(b.sign < 0 ? -b.values[k] : b.values[k]),
                     })),
-                    { label: 'Net worth', color: '--chart-worth-line', value: money(worth[k]), total: true },
+                    { label: I18N.t('Net worth'), color: '--chart-worth-line', value: money(worth[k]), total: true },
                     ...markers.filter((mk) => mk.i === k).map((mk) => ({
                         label: `${mk.name} met${mk.late ? ' late' : ''}`, color: mk.color, value: label(plan, mk.month),
                     })),
@@ -252,32 +252,32 @@
         const cost = agg((m) => F.interest[m] + Math.max(0, -F.growth[m]));
         const net = Float64Array.from(income, (v, i) => v + growth[i] - spent[i] - cost[i]);
         const bars = [
-            { label: 'Income', color: '--chart-in', values: income, sign: 1 },
-            { label: 'Growth', color: '--chart-growth', values: growth, sign: 1 },
-            { label: 'Spending', color: '--chart-out', values: spent, sign: -1 },
-            { label: 'Interest and losses', color: '--chart-interest', values: cost, sign: -1 },
+            { label: I18N.t('Income'), color: '--chart-in', values: income, sign: 1 },
+            { label: I18N.t('Growth'), color: '--chart-growth', values: growth, sign: 1 },
+            { label: I18N.t('Spending'), color: '--chart-out', values: spent, sign: -1 },
+            { label: I18N.t('Interest and losses'), color: '--chart-interest', values: cost, sign: -1 },
         ].filter((b) => b.values.some((v) => v > 0.5));
-        legend([...bars, { label: 'Net change', color: '--chart-networth', line: true }]);
+        legend([...bars, { label: I18N.t('Net change'), color: '--chart-networth', line: true }]);
         const periodLabel = (i) => yearly
             ? `${label(plan, i * 12)} to ${label(plan, Math.min(months, (i + 1) * 12) - 1)}`
             : label(plan, i);
         const ticks = yearly
-            ? Array.from({ length: count }, (_, i) => ({ i, label: `Y${i + 1}` })).filter((_, i) => count <= 12 || i % Math.ceil(count / 10) === 0)
+            ? Array.from({ length: count }, (_, i) => ({ i, label: I18N.t('Y{n}', { n: i + 1 }) })).filter((_, i) => count <= 12 || i % Math.ceil(count / 10) === 0)
             : Array.from({ length: count }, (_, i) => ({ i, label: P.MONTHS[P.ymParse(P.ymAdd(plan.settings.start, i)).m - 1] })).filter((_, i) => i % 3 === 0);
         PlanChart.draw(box, {
             kind: 'bars',
-            label: 'Cash flow by period',
+            label: I18N.t('Cash flow by period'),
             count,
             xTicks: ticks,
             bars,
-            line: { label: 'Net change', color: '--chart-networth', values: net },
+            line: { label: I18N.t('Net change'), color: '--chart-networth', values: net },
             format: (v) => money(v, { compact: true }),
             tooltip: (i) => ({
                 people: people(plan, i * size, Math.min(months, (i + 1) * size) - 1),
                 title: periodLabel(i),
                 rows: [
                     ...bars.map((b) => ({ label: b.label, color: b.color, value: money(b.sign < 0 ? -b.values[i] : b.values[i]) })),
-                    { label: 'Net change', color: '--chart-networth', value: money(net[i], { sign: true }), total: true },
+                    { label: I18N.t('Net change'), color: '--chart-networth', value: money(net[i], { sign: true }), total: true },
                 ],
             }),
             onHover: (i) => PlanStore.setScrub(i == null ? null : Math.min(months, (i + 1) * size)),
@@ -296,12 +296,12 @@
         for (let from = 0; from < months;) {
             const to = Math.min(months, from + 12 - ((startMonth + from) % 12));
             const y = firstYear + Math.floor((startMonth + from) / 12);
-            spans.push({ year: spans.length, from, to, label: start ? String(y) : `Year ${spans.length + 1}` });
+            spans.push({ year: spans.length, from, to, label: start ? String(y) : I18N.t('Year {n}', { n: spans.length + 1 }) });
             from = to;
         }
         if (spans.length > 1) {
             const range = `${spans[0].label}–${spans[spans.length - 1].label}`;
-            spans.unshift({ year: -1, from: 0, to: months, label: start ? `All years, ${range}` : `All ${spans.length} years` });
+            spans.unshift({ year: -1, from: 0, to: months, label: start ? I18N.t('All years, {range}', { range }) : I18N.t('All {n} years', { n: spans.length }) });
         }
         return spans;
     }
@@ -340,11 +340,11 @@
         };
         const left = [];
         const group = (name, color, ramp) => ({ label: name, color, ramp, items: [] });
-        const spending = group('Spending', '--chart-outflow-1', SANKEY_OUT);
-        const fees = group('Taxes and fees', '--chart-fee-1', SANKEY_FEES);
-        const debts = group('Debts', '--chart-debt-1', SANKEY_DEBTS);
-        const losses = group('Losses', '--chart-interest', SANKEY_DEBTS);
-        const accounts = group('Accounts', '--chart-account-1', SANKEY_ACCOUNTS);
+        const spending = group(I18N.t('Spending'), '--chart-outflow-1', SANKEY_OUT);
+        const fees = group(I18N.t('Taxes and fees'), '--chart-fee-1', SANKEY_FEES);
+        const debts = group(I18N.t('Debts'), '--chart-debt-1', SANKEY_DEBTS);
+        const losses = group(I18N.t('Losses'), '--chart-interest', SANKEY_DEBTS);
+        const accounts = group(I18N.t('Accounts'), '--chart-account-1', SANKEY_ACCOUNTS);
         const add = (list, name, value, id, extra) => { if (value > 0.005) list.push({ label: name, value, id, ...extra }); };
 
         for (const n of plan.nodes) {
@@ -355,8 +355,8 @@
                     // Gross pay in; what is withheld goes out again as a tax.
                     const gross = total(r.gross);
                     const withheld = gross - total(r.produced);
-                    add(left, n.name, gross, n.id, withheld > 0.5 ? { note: `Withheld ${money(withheld)}` } : null);
-                    add(fees.items, `${n.name} withholding`, withheld, n.id);
+                    add(left, n.name, gross, n.id, withheld > 0.5 ? { note: I18N.t('Withheld {amount}', { amount: money(withheld) }) } : null);
+                    add(fees.items, I18N.t('{name} withholding', { name: n.name }), withheld, n.id);
                     break;
                 }
                 case 'expense':
@@ -367,31 +367,31 @@
                     add(spending.items, n.name, total(r.consumed), n.id);
                     break;
                 case 'account': {
-                    add(left, `${n.name} match`, total(r.matched), n.id);
+                    add(left, I18N.t('{name} match', { name: n.name }), total(r.matched), n.id);
                     const growth = total(r.earnings);
-                    if (growth >= 0) add(left, `${n.name} growth`, growth, n.id);
+                    if (growth >= 0) add(left, I18N.t('{name} growth', { name: n.name }), growth, n.id);
                     else add(losses.items, n.name, -growth, n.id);
                     const kept = change(r.balance);
                     if (kept >= 0) add(accounts.items, n.name, kept, n.id);
-                    else add(left, `From ${n.name}`, -kept, n.id, { color: '--chart-account-1', pinned: true });
+                    else add(left, I18N.t('From {name}', { name: n.name }), -kept, n.id, { color: '--chart-account-1', pinned: true });
                     break;
                 }
                 case 'debt': {
-                    add(left, `${n.name} cash back`, total(r.cashback), n.id);
+                    add(left, I18N.t('{name} cash back', { name: n.name }), total(r.cashback), n.id);
                     const interest = total(r.interest);
                     const fee = total(r.fees);
                     const paidDown = -change(r.balance);
-                    const note = [['Interest', interest], ['Fees', fee], ['Paid down', paidDown]]
-                        .filter(([, v]) => v > 0.5).map(([k, v]) => `${k} ${money(v)}`).join(', ');
+                    const note = [[I18N.t('Interest {amount}'), interest], [I18N.t('Fees {amount}'), fee], [I18N.t('Paid down {amount}'), paidDown]]
+                        .filter(([, v]) => v > 0.5).map(([words, v]) => words.replace('{amount}', money(v))).join(', ');
                     add(debts.items, n.name, interest + fee + Math.max(0, paidDown), n.id, { note });
-                    if (paidDown < 0) add(left, `Borrowed on ${n.name}`, -paidDown, n.id, { color: '--chart-debt-1', pinned: true });
+                    if (paidDown < 0) add(left, I18N.t('Borrowed on {name}', { name: n.name }), -paidDown, n.id, { color: '--chart-debt-1', pinned: true });
                     break;
                 }
             }
         }
         const pool = change(res.unassigned);
-        if (pool >= 0) add(accounts.items, 'Unassigned', pool, null, { color: '--chart-unassigned' });
-        else add(left, 'From Unassigned', -pool, null, { color: '--chart-unassigned', pinned: true });
+        if (pool >= 0) add(accounts.items, I18N.t('Unassigned'), pool, null, { color: '--chart-unassigned' });
+        else add(left, I18N.t('From Unassigned'), -pool, null, { color: '--chart-unassigned', pinned: true });
 
         return { left, groups: [spending, fees, debts, losses, accounts] };
     }
@@ -402,15 +402,15 @@
         legend([]);
         const { left, groups } = sankeyFlows(plan, res, def, span.from, span.to);
         PlanSankey.draw(box, {
-            label: `Where the money came from and went, ${span.label}`,
+            label: I18N.t('Where the money came from and went, {span}', { span: span.label }),
             left,
             groups,
             inRamp: SANKEY_IN,
-            hubLabel: 'Money in',
+            hubLabel: I18N.t('Money in'),
             hubColor: '--chart-hub',
-            otherLabel: 'Other',
+            otherLabel: I18N.t('Other'),
             format: (v) => money(v),
-            empty: 'Add income and spending to see where the money goes.',
+            empty: I18N.t('Add income and spending to see where the money goes.'),
             onSelect: (id) => PlanStore.select({ kind: 'node', id }),
         });
     }
@@ -444,12 +444,12 @@
         const sorted = (key) => (yearSort.key === key ? ' is-sorted' : '');
         const num = (key, v, o = {}) => `<td class="is-num${sorted(key)}${o.negative ? ' is-negative' : ''}">${esc(money(v, o.sign ? { sign: true } : undefined))}</td>`;
         return `<table class="ant-table plan-table ant-table-middle">
-            <caption class="ant-visually-hidden">The plan year by year</caption>
+            <caption class="ant-visually-hidden">${I18N.t('The plan year by year')}</caption>
             <thead><tr>
-                <th scope="col" class="is-sticky">Year</th>
-                ${hasAge ? '<th scope="col" class="is-num">Age</th>' : ''}
-                ${sortHeader('takeHome', 'Take-home pay')}${sortHeader('spent', 'Spent')}${sortHeader('growth', 'Growth')}
-                ${sortHeader('interest', 'Interest')}${sortHeader('change', 'Net change')}${sortHeader('worth', 'Net worth at end')}
+                <th scope="col" class="is-sticky">${I18N.t('Year')}</th>
+                ${hasAge ? `<th scope="col" class="is-num">${I18N.t('Age')}</th>` : ''}
+                ${sortHeader('takeHome', I18N.t('Take-home pay'))}${sortHeader('spent', I18N.t('Spent'))}${sortHeader('growth', I18N.t('Growth'))}
+                ${sortHeader('interest', I18N.t('Interest'))}${sortHeader('change', I18N.t('Net change'))}${sortHeader('worth', I18N.t('Net worth at end'))}
             </tr></thead>
             <tbody>${rows.map((r) => `<tr>
                 <th scope="row" class="is-sticky"><span class="year-cell">Y${r.year}<span>${esc(label(plan, r.from))}</span></span></th>
@@ -473,7 +473,7 @@
             return td(shown, { negative: shown < -0.5 });
         };
         const nameCell = (n) => `<th scope="row" class="is-sticky"><span class="cell-name"><span class="role-tile role-tile--sm" data-role="${D.swatchOf(n)}">${planIcon(P.iconOf(n))}</span>${esc(n.name)}</span></th>`;
-        let html = `<table class="ant-table plan-table ant-table-middle"><caption class="ant-visually-hidden">Balances</caption><thead><tr><th scope="col" class="is-sticky">Balance</th>${
+        let html = `<table class="ant-table plan-table ant-table-middle"><caption class="ant-visually-hidden">${I18N.t('Balances')}</caption><thead><tr><th scope="col" class="is-sticky">${I18N.t('Balance')}</th>${
             points.map((k) => `<th scope="col" class="is-num">${esc(label(plan, k))}</th>`).join('')}</tr></thead><tbody>`;
         for (const n of holders) {
             const b = res.nodes[n.id].balance;
@@ -486,9 +486,9 @@
             }
         }
         if (res.unassigned.some((v) => v > 0.005)) {
-            html += `<tr><th scope="row" class="is-sticky">Unassigned</th>${points.map((k) => cell(res.unassigned[k] * def[k], false)).join('')}</tr>`;
+            html += `<tr><th scope="row" class="is-sticky">${I18N.t('Unassigned')}</th>${points.map((k) => cell(res.unassigned[k] * def[k], false)).join('')}</tr>`;
         }
-        html += `<tr class="is-total"><th scope="row" class="is-sticky">Net worth</th>${points.map((k) => td(res.netWorth[k] * def[k], { negative: res.netWorth[k] < -0.5 })).join('')}</tr></tbody></table>`;
+        html += `<tr class="is-total"><th scope="row" class="is-sticky">${I18N.t('Net worth')}</th>${points.map((k) => td(res.netWorth[k] * def[k], { negative: res.netWorth[k] < -0.5 })).join('')}</tr></tbody></table>`;
         return html;
     }
 
@@ -506,8 +506,8 @@
                 return rows;
             })
             .sort((a, b) => b.r.total - a.r.total);
-        let html = `<table class="ant-table plan-table ant-table-middle"><caption class="ant-visually-hidden">Money moved</caption><thead><tr><th scope="col" class="is-sticky">Money moved</th>
-            <th scope="col">Rule</th><th scope="col" class="is-num">Total</th><th scope="col" class="is-num">Average a month</th><th scope="col">First</th><th scope="col">Last</th></tr></thead><tbody>`;
+        let html = `<table class="ant-table plan-table ant-table-middle"><caption class="ant-visually-hidden">${I18N.t('Money moved')}</caption><thead><tr><th scope="col" class="is-sticky">${I18N.t('Money moved')}</th>
+            <th scope="col">${I18N.t('Rule')}</th><th scope="col" class="is-num">${I18N.t('Total')}</th><th scope="col" class="is-num">${I18N.t('Average a month')}</th><th scope="col">${I18N.t('First')}</th><th scope="col">${I18N.t('Last')}</th></tr></thead><tbody>`;
         for (const { r, from, to, rule } of linksSorted) {
             let total = 0;
             for (let m = 0; m < r.flow.length; m++) total += r.flow[m] * def[m + 1];
@@ -517,8 +517,8 @@
             html += `<tr><th scope="row" class="is-sticky">${esc(from.name)} → ${esc(to.name)}</th>
                 <td>${esc(rule)}</td>
                 ${td(total)}${td(total / months)}
-                <td>${first >= 0 ? esc(label(plan, first)) : '<span class="is-muted">Never</span>'}</td>
-                <td>${lastIdx >= 0 ? esc(label(plan, lastIdx)) : '<span class="is-muted">Never</span>'}</td></tr>`;
+                <td>${first >= 0 ? esc(label(plan, first)) : `<span class="is-muted">${I18N.t('Never')}</span>`}</td>
+                <td>${lastIdx >= 0 ? esc(label(plan, lastIdx)) : `<span class="is-muted">${I18N.t('Never')}</span>`}</td></tr>`;
         }
         html += '</tbody></table>';
         return html;
@@ -537,7 +537,7 @@
         const { activeId } = PlanStore.state;
         const name = activeId ? PlanStore.planName(activeId) : '';
         planName.textContent = name;
-        root.querySelector('[data-act="plan"]').setAttribute('aria-label', `Plan to analyze: ${name}`);
+        root.querySelector('[data-act="plan"]').setAttribute('aria-label', I18N.t('Plan to analyze: {name}', { name }));
         root.querySelectorAll('[data-tab]').forEach((b) => {
             const on = b.dataset.tab === view;
             b.setAttribute('aria-selected', String(on));

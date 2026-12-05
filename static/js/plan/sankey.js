@@ -233,8 +233,8 @@
             box.appendChild(keys);
         }
         keys.onSelect = opts.onSelect;
-        keys.setAttribute('aria-label', opts.label || 'Diagram');
-        keys.innerHTML = pickable.map((n) => `<button type="button" data-id="${escapeHtml(n.band.id)}">${escapeHtml(`${n.band.label}: ${opts.format(n.band.value)}. Select module`)}</button>`).join('');
+        keys.setAttribute('aria-label', opts.label || I18N.t('Diagram'));
+        keys.innerHTML = pickable.map((n) => `<button type="button" data-id="${escapeHtml(n.band.id)}">${escapeHtml(I18N.t('{name}: {amount}. Select module', { name: n.band.label, amount: opts.format(n.band.value) }))}</button>`).join('');
     }
 
     window.PlanSankey = { draw };

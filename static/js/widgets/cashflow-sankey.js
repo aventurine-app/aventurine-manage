@@ -86,7 +86,10 @@
     month: null,  // selected month name, or null for the whole year
   };
 
-  const ENTIRE_YEAR = 'Entire year';
+  const ENTIRE_YEAR = I18N.t('Entire year');
+  // MONTHS are the data's keys (English, from the backend); this is what a
+  // person reads for each.
+  const monthLabel = (m) => I18N.monthLong(MONTHS.indexOf(m));
 
   // Deep-link a category to the Transactions ledger, pre-filtered to that
   // category and the year on screen. The Transactions page reads these back from
@@ -270,14 +273,14 @@
         href: categoryHref(c.key), share: fmtShare(c.total, totalExpense) });
       link(OUT, `out:${c.key}`, c.total, { href: categoryHref(c.key), label: `Net Inflow → ${c.label}` });
     });
-    if (totalIncome > 0) node(IN, { label: 'Net Inflow', total: totalIncome, side: 'hub', depth: depth.hubIn });
-    if (totalExpense > 0 || totalIncome > 0) node(OUT, { label: 'Net Outflow', total: totalExpense, side: 'hub', depth: depth.hubOut });
+    if (totalIncome > 0) node(IN, { label: I18N.t('Net Inflow'), total: totalIncome, side: 'hub', depth: depth.hubIn });
+    if (totalExpense > 0 || totalIncome > 0) node(OUT, { label: I18N.t('Net Outflow'), total: totalExpense, side: 'hub', depth: depth.hubOut });
     // The channel across the middle carries the money that arrived AND left.
     // A node is as tall as the larger of its two sides, so this is what lets
     // each hub bar keep its own total: with money left over, the inflow bar
     // stands taller than the channel by what was kept; a year that outspent
     // its income shows the outflow bar reaching past it by the difference.
-    link(IN, OUT, Math.min(totalIncome, totalExpense), { label: 'Net Inflow → Net Outflow' });
+    link(IN, OUT, Math.min(totalIncome, totalExpense), { label: I18N.t('Net Inflow → Net Outflow') });
 
     // Tags: a tag gathers from every category on its side whose rows carry
     // it, so "Vacation" shows what it took from Travel, Dining and the rest.
@@ -329,7 +332,7 @@
           }
           return EChartKit.tipHtml({
             rows: [{ color: nodeColor(t, d), name: d.label, value: fmtMoney(d.total) }],
-            note: d.href ? `Click to see its transactions for this ${model.span}` : '',
+            note: !d.href ? '' : model.span === 'month' ? I18N.t('Click to see its transactions for this month') : I18N.t('Click to see its transactions for this year'),
           });
         },
       }),
@@ -376,12 +379,12 @@
       nav = document.createElement('nav');
       nav.id = 'cashflow-links';
       nav.className = 'ant-visually-hidden';
-      nav.setAttribute('aria-label', 'Cash flow categories');
+      nav.setAttribute('aria-label', I18N.t('Cash flow categories'));
       chart.after(nav);
     }
     nav.innerHTML = model
       ? `<ul>${model.nodes.filter((n) => n.href).map((n) =>
-        `<li><a href="${escapeHtml(n.href)}">${escapeHtml(`${n.label}: ${fmtMoney(n.total)} — view transactions for ${state.year}`)}</a></li>`).join('')}</ul>`
+        `<li><a href="${escapeHtml(n.href)}">${escapeHtml(I18N.t('{name}: {amount} — view transactions for {year}', { name: n.label, amount: fmtMoney(n.total), year: state.year }))}</a></li>`).join('')}</ul>`
       : '';
   }
 
@@ -394,13 +397,13 @@
     if (show) {
       el.innerHTML = Ant.empty({
         title: state.year === null
-          ? 'No data yet'
-          : `Nothing to chart for this ${state.month ? 'month' : 'year'}`,
+          ? I18N.t('No data yet')
+          : state.month ? I18N.t('Nothing to chart for this month') : I18N.t('Nothing to chart for this year'),
         // Name the destination, not the statement: this empty state sits
         // directly under a tab also labelled "Cash Flow", so "the Cash Flow
         // page" would read as somewhere on this page rather than Statements.
-        desc: 'Add income and expenses to your Cash Flow statement and the diagram will map how your money moves.',
-        action: { label: 'Open Statements', href: '/statements#cash-flow' },
+        desc: I18N.t('Add income and expenses to your Cash Flow statement and the diagram will map how your money moves.'),
+        action: { label: I18N.t('Open Statements'), href: '/statements#cash-flow' },
       });
       EChartKit.unmount(chart);
       chart.innerHTML = '';
@@ -417,7 +420,8 @@
     if (!model) { showEmpty(true); return; }
     showEmpty(false);
     EChartKit.mount(el, (t) => buildOption(t, model), {
-      label: `Cash flow for ${state.month ? `${state.month} ` : ''}${state.year}`,
+      label: state.month ? I18N.t('Cash flow for {month} {year}', { month: monthLabel(state.month), year: state.year })
+        : I18N.t('Cash flow for {year}', { year: state.year }),
       on: {
         click: (p) => {
           const href = p.data && p.data.href;
@@ -447,7 +451,7 @@
 
     const monthBtn = document.getElementById('cashflow-month-btn');
     if (!years.length) {
-      UI.setPickerLabel(btn, 'No data');
+      UI.setPickerLabel(btn, I18N.t('No data'));
       btn.disabled = true;
       menu.innerHTML = '';
       if (monthBtn) monthBtn.disabled = true;
@@ -467,12 +471,12 @@
     // data-month is empty for the whole-year option, which is what state.month
     // being null means — one attribute covers both cases with no sentinel.
     menu.innerHTML = [`<button type="button" data-month="">${ENTIRE_YEAR}</button>`]
-      .concat(MONTHS.map((m) => `<button type="button" data-month="${m}">${m}</button>`))
+      .concat(MONTHS.map((m) => `<button type="button" data-month="${m}">${monthLabel(m)}</button>`))
       .join('');
     // Pin the half to its widest caption, so picking September does not widen
     // the pair and shove the seam sideways under the year beside it.
     UI.lockPickerWidth(document.getElementById('cashflow-month-btn'),
-      [ENTIRE_YEAR].concat(MONTHS));
+      [ENTIRE_YEAR].concat(MONTHS.map(monthLabel)));
   }
 
   function wirePickers() {
@@ -488,7 +492,7 @@
       const m = b.dataset.month || null;
       if (m === state.month) return;
       state.month = m;
-      UI.setPickerLabel(document.getElementById('cashflow-month-btn'), m || ENTIRE_YEAR);
+      UI.setPickerLabel(document.getElementById('cashflow-month-btn'), m ? monthLabel(m) : ENTIRE_YEAR);
       render();
     });
   }

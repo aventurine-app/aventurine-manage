@@ -42,11 +42,8 @@
 
 (function () {
   const ALLOWED_MONTHS = [1, 3, 6];
-  const MONTHS_LONG = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-  const FLOW_LABEL = { expense: 'Expense', income: 'Income' };
+  const MONTHS_LONG = Array.from({ length: 12 }, (_, i) => I18N.monthLong(i));
+  const FLOW_LABEL = { expense: I18N.t('Expense'), income: I18N.t('Income') };
 
   // Grace period before the card closes when the pointer leaves a pin — enough
   // to cross the gap into the card, which is how its edit and delete buttons
@@ -88,7 +85,7 @@
   /** 'YYYY-MM' → "March 2026", for the starting-balance provenance line. */
   function fmtMonthKey(key) {
     const [y, m] = key.split('-').map(Number);
-    return `${MONTHS_LONG[m - 1]} ${y}`;
+    return I18N.t('{month} {year}', { month: MONTHS_LONG[m - 1], year: y });
   }
 
   // ─── Currency ────────────────────────────────────────────────────────────
@@ -152,12 +149,12 @@
     if (!btn || !state.data) return;
     const accounts = state.data.accounts || [];
     const current = accounts.find((a) => a.key === state.data.start_account);
-    UI.setPickerLabel(btn, current ? current.label : 'No accounts');
+    UI.setPickerLabel(btn, current ? current.label : I18N.t('No accounts'));
     btn.disabled = !accounts.length;
     // Pin the button to the widest account name it can ever show, so switching
     // accounts doesn't shove the horizon picker sideways (same treatment as the
     // month steppers).
-    UI.lockPickerWidth(btn, accounts.length ? accounts.map((a) => a.label) : ['No accounts']);
+    UI.lockPickerWidth(btn, accounts.length ? accounts.map((a) => a.label) : [I18N.t('No accounts')]);
   }
 
   function openAccountMenu(e) {
@@ -167,7 +164,7 @@
     UI.openMenu(e.currentTarget, accounts.map((a) => ({
       // The balance is shown in the MENU, where there is room, rather than in the
       // button — the sentence below already states the starting balance.
-      label: a.balance != null ? `${a.label} — ${formatCurrency(a.balance, true)}` : `${a.label} — no balance yet`,
+      label: a.balance != null ? `${a.label} — ${formatCurrency(a.balance, true)}` : I18N.t('{account} — no balance yet', { account: a.label }),
       selected: a.key === state.data.start_account,
       action: () => {
         if (a.key === state.account) return;
@@ -192,18 +189,18 @@
 
     if (!hasAnythingToShow()) {
       el.innerHTML = Ant.empty({
-        title: 'Nothing to forecast yet',
-        desc: 'Import a few months of transactions, or record a cash balance on your Balance Sheet, '
-          + 'and Aventurine Manage will project your balance forward from them.',
-        action: { label: 'Add transactions', href: '/transactions' },
+        title: I18N.t('Nothing to forecast yet'),
+        desc: I18N.t('Import a few months of transactions, or record a cash balance on your Balance Sheet, '
+          + 'and Aventurine Manage will project your balance forward from them.'),
+        action: { label: I18N.t('Add transactions'), href: '/transactions' },
       });
       return;
     }
 
     const account = (accounts || []).find((a) => a.key === startKey);
-    const accountName = account ? account.label : 'your balance';
+    const accountName = account ? account.label : I18N.t('your balance');
     const months = summary.monthsUsed || 0;
-    const horizon = `${d.months} month${d.months === 1 ? '' : 's'}`;
+    const horizon = I18N.tn(d.months, '{n} month', '{n} months', { n: d.months });
 
     let html = '';
 
@@ -216,19 +213,25 @@
       // sits beside the figure it qualifies rather than in a legend.
       const last = d.series[d.series.length - 1];
       const range = last && last.low != null
-        ? ` (typical range ${money(last.low, last.low < 0 ? 'fc-neg' : '')}
-            to ${money(last.high, last.high < 0 ? 'fc-neg' : '')})`
+        ? ` ${I18N.t('(typical range {low} to {high})', {
+          low: money(last.low, last.low < 0 ? 'fc-neg' : ''),
+          high: money(last.high, last.high < 0 ? 'fc-neg' : ''),
+        })}`
         : '';
-      html += `<p class="fc-lead">If the next ${strong(horizon)} look like your recent history,
-        ${escapeHtml(accountName)} lands near
-        ${money(summary.endBalance, summary.endBalance < 0 ? 'fc-neg' : '')}
-        on ${strong(fmtShortDate(summary.endDate))}${range}.</p>`;
+      html += `<p class="fc-lead">${I18N.t('If the next {horizon} look like your recent history, {account} lands near {amount} on {date}{range}.', {
+        horizon: strong(horizon),
+        account: escapeHtml(accountName),
+        amount: money(summary.endBalance, summary.endBalance < 0 ? 'fc-neg' : ''),
+        date: strong(fmtShortDate(summary.endDate)),
+        range,
+      })}</p>`;
     } else {
       // No complete months to average: the line shows only the pinned planned
       // items, so no "typical month" figure is stated.
-      html += `<p class="fc-lead">Not enough complete months yet to estimate a typical month —
-        this line shows ${escapeHtml(accountName)} carrying
-        ${money(d.start_balance)} forward with only your planned items applied.</p>`;
+      html += `<p class="fc-lead">${I18N.t('Not enough complete months yet to estimate a typical month — this line shows {account} carrying {amount} forward with only your planned items applied.', {
+        account: escapeHtml(accountName),
+        amount: money(d.start_balance),
+      })}</p>`;
     }
 
     // ── Risk line, only when the balance goes below zero: an error Alert. A
@@ -236,9 +239,10 @@
     if (summary.belowZero) {
       html += `<div class="ant-alert ant-alert-error fc-risk" role="alert">
         <span class="ant-alert-icon">${Ant.icon('close-circle')}</span>
-        <div class="ant-alert-content"><div class="ant-alert-message">Runs out of money the week of
-          ${escapeHtml(summary.lowest.label)}, down to
-          ${escapeHtml(fmtMoney(summary.lowest.balance))}.</div></div>
+        <div class="ant-alert-content"><div class="ant-alert-message">${I18N.t('Runs out of money the week of {week}, down to {amount}.', {
+          week: escapeHtml(summary.lowest.label),
+          amount: escapeHtml(fmtMoney(summary.lowest.balance)),
+        })}</div></div>
       </div>`;
     }
 
@@ -250,7 +254,7 @@
       // The projection fell back to every transaction because no rows are
       // assigned to this account, which is worth stating since the reader picked
       // that account by name.
-      html += '<p class="fc-note">Based on every transaction — none are assigned to this account yet.</p>';
+      html += `<p class="fc-note">${I18N.t('Based on every transaction — none are assigned to this account yet.')}</p>`;
     }
 
     // The Balance Sheet is month-granular, so a start balance can be months old
@@ -266,11 +270,11 @@
    *  Returns HTML (it carries a link into the Balance Sheet). */
   function startBalanceNote(d, account) {
     if (!account) {
-      return 'Starting from zero — no cash account on your Balance Sheet yet.';
+      return I18N.t('Starting from zero — no cash account on your Balance Sheet yet.');
     }
     if (account.balance == null || !d.start_as_of) {
-      return `Starting from zero — ${escapeHtml(account.label)} has no balance recorded yet. `
-        + '<a href="/statements">Add one on the Balance Sheet</a>.';
+      return I18N.t('Starting from zero — {account} has no balance recorded yet. <a href="/statements">Add one on the Balance Sheet</a>.',
+        { account: escapeHtml(account.label) });
     }
     // Anything older than last month is stale enough that the flows since then
     // are already missing from the level the line starts at.
@@ -279,9 +283,9 @@
     const [ay, am] = d.start_as_of.split('-').map(Number);
     const monthsOld = (cy * 12 + cm) - (ay * 12 + am);
     if (monthsOld <= 1) return '';
-    return `Starts from your ${escapeHtml(account.label)} balance for `
-      + `${escapeHtml(fmtMonthKey(d.start_as_of))} — anything spent since is not reflected. `
-      + '<a href="/statements">Update the Balance Sheet</a> for a sharper start.';
+    return I18N.t('Starts from your {account} balance for {month} — anything spent since is not reflected. '
+      + '<a href="/statements">Update the Balance Sheet</a> for a sharper start.',
+    { account: escapeHtml(account.label), month: escapeHtml(fmtMonthKey(d.start_as_of)) });
   }
 
   // ─── Chart ───────────────────────────────────────────────────────────────
@@ -332,11 +336,13 @@
 
   /** The tooltip line for one dot. */
   function dotTitle(p) {
-    if (p.anchor) return `Today: ${fmtMoney(p.balance)}`;
-    if (p.past) return `Week of ${p.past.label}: ${fmtMoney(p.balance)}`;
-    const range = p.week.low != null
-      ? `, typical range ${fmtMoney(p.week.low)} to ${fmtMoney(p.week.high)}` : '';
-    return `Projected week of ${p.week.label}: ${fmtMoney(p.balance)} (net ${fmtMoney(p.week.net)}${range})`;
+    if (p.anchor) return I18N.t('Today: {amount}', { amount: fmtMoney(p.balance) });
+    if (p.past) return I18N.t('Week of {week}: {amount}', { week: p.past.label, amount: fmtMoney(p.balance) });
+    const vars = { week: p.week.label, amount: fmtMoney(p.balance), net: fmtMoney(p.week.net) };
+    return p.week.low != null
+      ? I18N.t('Projected week of {week}: {amount} (net {net}, typical range {low} to {high})',
+        { ...vars, low: fmtMoney(p.week.low), high: fmtMoney(p.week.high) })
+      : I18N.t('Projected week of {week}: {amount} (net {net})', vars);
   }
 
   /**
@@ -395,7 +401,7 @@
     });
     const line = (pts, projected) => ({
       type: 'line',
-      name: projected ? 'Projected' : 'Recorded',
+      name: projected ? I18N.t('Projected') : I18N.t('Recorded'),
       color,
       symbol: 'circle',
       symbolSize: 6,
@@ -413,7 +419,7 @@
       lineStyle: { color: t.textTertiary, type: [3, 3], width: 1 },
       // Above the plot, where no date label can collide with it.
       label: {
-        position: 'end', formatter: 'Today', color: t.textSecondary,
+        position: 'end', formatter: I18N.t('Today'), color: t.textSecondary,
         fontFamily: t.font, fontSize: t.fontSize, fontWeight: 600,
       },
       data: [{ xAxis: msOf(anchor.date) }],
@@ -429,8 +435,8 @@
       const high = (p) => (p.week ? p.week.high : p.balance);
       const band = { type: 'line', stack: 'range', symbol: 'none', silent: true, z: 1, lineStyle: { opacity: 0 } };
       out.unshift(
-        { ...band, name: 'Range low', data: edge(low) },
-        { ...band, name: 'Typical range', data: edge((p) => high(p) - low(p)),
+        { ...band, name: I18N.t('Range low'), data: edge(low) },
+        { ...band, name: I18N.t('Typical range'), data: edge((p) => high(p) - low(p)),
           areaStyle: { color: EChartKit.alpha(color, 0.12) } },
       );
     }
@@ -546,7 +552,7 @@
     host.insertAdjacentHTML('beforeend', `<div class="fc-guide" id="fc-guide" hidden>
       <div class="fc-guide-line"></div>
       <button type="button" class="ant-btn ant-btn-default ant-btn-sm fc-guide-add" id="fc-guide-add"
-        aria-label="Plan an item on this date">${Ant.icon('plus')}<span class="fc-guide-date" id="fc-guide-date"></span></button>
+        aria-label="${I18N.t('Plan an item on this date')}">${Ant.icon('plus')}<span class="fc-guide-date" id="fc-guide-date"></span></button>
     </div>`);
   }
 
@@ -576,7 +582,7 @@
     if (label) label.textContent = fmtShortDate(iso);
     const add = document.getElementById('fc-guide-add');
     if (!add) return;
-    add.setAttribute('aria-label', `Plan an item on ${fmtShortDate(iso)}`);
+    add.setAttribute('aria-label', I18N.t('Plan an item on {date}', { date: fmtShortDate(iso) }));
     // The pill is centred on the guide by default; near either end of the plot
     // that would push it outside the card, which clips it. Anchor it to the
     // inside edge instead so it always stays whole.
@@ -607,7 +613,7 @@
     }
     el.hidden = false;
     EChartKit.mount(el, buildOption, {
-      label: 'Balance forecast',
+      label: I18N.t('Balance forecast'),
       afterRender: (chart) => {
         plot = measure(chart);
         renderPins();
@@ -621,7 +627,7 @@
   // Parked on <body> and fixed-positioned so the page's scroll container can't
   // clip it, which is also why it carries .ant-scope itself.
 
-  const popEl = () => UI.floatingCard('fc-pop', 'fc-pop ant-scope', 'Planned item');
+  const popEl = () => UI.floatingCard('fc-pop', 'fc-pop ant-scope', I18N.t('Planned item'));
 
   const pinFor = (id) =>
     (id == null ? null : document.querySelector(`.fc-pin[data-id="${CSS.escape(String(id))}"]`));
@@ -642,8 +648,8 @@
       <span class="fc-pop-date">${escapeHtml(fmtShortDate(p.date))}</span>
       <span class="fc-pop-amount fc-amount-${p.flow}">${escapeHtml(sign + fmtMoney(p.amount))}</span>
       <span class="fc-action-group">
-        ${actionBtn('edit', p.id, 'edit', `Edit ${p.label}`)}
-        ${actionBtn('delete', p.id, 'delete', `Delete ${p.label}`, 'ant-btn-text ant-btn-dangerous')}
+        ${actionBtn('edit', p.id, 'edit', I18N.t('Edit {name}', { name: p.label }))}
+        ${actionBtn('delete', p.id, 'delete', I18N.t('Delete {name}', { name: p.label }), 'ant-btn-text ant-btn-dangerous')}
       </span>
     </div>`;
   }
@@ -654,17 +660,17 @@
   function cardEditHtml(p) {
     return `<div class="fc-pop-row fc-pop-editing">
       <input type="text" class="ant-input fc-input fc-input-label" data-field="label" maxlength="100"
-        value="${escapeHtml(p.label)}" aria-label="Description" placeholder="Description">
+        value="${escapeHtml(p.label)}" aria-label="${I18N.t('Description')}" placeholder="${I18N.t('Description')}">
       <div class="fc-pop-edit-fields">
-        ${flowSelectHtml(p.flow, 'data-field="flow" aria-label="Type"')}
+        ${flowSelectHtml(p.flow, `data-field="flow" aria-label="${I18N.t('Type')}"`)}
         <input type="date" class="ant-input fc-input fc-input-date" data-field="date"
           value="${escapeHtml(p.date)}" min="${escapeHtml(plot ? plot.first : '')}"
-          max="${escapeHtml(maxPlannedDate())}" aria-label="Date">
+          max="${escapeHtml(maxPlannedDate())}" aria-label="${I18N.t('Date')}">
         <input type="text" inputmode="decimal" class="ant-input fc-input fc-input-amount" data-field="amount"
-          value="${escapeHtml(formatCurrency(p.amount, true, { editable: true }))}" aria-label="Amount">
+          value="${escapeHtml(formatCurrency(p.amount, true, { editable: true }))}" aria-label="${I18N.t('Amount')}">
         <span class="fc-action-group">
-          ${actionBtn('save', p.id, 'check', 'Save changes', 'ant-btn-primary')}
-          ${actionBtn('cancel', p.id, 'close', 'Discard changes')}
+          ${actionBtn('save', p.id, 'check', I18N.t('Save changes'), 'ant-btn-primary')}
+          ${actionBtn('cancel', p.id, 'close', I18N.t('Discard changes'))}
         </span>
       </div>
     </div>`;
@@ -794,7 +800,7 @@
       body: JSON.stringify(patch),
     });
     if (!res.ok) {
-      Ant.message.error("Couldn't save that item — it hasn't been stored.");
+      Ant.message.error(I18N.t("Couldn't save that item — it hasn't been stored."));
       return;
     }
     state.editingId = null;
@@ -822,22 +828,22 @@
     setHorizon(fits);
     await load();
     openCard(id, { pin: true });
-    Ant.message.info(`Showing ${fits} month${fits === 1 ? '' : 's'} so ${fmtShortDate(date)} is on the chart.`);
+    Ant.message.info(I18N.tn(fits, 'Showing {n} month so {date} is on the chart.', 'Showing {n} months so {date} is on the chart.', { n: fits, date: fmtShortDate(date) }));
   }
 
   async function confirmDelete(id) {
     const item = itemFor(id);
     if (!item) return;
     const ok = await Ant.confirm({
-      title: `Delete ${item.label}?`,
-      content: '<p>It only affects this projection — no transaction is touched.</p>',
-      okText: 'Delete',
+      title: I18N.t('Delete {name}?', { name: item.label }),
+      content: `<p>${I18N.t('It only affects this projection — no transaction is touched.')}</p>`,
+      okText: I18N.t('Delete'),
       danger: true,
     });
     if (!ok) return;
     const res = await apiFetch(`/api/forecast/planned/${id}`, { method: 'DELETE' });
     if (!res.ok) {
-      Ant.message.error("Couldn't delete that item — try again.");
+      Ant.message.error(I18N.t("Couldn't delete that item — try again."));
       return;
     }
     closeCard();
@@ -857,25 +863,24 @@
         <div class="ant-form-item-explain" id="${id}-explain"></div>
       </div>`;
     const { dialog, close } = Ant.modal({
-      title: 'Plan a one-off payment or receipt',
+      title: I18N.t('Plan a one-off payment or receipt'),
       width: 440,
-      body: `<div class="ant-typography-secondary">It bends this projection only — it is not a
-          transaction, and nothing is added to your ledger.</div>
+      body: `<div class="ant-typography-secondary">${I18N.t('It bends this projection only — it is not a transaction, and nothing is added to your ledger.')}</div>
         <div class="fc-add-form">
-          ${field('fc-add-label', 'Description', `<input type="text" class="ant-input" id="fc-add-label"
-            maxlength="100" placeholder="e.g. Property tax" autocomplete="off" aria-describedby="fc-add-label-explain">`)}
-          ${field('fc-add-flow', 'Type', flowSelectHtml('expense', 'id="fc-add-flow"'))}
+          ${field('fc-add-label', I18N.t('Description'), `<input type="text" class="ant-input" id="fc-add-label"
+            maxlength="100" placeholder="${I18N.t('e.g. Property tax')}" autocomplete="off" aria-describedby="fc-add-label-explain">`)}
+          ${field('fc-add-flow', I18N.t('Type'), flowSelectHtml('expense', 'id="fc-add-flow"'))}
           <div class="fc-add-row">
-            ${field('fc-add-amount', 'Amount', `<input type="text" inputmode="decimal" class="ant-input" id="fc-add-amount"
+            ${field('fc-add-amount', I18N.t('Amount'), `<input type="text" inputmode="decimal" class="ant-input" id="fc-add-amount"
               placeholder="${escapeHtml(formatCurrency(0, true, { editable: true }))}" autocomplete="off"
               aria-describedby="fc-add-amount-explain">`)}
-            ${field('fc-add-date', 'Date', `<input type="date" class="ant-input" id="fc-add-date"
+            ${field('fc-add-date', I18N.t('Date'), `<input type="date" class="ant-input" id="fc-add-date"
               value="${escapeHtml(iso || todayIso())}" min="${escapeHtml(todayIso())}"
               max="${escapeHtml(maxPlannedDate())}" aria-describedby="fc-add-date-explain">`)}
           </div>
         </div>`,
-      footer: `<button type="button" class="ant-btn ant-btn-default" data-act="cancel">Cancel</button>
-        <button type="button" class="ant-btn ant-btn-primary" data-act="add">Add to forecast</button>`,
+      footer: `<button type="button" class="ant-btn ant-btn-default" data-act="cancel">${I18N.t('Cancel')}</button>
+        <button type="button" class="ant-btn ant-btn-primary" data-act="add">${I18N.t('Add to forecast')}</button>`,
     });
 
     const labelInput = dialog.querySelector('#fc-add-label');
@@ -900,9 +905,9 @@
       const label = labelInput.value.trim();
       const amount = parseFloat(stripCurrencyValue(amountInput.value));
       const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value);
-      showError(labelInput, label ? '' : 'Name it, e.g. Car registration.');
-      showError(amountInput, amount > 0 ? '' : 'Enter an amount above zero.');
-      showError(dateInput, dateOk ? '' : 'Pick a date.');
+      showError(labelInput, label ? '' : I18N.t('Name it, e.g. Car registration.'));
+      showError(amountInput, amount > 0 ? '' : I18N.t('Enter an amount above zero.'));
+      showError(dateInput, dateOk ? '' : I18N.t('Pick a date.'));
       if (!label || !(amount > 0) || !dateOk) {
         dialog.querySelector('[aria-invalid="true"]').focus();
         return;
@@ -915,7 +920,7 @@
       }));
       if (!res || !res.ok) {
         const data = res ? await res.json().catch(() => ({})) : {};
-        Ant.message.error(data.error || "Couldn't add that item — try again.");
+        Ant.message.error(data.error ? I18N.t(data.error) : I18N.t("Couldn't add that item — try again.")); // i18n-dynamic: a server message
         return;
       }
       const added = await res.json().catch(() => ({}));
@@ -930,7 +935,7 @@
   function setHorizon(m) {
     state.months = m;
     const btn = document.getElementById('forecast-range-btn');
-    if (btn) UI.setPickerLabel(btn, `${m} Month${m === 1 ? '' : 's'}`);
+    if (btn) UI.setPickerLabel(btn, I18N.tn(m, '{n} Month', '{n} Months', { n: m }));
   }
 
   function wireRangePicker() {
@@ -959,10 +964,10 @@
     if (!stranded.length) return;
     const n = stranded.length;
     const ok = await Ant.confirm({
-      title: `Clear ${n} planned item${n === 1 ? '' : 's'} outside the forecast?`,
-      content: `<p>${n === 1 ? 'It is' : 'These are'} dated before today or beyond the longest horizon,
-        so nothing projects ${n === 1 ? 'it' : 'them'}. No transaction is touched.</p>`,
-      okText: 'Clear',
+      title: I18N.tn(n, 'Clear {n} planned item outside the forecast?', 'Clear {n} planned items outside the forecast?', { n }),
+      content: `<p>${I18N.tn(n, 'It is dated before today or beyond the longest horizon, so nothing projects it. No transaction is touched.',
+        'These are dated before today or beyond the longest horizon, so nothing projects them. No transaction is touched.')}</p>`,
+      okText: I18N.t('Clear'),
       danger: true,
     });
     if (!ok) return;
@@ -1001,7 +1006,7 @@
       const n = strandedItems().length;
       if (!n) return;
       UI.openMenu(e.currentTarget, [{
-        label: `Clear ${n} planned item${n === 1 ? '' : 's'} outside the forecast`,
+        label: I18N.tn(n, 'Clear {n} planned item outside the forecast', 'Clear {n} planned items outside the forecast', { n }),
         action: confirmClearStranded,
         danger: true,
       }]);

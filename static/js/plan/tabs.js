@@ -22,9 +22,9 @@
     const bar = document.createElement('div');
     bar.className = 'plan-tabs';
     bar.innerHTML = `
-        <div class="plan-tabs-list" role="tablist" aria-label="Plans" aria-orientation="horizontal"></div>
+        <div class="plan-tabs-list" role="tablist" aria-label="${I18N.t('Plans')}" aria-orientation="horizontal"></div>
         <button class="plan-tabs-add" type="button" aria-haspopup="menu" aria-expanded="false"
-            aria-label="Plans" title="New plan (Ctrl+T), import or export">${planIcon('plus')}</button>`;
+            aria-label="${I18N.t('Plans')}" title="${I18N.t('New plan (Ctrl+T), import or export')}">${planIcon('plus')}</button>`;
     builder.prepend(bar);
 
     const list = bar.querySelector('.plan-tabs-list');
@@ -48,7 +48,7 @@
             return `<div class="plan-tab" role="tab" data-id="${escapeHtml(id)}" aria-selected="${on}"
                     tabindex="${on ? 0 : -1}" title="${name}">
                 <span class="plan-tab-name">${name}</span>
-                <button class="plan-tab-close" type="button" tabindex="-1" aria-label="Delete ${name}" title="Delete plan">${planIcon('x')}</button>
+                <button class="plan-tab-close" type="button" tabindex="-1" aria-label="${I18N.t('Delete {name}', { name })}" title="${I18N.t('Delete plan')}">${planIcon('x')}</button>
             </div>`;
         }).join('');
         if (focused) tabEl(focused)?.focus();
@@ -82,9 +82,9 @@
 
     async function confirmDelete(id) {
         const ok = await Ant.confirm({
-            title: 'Delete Plan',
-            content: `${escapeHtml(PlanStore.planName(id))} and everything on its canvas will be deleted. This cannot be undone.`,
-            okText: 'Delete',
+            title: I18N.t('Delete Plan'),
+            content: I18N.t('{name} and everything on its canvas will be deleted. This cannot be undone.', { name: escapeHtml(PlanStore.planName(id)) }),
+            okText: I18N.t('Delete'),
             danger: true,
         });
         if (ok) PlanStore.deletePlan(id);
@@ -92,11 +92,11 @@
 
     function tabMenu(id, anchor) {
         Ant.dropdown(anchor, { items: [
-            { label: 'Rename', iconHtml: planIcon('pencil-simple'), onClick: () => startRename(id) },
-            { label: 'Duplicate', iconHtml: planIcon('copy'), onClick: () => PlanStore.duplicatePlan(id) },
-            { label: 'Export…', iconHtml: planIcon('export'), onClick: () => ExportMenu.plan(id) },
+            { label: I18N.t('Rename'), iconHtml: planIcon('pencil-simple'), onClick: () => startRename(id) },
+            { label: I18N.t('Duplicate'), iconHtml: planIcon('copy'), onClick: () => PlanStore.duplicatePlan(id) },
+            { label: I18N.t('Export…'), iconHtml: planIcon('export'), onClick: () => ExportMenu.plan(id) },
             { type: 'divider' },
-            { label: 'Delete', iconHtml: planIcon('trash'), danger: true, onClick: () => confirmDelete(id) },
+            { label: I18N.t('Delete'), iconHtml: planIcon('trash'), danger: true, onClick: () => confirmDelete(id) },
         ] });
     }
 
@@ -110,7 +110,7 @@
         input.value = PlanStore.planName(id);
         input.maxLength = window.PlanModel.LIMITS.name;
         input.size = Math.max(8, input.value.length);
-        input.setAttribute('aria-label', 'Plan name');
+        input.setAttribute('aria-label', I18N.t('Plan name'));
         nameEl.replaceWith(input);
         input.focus();
         input.select();
@@ -260,11 +260,11 @@
     }, { passive: false });
 
     addBtn.addEventListener('click', () => Ant.dropdown(addBtn, { items: [
-        { label: 'New plan', iconHtml: planIcon('plus'), onClick: newPlan },
-        { label: 'Import plan…', iconHtml: planIcon('download-simple'), onClick: importPlan },
+        { label: I18N.t('New plan'), iconHtml: planIcon('plus'), onClick: newPlan },
+        { label: I18N.t('Import plan…'), iconHtml: planIcon('download-simple'), onClick: importPlan },
         { type: 'divider' },
-        { label: 'Export all plans…', iconHtml: planIcon('file-zip'), onClick: ExportMenu.all },
-        { label: 'Report of all plans…', iconHtml: planIcon('file-pdf'), onClick: ExportMenu.reportAll },
+        { label: I18N.t('Export all plans…'), iconHtml: planIcon('file-zip'), onClick: ExportMenu.all },
+        { label: I18N.t('Report of all plans…'), iconHtml: planIcon('file-pdf'), onClick: ExportMenu.reportAll },
     ] }));
 
     PlanStore.on((c) => {

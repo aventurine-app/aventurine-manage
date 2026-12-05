@@ -172,6 +172,14 @@
 <div class="settings-tabpanel" data-tabpanel="format" role="tabpanel" hidden
      id="settings-panel-format" aria-labelledby="settings-tab-format">
     <div class="settings-card">
+        <!-- Shown by settings.js under Electron, which fills the options. -->
+        <div class="settings-row settings-language-row" hidden>
+            <div class="settings-row-label">
+                <div class="settings-row-name">Language</div>
+                <div class="settings-row-desc">The language of the app’s pages, menus and messages. System follows your computer’s language. Changing it reloads the window.</div>
+            </div>
+            <select class="settings-select settings-language" aria-label="Language"></select>
+        </div>
         <div class="settings-row">
             <div class="settings-row-label">
                 <div class="settings-row-name">Currency Symbol</div>

@@ -20,7 +20,7 @@
 (function () {
     // ── Module picker ──────────────────────────────────────────────────────
 
-    function modules(at, groups, { placeholder = 'Search', onPick, onCancel } = {}) {
+    function modules(at, groups, { placeholder = I18N.t('Search'), onPick, onCancel } = {}) {
         const el = document.createElement('div');
         el.className = 'plan-picker';
         el.innerHTML = `
@@ -52,7 +52,7 @@
                         <span>${escapeHtml(it.label)}</span></button>`;
                 }
             }
-            list.innerHTML = html || '<div class="plan-picker-empty">No matches</div>';
+            list.innerHTML = html || `<div class="plan-picker-empty">${I18N.t('No matches')}</div>`;
             active = Math.min(active, Math.max(0, visible.length - 1));
             mark();
         }
@@ -110,7 +110,7 @@
         const el = document.createElement('div');
         el.className = 'plan-icon-grid';
         el.dataset.role = role;
-        el.setAttribute('aria-label', 'Choose an icon');
+        el.setAttribute('aria-label', I18N.t('Choose an icon'));
         el.innerHTML = names.map((name) =>
             `<button class="plan-icon-cell" type="button" data-icon="${escapeHtml(name)}" aria-pressed="${name === value}"
                 aria-label="${escapeHtml(iconName(name))}" title="${escapeHtml(iconName(name))}">${planIcon(name)}</button>`).join('');

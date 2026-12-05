@@ -24,13 +24,12 @@
         const esc = escapeHtml;
 
         const FORMATS = [
-            { id: 'csv', label: 'CSV', desc: 'Comma-separated values — opens in Excel, Sheets and most tools.' },
-            { id: 'ofx', label: 'OFX', desc: 'Open Financial Exchange — accepted by most finance apps.' },
-            { id: 'qfx', label: 'QFX', desc: 'Quicken Web Connect — OFX flavoured for Quicken.' },
-            { id: 'qif', label: 'QIF', desc: 'Quicken Interchange Format — for older finance software.' },
+            { id: 'csv', label: 'CSV', desc: I18N.t('Comma-separated values — opens in Excel, Sheets and most tools.') },
+            { id: 'ofx', label: 'OFX', desc: I18N.t('Open Financial Exchange — accepted by most finance apps.') },
+            { id: 'qfx', label: 'QFX', desc: I18N.t('Quicken Web Connect — OFX flavoured for Quicken.') },
+            { id: 'qif', label: 'QIF', desc: I18N.t('Quicken Interchange Format — for older finance software.') },
         ];
         const EXT_RX = /\.(csv|ofx|qfx|qif)$/i;
-        const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 
         const radios = (name, items, checked) => items.map((it) => `<label class="ant-radio-button-wrapper">
             <input type="radio" name="${name}" value="${it.value}"${it.value === checked ? ' checked' : ''}${it.disabled ? ' disabled' : ''}>${esc(it.label)}</label>`).join('');
@@ -49,38 +48,38 @@
         function run({ filters = null, shown = 0, selectedIds = [], total = 0 } = {}) {
             const fileApi = window.electronFile || null;
             const scopes = [
-                { value: 'shown', label: `Shown (${shown.toLocaleString()})` },
-                { value: 'selected', label: `Selected (${selectedIds.length.toLocaleString()})`, disabled: !selectedIds.length },
-                { value: 'all', label: `All (${total.toLocaleString()})` },
+                { value: 'shown', label: I18N.t('Shown ({n})', { n: I18N.count(shown) }) },
+                { value: 'selected', label: I18N.t('Selected ({n})', { n: I18N.count(selectedIds.length) }), disabled: !selectedIds.length },
+                { value: 'all', label: I18N.t('All ({n})', { n: I18N.count(total) }) },
             ];
-            const placeholder = (fmt) => `e.g. ~/Documents/transactions-${todayIso()}.${fmt}`;
+            const placeholder = (fmt) => I18N.t('e.g. {path}', { path: `~/Documents/transactions-${todayIso()}.${fmt}` });
             let busy = false;
 
             const { dialog, close } = Ant.modal({
-                title: 'Export transactions',
+                title: I18N.t('Export transactions'),
                 width: 600,
                 className: 'tx-export-modal',
                 canClose: () => !busy,
                 body: `
                     <div class="tx-export-form">
-                        <fieldset class="tx-export-choice"><legend>Format</legend>
+                        <fieldset class="tx-export-choice"><legend>${I18N.t('Format')}</legend>
                             <div class="ant-radio-group">${radios('tx-export-format', FORMATS.map((f) => ({ value: f.id, label: f.label })), 'csv')}</div>
                             <div class="ant-typography-secondary tx-export-format-hint">${esc(FORMATS[0].desc)}</div>
                         </fieldset>
-                        <fieldset class="tx-export-choice"><legend>Transactions</legend>
+                        <fieldset class="tx-export-choice"><legend>${I18N.t('Transactions')}</legend>
                             <div class="ant-radio-group">${radios('tx-export-scope', scopes, selectedIds.length ? 'selected' : 'shown')}</div>
                         </fieldset>
-                        <label class="ant-form-item"><span class="ant-form-item-label">Save to</span>
+                        <label class="ant-form-item"><span class="ant-form-item-label">${I18N.t('Save to')}</span>
                             <span class="tx-export-path">
                                 <input type="text" class="ant-input" placeholder="${esc(placeholder('csv'))}" spellcheck="false" autocomplete="off">
-                                <button type="button" class="ant-btn ant-btn-default" data-act="browse"${fileApi ? '' : ' hidden'}>Browse…</button>
+                                <button type="button" class="ant-btn ant-btn-default" data-act="browse"${fileApi ? '' : ' hidden'}>${I18N.t('Browse…')}</button>
                             </span>
                             <span class="ant-form-item-explain" role="alert"></span>
                         </label>
                     </div>
                     <div class="tx-export-progress" hidden></div>`,
-                footer: `<button type="button" class="ant-btn ant-btn-default" data-act="cancel">Cancel</button>
-                    <button type="button" class="ant-btn ant-btn-primary" data-act="export">${Ant.icon('download')}Export</button>`,
+                footer: `<button type="button" class="ant-btn ant-btn-default" data-act="cancel">${I18N.t('Cancel')}</button>
+                    <button type="button" class="ant-btn ant-btn-primary" data-act="export">${Ant.icon('download')}${I18N.t('Export')}</button>`,
             });
             const $ = (sel) => dialog.querySelector(sel);
             const form = $('.tx-export-form');
@@ -132,7 +131,7 @@
             async function start() {
                 if (busy) return;
                 let path = pathInput.value.trim();
-                if (!path) { showError('Choose where to save the export.'); pathInput.focus(); return; }
+                if (!path) { showError(I18N.t('Choose where to save the export.')); pathInput.focus(); return; }
                 // A bare folder-and-name path gets the format's extension.
                 if (!EXT_RX.test(path)) path += `.${format()}`;
                 showError('');
@@ -142,7 +141,7 @@
                 busy = true;
                 form.hidden = true;
                 progress.hidden = false;
-                progress.innerHTML = `<div>Exporting transactions…</div>${progressHtml(0)}<div class="ant-typography-secondary tx-num" aria-live="polite">Starting…</div>`;
+                progress.innerHTML = `<div>${I18N.t('Exporting transactions…')}</div>${progressHtml(0)}<div class="ant-typography-secondary tx-num" aria-live="polite">${I18N.t('Starting…')}</div>`;
                 footer.hidden = true;
 
                 let overwrite = overwriteConfirmed;
@@ -161,9 +160,9 @@
                         if (r.status === 409 && offset === 0 && !overwrite) {
                             busy = false;
                             const replace = await Ant.confirm({
-                                title: 'Replace the file?',
-                                content: `<p>A file already exists at ${esc(path)}.</p>`,
-                                okText: 'Replace',
+                                title: I18N.t('Replace the file?'),
+                                content: `<p>${I18N.t('A file already exists at {path}.', { path: esc(path) })}</p>`,
+                                okText: I18N.t('Replace'),
                                 danger: true,
                             });
                             if (!replace) { backToForm(); return; }
@@ -175,7 +174,7 @@
                         if (typeof data.exported === 'number' && typeof data.total === 'number') {
                             const pct = data.total > 0 ? Math.round((data.exported / data.total) * 100) : 100;
                             progress.querySelector('.ant-progress').outerHTML = progressHtml(pct);
-                            progress.lastElementChild.textContent = `${data.exported.toLocaleString()} of ${plural(data.total, 'transaction')}`;
+                            progress.lastElementChild.textContent = I18N.tn(data.total, '{done} of {n} transaction', '{done} of {n} transactions', { done: I18N.count(data.exported), n: I18N.count(data.total) });
                         }
                         result = data;
                         // `done === false` (not merely falsy) keeps going: fixture
@@ -185,16 +184,17 @@
                     }
                 } catch (err) {
                     backToForm();
-                    showError(`The export failed: ${err.message}`);
+                    showError(I18N.t('The export failed: {error}', { error: I18N.t(err.message) })); // i18n-dynamic: a server message
                     return;
                 }
 
                 busy = false;
                 const n = typeof result.exported === 'number' ? result.exported : null;
-                progress.innerHTML = `<div>Export complete</div>${progressHtml(100, 'success')}
-                    <div class="ant-typography-secondary">${n === null ? 'Saved to' : `${esc(plural(n, 'transaction'))} saved to`}
-                        <span class="ant-typography-code tx-export-path-text">${esc(result.path || path)}</span></div>`;
-                footer.innerHTML = '<button type="button" class="ant-btn ant-btn-primary" data-act="done">Done</button>';
+                const where = `<span class="ant-typography-code tx-export-path-text">${esc(result.path || path)}</span>`;
+                progress.innerHTML = `<div>${I18N.t('Export complete')}</div>${progressHtml(100, 'success')}
+                    <div class="ant-typography-secondary">${n === null ? I18N.t('Saved to {path}', { path: where })
+                        : I18N.tn(n, '{n} transaction saved to {path}', '{n} transactions saved to {path}', { n: I18N.count(n), path: where })}</div>`;
+                footer.innerHTML = `<button type="button" class="ant-btn ant-btn-primary" data-act="done">${I18N.t('Done')}</button>`;
                 footer.hidden = false;
                 footer.querySelector('[data-act="done"]').focus();
             }

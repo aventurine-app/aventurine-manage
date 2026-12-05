@@ -14,6 +14,8 @@
 //
 //   animate    true (default) sweeps the ring in; false redraws it in place
 //   rounded    false (default); true for the rounded-corner form
+//   linkHint   the tooltip's note on a slice with an href, a whole sentence in
+//              the app's language ("Click to view transactions")
 //   slices: [{ label, color, value, valueText, href? }]
 //     value      the arc's size, already a positive magnitude
 //     valueText  what the slice is worth, as the user reads it (may be signed)
@@ -46,7 +48,7 @@
                         const s = slices[p.dataIndex];
                         return s ? EChartKit.tipHtml({
                             rows: [{ color: s.color, name: s.label, value: s.valueText }],
-                            note: s.href && linkHint ? `Click to ${linkHint}` : '',
+                            note: s.href && linkHint ? linkHint : '',
                         }) : '';
                     },
                 }),

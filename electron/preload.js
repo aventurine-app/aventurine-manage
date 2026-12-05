@@ -66,6 +66,15 @@ contextBridge.exposeInMainWorld('electronThemes', {
     onChanged:  (fn) => ipcRenderer.on('themes:changed', () => fn()),
 });
 
+// The app's language (electron/i18n.js; UI in static/js/shell/settings.js).
+// getState resolves to { choice, language, languages }; setLanguage takes
+// 'system' or a language code and resolves to { ok, state } or { ok, error }.
+// The page reloads itself after a change: pages are translated as they load.
+contextBridge.exposeInMainWorld('electronI18n', {
+    getState:    () => ipcRenderer.invoke('i18n:get-state'),
+    setLanguage: (choice) => ipcRenderer.invoke('i18n:set-language', choice),
+});
+
 // The installed version string, shown in About (static/js/shell/titlebar.js).
 // Comes from the main process because a sandboxed preload has no access to the
 // app module.

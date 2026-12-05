@@ -39,10 +39,10 @@
 
     const esc = escapeHtml;
     // The kinds of target, and the figure each starts at when picked.
-    const UNITS = [['amount', 'Amount'], ['times', 'Times'], ['percent', 'Percent']];
+    const UNITS = [['amount', I18N.t('Amount')], ['times', I18N.t('Times')], ['percent', I18N.t('Percent')]];
     const UNIT_START = { amount: 100000, times: 25, percent: 40 };
-    const VALUE_LABEL = { amount: 'Amount', times: 'Multiple', percent: 'Share' };
-    const DUES = [['date', 'By a date', 'calendar-blank'], ['age', 'By an age', 'user']];
+    const VALUE_LABEL = { amount: I18N.t('Amount'), times: I18N.t('Multiple'), percent: I18N.t('Share') };
+    const DUES = [['date', I18N.t('By a date'), 'calendar-blank'], ['age', I18N.t('By an age'), 'user']];
     // How each status tone (describe.js, goalStatus) is tagged.
     const STATUS_TAG = {
         positive: { tone: 'success', icon: 'check-circle' },
@@ -56,25 +56,25 @@
     root.innerHTML = `
         <div class="ws-page scroll-y">
             ${K.pageHead({
-                start: K.planPick({ act: 'plan', label: 'Plan the goals are measured in' }),
-                extra: `<button class="ant-btn ant-btn-primary" type="button" data-act="add">${planIcon('plus')}<span>Add goal</span></button>`,
+                start: K.planPick({ act: 'plan', label: I18N.t('Plan the goals are measured in') }),
+                extra: `<button class="ant-btn ant-btn-primary" type="button" data-act="add">${planIcon('plus')}<span>${I18N.t('Add goal')}</span></button>`,
             })}
             <div class="plan-stat-cards" data-stats></div>
-            <section class="ant-card" aria-label="Your goals">
+            <section class="ant-card" aria-label="${I18N.t('Your goals')}">
                 <div class="ant-card-body goals-body">
-                    <p class="ant-visually-hidden" id="goal-handle-hint">Use the up and down arrow keys to move the goal.</p>
+                    <p class="ant-visually-hidden" id="goal-handle-hint">${I18N.t('Use the up and down arrow keys to move the goal.')}</p>
                     <ul class="list goals-list"></ul>
                     <div data-empty hidden>${K.empty({
                         icon: 'target',
-                        title: 'No goals yet',
-                        text: 'A goal is a rule every plan is measured against, such as net worth reaching 25 times a year of expenses by age 65.',
-                        action: { act: 'add', label: 'Add goal', icon: 'plus' },
+                        title: I18N.t('No goals yet'),
+                        text: I18N.t('A goal is a rule every plan is measured against, such as net worth reaching 25 times a year of expenses by age 65.'),
+                        action: { act: 'add', label: I18N.t('Add goal'), icon: 'plus' },
                     })}</div>
                 </div>
             </section>
             <section class="ant-card" data-matrix-card aria-labelledby="goals-matrix-title">
                 <div class="ant-card-head"><div class="ant-card-head-wrapper">
-                    <h2 class="ant-card-head-title" id="goals-matrix-title">Across plans</h2>
+                    <h2 class="ant-card-head-title" id="goals-matrix-title">${I18N.t('Across plans')}</h2>
                 </div></div>
                 <div class="ant-card-body plan-card-flush"><div class="ant-table-wrapper" data-matrix></div></div>
             </section>
@@ -102,10 +102,10 @@
     function shortStatus(ev, plan) {
         const full = D.goalStatus(ev, plan);
         const title = full.detail ? `${full.text} · ${full.detail}` : full.text;
-        if (ev.status === 'blocked') return { text: 'Cannot measure', tone: '', icon: 'minus-circle', title };
-        if (ev.status === 'met') return { text: ev.month === 0 ? 'Already' : D.monthLabel(plan, ev.month), tone: 'success', icon: 'check-circle', title };
-        if (ev.status === 'late') return { text: `${D.monthLabel(plan, ev.month)} · late`, tone: 'warning', icon: 'clock', title };
-        return { text: 'Never met', tone: 'error', icon: 'x-circle', title };
+        if (ev.status === 'blocked') return { text: I18N.t('Cannot measure'), tone: '', icon: 'minus-circle', title };
+        if (ev.status === 'met') return { text: ev.month === 0 ? I18N.t('Already') : D.monthLabel(plan, ev.month), tone: 'success', icon: 'check-circle', title };
+        if (ev.status === 'late') return { text: I18N.t('{month} · late', { month: D.monthLabel(plan, ev.month) }), tone: 'warning', icon: 'clock', title };
+        return { text: I18N.t('Never met'), tone: 'error', icon: 'x-circle', title };
     }
 
     // ── Render ─────────────────────────────────────────────────────────────
@@ -119,12 +119,12 @@
         const late = count('late');
         const never = count('unmet');
         const blocked = count('blocked');
-        const of = `of ${n}`;
+        const of = I18N.t('of {n}', { n });
         statsEl.innerHTML = [
-            K.statCard({ title: 'Met on time', value: String(met), suffix: of, icon: 'check-circle', tone: met ? 'up' : 'muted' }),
-            K.statCard({ title: 'Met late', value: String(late), suffix: of, icon: 'clock', tone: late ? 'warn' : 'muted' }),
-            K.statCard({ title: 'Never met', value: String(never), suffix: of, icon: 'x-circle', tone: never ? 'down' : 'muted' }),
-            blocked ? K.statCard({ title: 'Cannot be measured', value: String(blocked), suffix: of, icon: 'minus-circle', tone: 'muted' }) : '',
+            K.statCard({ title: I18N.t('Met on time'), value: String(met), suffix: of, icon: 'check-circle', tone: met ? 'up' : 'muted' }),
+            K.statCard({ title: I18N.t('Met late'), value: String(late), suffix: of, icon: 'clock', tone: late ? 'warn' : 'muted' }),
+            K.statCard({ title: I18N.t('Never met'), value: String(never), suffix: of, icon: 'x-circle', tone: never ? 'down' : 'muted' }),
+            blocked ? K.statCard({ title: I18N.t('Cannot be measured'), value: String(blocked), suffix: of, icon: 'minus-circle', tone: 'muted' }) : '',
         ].join('');
     }
 
@@ -132,11 +132,11 @@
      *  and measure, its name and rule, its progress, its status, and its
      *  actions. `i` of `count` is its place in the list. */
     function row(g, ev, run, i, count) {
-        const name = g.name || 'Goal';
+        const name = g.name || I18N.t('Goal');
         const handle = count > 1
             ? `<button class="goal-handle" type="button" data-handle
-                aria-label="Reorder ${esc(name)}, ${i + 1} of ${count}" aria-describedby="goal-handle-hint"
-                title="Drag to reorder">${planIcon('dots-six-vertical')}</button>`
+                aria-label="${I18N.t('Reorder {name}, {n} of {count}', { name: esc(name), n: i + 1, count })}" aria-describedby="goal-handle-hint"
+                title="${I18N.t('Drag to reorder')}">${planIcon('dots-six-vertical')}</button>`
             : '';
         let progress = '';
         let status = '';
@@ -147,10 +147,10 @@
             if (ev.progress == null) {
                 progress = `<span class="goal-progress-note">${esc(st.text)}</span>`;
             } else {
-                const caption = ev.status === 'met' ? 'Met in time'
-                    : ev.status === 'late' ? 'Met, after the deadline'
-                    : `Closest, ${D.monthLabel(run.plan, ev.progressAt)}`;
-                progress = `${K.progress(ev.progress, { status: PROGRESS_STATUS[ev.status], label: `${name}: progress, ${caption}` })}
+                const caption = ev.status === 'met' ? I18N.t('Met in time')
+                    : ev.status === 'late' ? I18N.t('Met, after the deadline')
+                    : I18N.t('Closest, {month}', { month: D.monthLabel(run.plan, ev.progressAt) });
+                progress = `${K.progress(ev.progress, { status: PROGRESS_STATUS[ev.status], label: I18N.t('{name}: progress, {caption}', { name, caption }) })}
                     <span class="goal-progress-note">${esc(caption)}</span>`;
             }
         }
@@ -166,8 +166,8 @@
             <div class="goal-progress">${progress}</div>
             <div class="goal-status">${status}</div>
             <div class="list-item-actions">
-                <button class="ant-btn ant-btn-text ant-btn-icon-only" type="button" data-act="edit" aria-label="Edit ${esc(name)}" title="Edit goal">${planIcon('pencil-simple')}</button>
-                <button class="ant-btn ant-btn-text ant-btn-icon-only" type="button" data-act="delete" aria-label="Delete ${esc(name)}" title="Delete goal">${planIcon('trash')}</button>
+                <button class="ant-btn ant-btn-text ant-btn-icon-only" type="button" data-act="edit" aria-label="${I18N.t('Edit {name}', { name: esc(name) })}" title="${I18N.t('Edit goal')}">${planIcon('pencil-simple')}</button>
+                <button class="ant-btn ant-btn-text ant-btn-icon-only" type="button" data-act="delete" aria-label="${I18N.t('Delete {name}', { name: esc(name) })}" title="${I18N.t('Delete goal')}">${planIcon('trash')}</button>
             </div>
         </li>`;
     }
@@ -184,10 +184,10 @@
             return `<td>${K.tag(s.text, { tone: s.tone, icon: s.icon, title: s.title })}</td>`;
         };
         matrixEl.innerHTML = `<table class="ant-table plan-table ant-table-middle">
-            <caption class="ant-visually-hidden">When each plan meets each goal</caption>
-            <thead><tr><th scope="col" class="is-sticky">Goal</th>${cols.map((c) => `<th scope="col">${esc(c.plan.name)}</th>`).join('')}</tr></thead>
+            <caption class="ant-visually-hidden">${I18N.t('When each plan meets each goal')}</caption>
+            <thead><tr><th scope="col" class="is-sticky">${I18N.t('Goal')}</th>${cols.map((c) => `<th scope="col">${esc(c.plan.name)}</th>`).join('')}</tr></thead>
             <tbody>${goals.map((g, i) => `<tr>
-                <th scope="row" class="is-sticky"><span class="goal-cell-name"><span class="goal-dot" data-color="${esc(g.color)}"></span>${esc(g.name || 'Goal')}</span></th>
+                <th scope="row" class="is-sticky"><span class="goal-cell-name"><span class="goal-dot" data-color="${esc(g.color)}"></span>${esc(g.name || I18N.t('Goal'))}</span></th>
                 ${cols.map((c) => cell(c, i)).join('')}</tr>`).join('')}</tbody>
         </table>`;
     }
@@ -230,30 +230,30 @@
         const sym = Fmt.symbolParts();
 
         const { dialog, close } = Ant.modal({
-            title: existing ? 'Edit goal' : 'Add goal',
+            title: existing ? I18N.t('Edit goal') : I18N.t('Add goal'),
             className: 'goal-editor',
             width: 560,
             body: `<form class="goal-editor-form" id="goal-editor-form" novalidate>
                     <p class="sentence goal-preview" aria-live="polite"></p>
                     <div class="form-item">
-                        <label class="form-label" for="goal-name">Name</label>
-                        <input class="field-input" id="goal-name" type="text" maxlength="${P.LIMITS.name}" autocomplete="off" spellcheck="false" placeholder="First million">
-                        <p class="form-explain" data-error="name" hidden>Name the goal so you can find it again.</p>
+                        <label class="form-label" for="goal-name">${I18N.t('Name')}</label>
+                        <input class="field-input" id="goal-name" type="text" maxlength="${P.LIMITS.name}" autocomplete="off" spellcheck="false" placeholder="${I18N.t('First million')}">
+                        <p class="form-explain" data-error="name" hidden>${I18N.t('Name the goal so you can find it again.')}</p>
                     </div>
                     <div class="form-row">
                         <div class="form-item">
-                            <label class="form-label" for="goal-metric">Measure</label>
+                            <label class="form-label" for="goal-metric">${I18N.t('Measure')}</label>
                             <select class="field-select" id="goal-metric">${metrics.map(([m, d]) => `<option value="${m}">${esc(d.label)}</option>`).join('')}</select>
                         </div>
                         <div class="form-item">
-                            <label class="form-label" for="goal-op">Rule</label>
+                            <label class="form-label" for="goal-op">${I18N.t('Rule')}</label>
                             <select class="field-select" id="goal-op">${Object.entries(D.GOAL_OPS).map(([op, d]) =>
                                 `<option value="${op}">${esc(d.words.charAt(0).toUpperCase() + d.words.slice(1))}</option>`).join('')}</select>
                         </div>
                     </div>
                     <div class="form-item">
-                        <span class="form-label" id="goal-unit-label">Target is</span>
-                        ${K.segmented(UNITS, draft.unit, { attr: 'unit', label: 'Kind of target', block: true })}
+                        <span class="form-label" id="goal-unit-label">${I18N.t('Target is')}</span>
+                        ${K.segmented(UNITS, draft.unit, { attr: 'unit', label: I18N.t('Kind of target'), block: true })}
                     </div>
                     <div class="form-row">
                         <div class="form-item">
@@ -262,33 +262,33 @@
                             <p class="form-explain" data-error="value" hidden></p>
                         </div>
                         <div class="form-item" data-of>
-                            <label class="form-label" for="goal-of">Of</label>
+                            <label class="form-label" for="goal-of">${I18N.t('Of')}</label>
                             <select class="field-select" id="goal-of"></select>
                         </div>
                     </div>
                     <div class="form-item">
-                        <span class="form-label">Deadline</span>
-                        ${K.segmented(DUES, draft.due, { attr: 'due', label: 'Kind of deadline', block: true })}
+                        <span class="form-label">${I18N.t('Deadline')}</span>
+                        ${K.segmented(DUES, draft.due, { attr: 'due', label: I18N.t('Kind of deadline'), block: true })}
                     </div>
                     <div class="form-item" data-by>
-                        <label class="form-label" for="goal-by">Month</label>
+                        <label class="form-label" for="goal-by">${I18N.t('Month')}</label>
                         <button class="field-input field-month" id="goal-by" type="button" data-month aria-haspopup="dialog"><span></span>${planIcon('calendar-blank')}</button>
                     </div>
                     <div class="form-item" data-age>
-                        <label class="form-label" for="goal-age">Age</label>
-                        <span class="field-affix"><input class="field-input" id="goal-age" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="field-affix-text">yrs</span></span>
-                        <p class="form-hint">The month each plan reaches this age, from the age set in its plan details.</p>
-                        <p class="form-explain" data-error="age" hidden>Enter an age from ${P.GOAL_AGE.min} to ${P.GOAL_AGE.max}.</p>
+                        <label class="form-label" for="goal-age">${I18N.t('Age')}</label>
+                        <span class="field-affix"><input class="field-input" id="goal-age" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="field-affix-text">${I18N.t('yrs')}</span></span>
+                        <p class="form-hint">${I18N.t('The month each plan reaches this age, from the age set in its plan details.')}</p>
+                        <p class="form-explain" data-error="age" hidden>${I18N.t('Enter an age from {min} to {max}.', { min: P.GOAL_AGE.min, max: P.GOAL_AGE.max })}</p>
                     </div>
                     <div class="form-item">
-                        <span class="form-label" id="goal-color-label">Colour</span>
+                        <span class="form-label" id="goal-color-label">${I18N.t('Colour')}</span>
                         <div class="swatches" role="radiogroup" aria-labelledby="goal-color-label">${P.GOAL_COLORS.map((c) => `
                             <button class="swatch" type="button" role="radio" data-color="${c}" aria-checked="${draft.color === c}"
                                 aria-label="${esc(D.GOAL_COLORS[c])}" title="${esc(D.GOAL_COLORS[c])}">${planIcon('check')}</button>`).join('')}</div>
                     </div>
                 </form>`,
-            footer: `<button class="ant-btn ant-btn-default" type="button" data-cancel>Cancel</button>
-                <button class="ant-btn ant-btn-primary" type="submit" form="goal-editor-form">${existing ? 'Save goal' : 'Add goal'}</button>`,
+            footer: `<button class="ant-btn ant-btn-default" type="button" data-cancel>${I18N.t('Cancel')}</button>
+                <button class="ant-btn ant-btn-primary" type="submit" form="goal-editor-form">${existing ? I18N.t('Save goal') : I18N.t('Add goal')}</button>`,
         });
         dialog.querySelector('[data-cancel]').addEventListener('click', close);
         const form = dialog.querySelector('form');
@@ -343,7 +343,7 @@
             for (const b of form.querySelectorAll('[data-unit]')) b.setAttribute('aria-pressed', String(b.dataset.unit === draft.unit));
             for (const b of form.querySelectorAll('[data-due]')) b.setAttribute('aria-pressed', String(b.dataset.due === draft.due));
             for (const b of form.querySelectorAll('[data-color]')) b.setAttribute('aria-checked', String(b.dataset.color === draft.color));
-            monthBtn.firstElementChild.textContent = draft.by ? P.ymLabel(draft.by) : 'Pick a month';
+            monthBtn.firstElementChild.textContent = draft.by ? P.ymLabel(draft.by) : I18N.t('Pick a month');
             monthBtn.classList.toggle('is-empty', !draft.by);
             preview.textContent = D.goalSentence(draft);
         }
@@ -418,16 +418,16 @@
         /** Check every field; true when the rule can be saved. */
         function valid() {
             let ok = true;
-            if (!nameInput.value.trim()) { showError('name', 'Name the goal so you can find it again.'); ok = false; }
+            if (!nameInput.value.trim()) { showError('name', I18N.t('Name the goal so you can find it again.')); ok = false; }
             const v = Fmt.parseNumber(valueInput.value);
             const max = P.GOAL_VALUE[draft.unit];
             if (!Number.isFinite(v) || v < 0 || v > max) {
-                showError('value', `Enter a number from 0 to ${Fmt.number(max)}.`);
+                showError('value', I18N.t('Enter a number from 0 to {max}.', { max: Fmt.number(max) }));
                 ok = false;
             }
             if (draft.due === 'age') {
                 const age = Fmt.parseNumber(ageInput.value);
-                if (!Number.isFinite(age) || age < P.GOAL_AGE.min || age > P.GOAL_AGE.max) { showError('age', `Enter an age from ${P.GOAL_AGE.min} to ${P.GOAL_AGE.max}.`); ok = false; }
+                if (!Number.isFinite(age) || age < P.GOAL_AGE.min || age > P.GOAL_AGE.max) { showError('age', I18N.t('Enter an age from {min} to {max}.', { min: P.GOAL_AGE.min, max: P.GOAL_AGE.max })); ok = false; }
             }
             if (!ok) form.querySelector('[aria-invalid="true"]')?.focus();
             return ok;
@@ -468,7 +468,7 @@
         const g = PlanStore.goal(id);
         if (!g) return;
         PlanStore.removeGoal(id);
-        planNotice(`Deleted ${g.name || 'the goal'}.`, { action: { label: 'Undo', onClick: () => PlanStore.undo() } });
+        planNotice(g.name ? I18N.t('Deleted {name}.', { name: g.name }) : I18N.t('Deleted the goal.'), { action: { label: I18N.t('Undo'), onClick: () => PlanStore.undo() } });
     }
 
     // ── Input ──────────────────────────────────────────────────────────────

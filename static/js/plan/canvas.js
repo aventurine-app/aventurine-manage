@@ -43,7 +43,7 @@
         const h = document.createElement('div');
         h.className = 'link-handle';
         h.dataset.end = end;
-        h.title = end === 'from' ? 'Drag to send this from another module' : 'Drag to send this to another module';
+        h.title = end === 'from' ? I18N.t('Drag to send this from another module') : I18N.t('Drag to send this to another module');
         h.hidden = true;
         nodeLayer.appendChild(h);   // with the cards, so it sits over their dots
         handles[end] = h;
@@ -71,38 +71,38 @@
     // ── Islands ────────────────────────────────────────────────────────────
 
     stage.insertAdjacentHTML('beforeend', `
-        <div class="island island--tools" role="toolbar" aria-label="Canvas tools">
+        <div class="island island--tools" role="toolbar" aria-label="${I18N.t('Canvas tools')}">
             <div class="ant-space-compact plan-toolbar">
-                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="undo" aria-label="Undo" title="Undo (Ctrl+Z)">${planIcon('arrow-counter-clockwise')}</button>
-                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">${planIcon('arrow-clockwise')}</button>
+                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="undo" aria-label="${I18N.t('Undo')}" title="${I18N.t('Undo (Ctrl+Z)')}">${planIcon('arrow-counter-clockwise')}</button>
+                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="redo" aria-label="${I18N.t('Redo')}" title="${I18N.t('Redo (Ctrl+Shift+Z)')}">${planIcon('arrow-clockwise')}</button>
             </div>
             <div class="ant-space-compact plan-toolbar">
-                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="add" aria-label="Add module" title="Add module">${planIcon('plus')}</button>
-                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="fit" aria-label="Fit plan to view" title="Fit to view">${planIcon('corners-out')}</button>
-                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="inspector" aria-label="Show inspector" title="Inspector" aria-pressed="true">${planIcon('sidebar-simple')}</button>
-            </div>
-        </div>
-        <div class="island island--zoom" role="toolbar" aria-label="Zoom">
-            <div class="ant-space-compact plan-toolbar">
-                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="zoom-out" aria-label="Zoom out">${planIcon('minus')}</button>
-                <button class="zoom-level" type="button" data-act="zoom-reset" title="Reset zoom">100%</button>
-                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="zoom-in" aria-label="Zoom in">${planIcon('plus')}</button>
+                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="add" aria-label="${I18N.t('Add module')}" title="${I18N.t('Add module')}">${planIcon('plus')}</button>
+                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="fit" aria-label="${I18N.t('Fit plan to view')}" title="${I18N.t('Fit to view')}">${planIcon('corners-out')}</button>
+                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="inspector" aria-label="${I18N.t('Show inspector')}" title="${I18N.t('Inspector')}" aria-pressed="true">${planIcon('sidebar-simple')}</button>
             </div>
         </div>
-        <div class="island island--time" hidden aria-live="polite">${planIcon('clock-counter-clockwise')}<span></span><span class="island-age" hidden>${planIcon('user')}<span class="ant-visually-hidden">Age</span><span></span></span></div>
+        <div class="island island--zoom" role="toolbar" aria-label="${I18N.t('Zoom')}">
+            <div class="ant-space-compact plan-toolbar">
+                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="zoom-out" aria-label="${I18N.t('Zoom out')}">${planIcon('minus')}</button>
+                <button class="zoom-level" type="button" data-act="zoom-reset" title="${I18N.t('Reset zoom')}">100%</button>
+                <button class="ant-btn ant-btn-default ant-btn-icon-only" type="button" data-act="zoom-in" aria-label="${I18N.t('Zoom in')}">${planIcon('plus')}</button>
+            </div>
+        </div>
+        <div class="island island--time" hidden aria-live="polite">${planIcon('clock-counter-clockwise')}<span></span><span class="island-age" hidden>${planIcon('user')}<span class="ant-visually-hidden">${I18N.t('Age')}</span><span></span></span></div>
         <div class="canvas-empty" hidden>
             <div class="plan-empty" role="dialog" aria-labelledby="plan-empty-title">
-                <button class="ant-btn ant-btn-text ant-btn-icon-only plan-empty-close" type="button" data-act="dismiss-empty" aria-label="Close">${planIcon('x')}</button>
+                <button class="ant-btn ant-btn-text ant-btn-icon-only plan-empty-close" type="button" data-act="dismiss-empty" aria-label="${I18N.t('Close')}">${planIcon('x')}</button>
                 <div class="plan-empty-art" aria-hidden="true">
                     ${[['source', 'briefcase'], ['account', 'piggy-bank'], ['expense', 'shopping-bag'],
                         ['debt', 'cardholder'], ['group', 'folder'], ['account', 'chart-line-up']].map(([role, icon]) =>
                         `<span class="role-tile role-tile--lg" data-role="${role}">${planIcon(icon)}</span>`).join('')}
                 </div>
-                <h2 class="plan-empty-title" id="plan-empty-title">Empty plan</h2>
-                <p class="plan-empty-text">Add modules from the library above, or start from the example.</p>
+                <h2 class="plan-empty-title" id="plan-empty-title">${I18N.t('Empty plan')}</h2>
+                <p class="plan-empty-text">${I18N.t('Add modules from the library above, or start from the example.')}</p>
                 <div class="plan-empty-actions">
-                    <button class="ant-btn ant-btn-primary" type="button" data-act="example">${planIcon('sparkle')}Load example</button>
-                    <button class="ant-btn ant-btn-default" type="button" data-act="add">Add module</button>
+                    <button class="ant-btn ant-btn-primary" type="button" data-act="example">${planIcon('sparkle')}${I18N.t('Load example')}</button>
+                    <button class="ant-btn ant-btn-default" type="button" data-act="add">${I18N.t('Add module')}</button>
                 </div>
             </div>
         </div>`);
@@ -304,9 +304,9 @@
     function sourcePeriod(node) {
         const p = node.params;
         const net = p.amount * (1 - (p.tax || 0) / 100);
-        if (p.per === 'once') return { value: net, unit: p.start ? P.ymLabel(p.start) : 'once' };
-        if (p.per === 'year') return p.payMonth ? { value: net, unit: '/yr' } : { value: net / 12, unit: '/mo' };
-        return { value: net * (C.PER_MONTH[p.per] || 1), unit: '/mo' };
+        if (p.per === 'once') return { value: net, unit: p.start ? P.ymLabel(p.start) : I18N.t('once') };
+        if (p.per === 'year') return p.payMonth ? { value: net, unit: I18N.t('/yr') } : { value: net / 12, unit: I18N.t('/mo') };
+        return { value: net * (C.PER_MONTH[p.per] || 1), unit: I18N.t('/mo') };
     }
 
     function figure(node, role, nr, vp) {
@@ -328,15 +328,15 @@
             let owedBefore = false;
             for (let i = 0; i < vp.k && !owedBefore; i++) owedBefore = nr.balance[i] > 0.005;
             if (v <= 0.005 && owedBefore) {
-                out.value = 'Paid off';
+                out.value = I18N.t('Paid off');
                 out.done = true;
             } else if (v <= 0.005 && node.params.start) {
                 // Borrowed later in the plan: nothing owed yet.
                 out.value = Fmt.money(0);
-                out.unit = `until ${P.ymLabel(node.params.start)}`;
+                out.unit = I18N.t('until {month}', { month: P.ymLabel(node.params.start) });
             } else {
                 out.value = Fmt.money(v, { compact: v >= 1e6 });
-                out.unit = 'owed';
+                out.unit = I18N.t('owed');
                 out.negative = v > 0.005;
             }
         } else if (role === 'source') {
@@ -349,11 +349,11 @@
                 const end = P.incomeEnd(PlanStore.state.plan, node);
                 const endIdx = end ? P.ymDiff(PlanStore.state.plan.settings.start, end) : Infinity;
                 if (vp.month > endIdx) {
-                    out.value = 'Stopped';
+                    out.value = I18N.t('Stopped');
                     out.done = true;
                 } else {
                     out.value = Fmt.money(nr.produced[vp.month]);
-                    out.unit = '/mo';
+                    out.unit = I18N.t('/mo');
                 }
             }
         } else {
@@ -363,7 +363,7 @@
             const series = role === 'expense' || kind === 'group' ? nr.inflow : nr.consumed;
             const v = vp.all ? avg(series) : series[vp.month];
             out.value = Fmt.money(v);
-            out.unit = '/mo';
+            out.unit = I18N.t('/mo');
         }
         return out;
     }
@@ -379,18 +379,18 @@
             const balance = nr.balance[vp.k];
             const growth = Math.max(0, sumTo(nr.earnings));
             const principal = Math.max(0, balance - growth);
-            return [{ role: 'account', w: principal, label: 'Saved' }, { role: 'growth', w: Math.min(growth, balance), label: 'Growth' }];
+            return [{ role: 'account', w: principal, label: I18N.t('Saved') }, { role: 'growth', w: Math.min(growth, balance), label: I18N.t('Growth') }];
         }
         if (role === 'debt') {
             const peak = Math.max(...nr.balance);
             if (peak <= 0) return [];
             const paid = Math.max(0, peak - nr.balance[vp.k]);
-            return [{ role: 'growth', w: paid, label: 'Paid off' }, { role: 'owed', w: peak - paid, label: 'Owed' }];
+            return [{ role: 'growth', w: paid, label: I18N.t('Paid off') }, { role: 'owed', w: peak - paid, label: I18N.t('Owed') }];
         }
         const segs = [];
         if (nr.consumed) {
             const spent = sumTo(nr.consumed);
-            if (spent > 0) segs.push({ role, w: spent, label: 'Used' });
+            if (spent > 0) segs.push({ role, w: spent, label: I18N.t('Used') });
         }
         for (const l of frame.outs.get(node.id) || NONE) {
             const target = frame.byId.get(l.to);
@@ -401,7 +401,7 @@
         }
         if (nr.unplaced) {
             const u = sumTo(nr.unplaced);
-            if (u > 0.005) segs.push({ role: 'none', w: u, label: 'Unassigned' });
+            if (u > 0.005) segs.push({ role: 'none', w: u, label: I18N.t('Unassigned') });
         }
         return segs;
     }
@@ -504,7 +504,7 @@
                 const asks = role === 'debt' && port.dataset.side === 'l';
                 const out = sends && !asks;
                 port.className = `node-port ${out ? 'node-port--out' : 'node-port--in'}`;
-                if (out) port.title = 'Drag to link'; else port.removeAttribute('title');
+                if (out) port.title = I18N.t('Drag to link'); else port.removeAttribute('title');
             }
         });
         // A dot is filled once a link is attached to it.
@@ -744,8 +744,8 @@
         put(view, 'short', !!(lr && (lr.short > 0.005 || (lb && lb.short > 0.005))), (v) => view.label.classList.toggle('is-short', v));
         const words = (f) => `${f.amount}${f.rule ? ` (${f.rule})` : ''}`;
         const said = two
-            ? `${from.name} to ${to.name}: ${words(figure)}; and back to ${from.name}: ${words(backFig)}`
-            : `${from.name} to ${to.name}: ${words(figure)}`;
+            ? I18N.t('{from} to {to}: {out}; and back to {from}: {back}', { from: from.name, to: to.name, out: words(figure), back: words(backFig) })
+            : I18N.t('{from} to {to}: {out}', { from: from.name, to: to.name, out: words(figure) });
         put(view, 'title', said, (t) => view.label.setAttribute('aria-label', t));
 
         const selected = sel && sel.kind === 'link' && sel.id === link.id;
@@ -924,7 +924,7 @@
         const wpt = toWorld(clientX, clientY);
         const roles = from ? P.targetRoles(from) : null;
         PlanPickers.modules({ x: clientX, y: clientY }, presetGroups(roles), {
-            placeholder: from ? `Link ${from.name} to…` : 'Add a module',
+            placeholder: from ? I18N.t('Link {name} to…', { name: from.name }) : I18N.t('Add a module'),
             onPick: (item) => {
                 const node = addAt(item.id, wpt.x + NODE_W / 2, wpt.y);
                 if (node && from) PlanStore.connect(from.id, node.id);
@@ -1246,7 +1246,7 @@
 
     /** Tell the user why a link was refused. */
     function refuse(reason, from, target) {
-        if (!P.basesFor(from).length) planNotice(`${from.name} sends no money on.`);
+        if (!P.basesFor(from).length) planNotice(I18N.t('{name} sends no money on.', { name: from.name }));
         else if (reason === 'duplicate') planNotice('Those modules are already linked every way they can be.');
         else if (reason === 'role') planNotice(linkRuleText(D.roleOf(from), D.roleOf(target)));
         else if (reason === 'basis') planNotice(targetRuleText(from));
@@ -1261,23 +1261,24 @@
         return sideToward(origin.x - (target.x + NODE_W / 2), origin.y - (target.y + NODE_H / 2));
     }
 
-    const PLURAL = { source: 'income', account: 'accounts', expense: 'spending', debt: 'debts', modifier: 'modifiers' };
+    const PLURAL = { source: I18N.t('income'), account: I18N.t('accounts'), expense: I18N.t('spending'), debt: I18N.t('debts'), modifier: I18N.t('modifiers') };
 
     /** Roles as a list in words: 'debts', 'accounts and debts', 'a, b and c'. */
     function rolesInWords(roles) {
         const words = roles.map((r) => PLURAL[r]);
-        return words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0];
+        return words.length > 1
+            ? I18N.t('{list} and {last}', { list: words.slice(0, -1).join(', '), last: words[words.length - 1] }) : words[0];
     }
 
     /** Why a link was refused, as what IS allowed. */
     function linkRuleText(fromRole, toRole) {
-        if (toRole === 'source') return 'Income has no input.';
-        return `${C.ROLES[fromRole].label} links only to ${rolesInWords(C.LINK_TARGETS[fromRole])}.`;
+        if (toRole === 'source') return I18N.t('Income has no input.');
+        return I18N.t('{role} links only to {roles}.', { role: C.ROLES[fromRole].label, roles: rolesInWords(C.LINK_TARGETS[fromRole]) });
     }
 
     /** Why a module refused a link, as what it can reach. */
     function targetRuleText(from) {
-        return `${from.name} sends only to ${rolesInWords(P.targetRoles(from))}.`;
+        return I18N.t('{name} sends only to {roles}.', { name: from.name, roles: rolesInWords(P.targetRoles(from)) });
     }
 
     /** Whether the link drag in progress may land on module `id`. A flow being
@@ -1348,8 +1349,8 @@
             const payers = plan.nodes.filter((n) => ['source', 'account'].includes(D.roleOf(n)) && P.canConnect(plan, n.id, node.id).ok);
             Ant.dropdown(e.target.closest('.node-port--in'), {
                 items: payers.length
-                    ? payers.map((n) => ({ label: `Pay from ${n.name}`, iconHtml: planIcon(P.iconOf(n)), onClick: () => PlanStore.connect(n.id, node.id) }))
-                    : [{ label: 'No account to pay from yet', disabled: true }],
+                    ? payers.map((n) => ({ label: I18N.t('Pay from {name}', { name: n.name }), iconHtml: planIcon(P.iconOf(n)), onClick: () => PlanStore.connect(n.id, node.id) }))
+                    : [{ label: I18N.t('No account to pay from yet'), disabled: true }],
             });
         }
     });
@@ -1363,19 +1364,19 @@
             const id = card.dataset.id;
             PlanStore.select({ kind: 'node', id });
             Ant.dropdown(at, { items: [
-                { label: 'Link to…', iconHtml: planIcon('flow-arrow'), onClick: () => openAddPicker(e.clientX + 24, e.clientY, { from: PlanStore.node(id) }) },
-                { label: 'Duplicate', iconHtml: planIcon('copy'), onClick: () => PlanStore.duplicateNode(id) },
+                { label: I18N.t('Link to…'), iconHtml: planIcon('flow-arrow'), onClick: () => openAddPicker(e.clientX + 24, e.clientY, { from: PlanStore.node(id) }) },
+                { label: I18N.t('Duplicate'), iconHtml: planIcon('copy'), onClick: () => PlanStore.duplicateNode(id) },
                 { type: 'divider' },
-                { label: 'Delete', iconHtml: planIcon('trash'), danger: true, onClick: () => removeNode(id) },
+                { label: I18N.t('Delete'), iconHtml: planIcon('trash'), danger: true, onClick: () => removeNode(id) },
             ] });
         } else if (linkEl) {
             const id = linkEl.dataset.link;
             PlanStore.select({ kind: 'link', id });
-            Ant.dropdown(at, { items: [{ label: 'Delete flow', iconHtml: planIcon('trash'), danger: true, onClick: () => PlanStore.removeLink(id) }] });
+            Ant.dropdown(at, { items: [{ label: I18N.t('Delete flow'), iconHtml: planIcon('trash'), danger: true, onClick: () => PlanStore.removeLink(id) }] });
         } else if (!e.target.closest('.island')) {
             Ant.dropdown(at, { items: [
-                { label: 'Add module here…', iconHtml: planIcon('plus'), onClick: () => openAddPicker(e.clientX, e.clientY) },
-                { label: 'Fit to view', iconHtml: planIcon('corners-out'), onClick: fit },
+                { label: I18N.t('Add module here…'), iconHtml: planIcon('plus'), onClick: () => openAddPicker(e.clientX, e.clientY) },
+                { label: I18N.t('Fit to view'), iconHtml: planIcon('corners-out'), onClick: fit },
             ] });
         }
     });
@@ -1409,7 +1410,7 @@
         if (!node) return;
         const name = node.name;
         PlanStore.removeNode(id);
-        planNotice(`Deleted ${name}.`, { action: { label: 'Undo', onClick: () => PlanStore.undo() } });
+        planNotice(I18N.t('Deleted {name}.', { name }), { action: { label: I18N.t('Undo'), onClick: () => PlanStore.undo() } });
         stage.focus({ preventScroll: true });
     }
 
@@ -1417,7 +1418,7 @@
         const ids = [...group];
         group.clear();
         PlanStore.removeNodes(ids);
-        planNotice(`Deleted ${ids.length} modules.`, { action: { label: 'Undo', onClick: () => PlanStore.undo() } });
+        planNotice(I18N.t('Deleted {n} modules.', { n: ids.length }), { action: { label: I18N.t('Undo'), onClick: () => PlanStore.undo() } });
         stage.focus({ preventScroll: true });
     }
 
@@ -1444,7 +1445,7 @@
         if (!copied) return false;
         clipboard = copied;
         pasteCount = 0;
-        planNotice(copied.nodes.length === 1 ? `Copied ${copied.nodes[0].name}.` : `Copied ${copied.nodes.length} modules.`);
+        planNotice(copied.nodes.length === 1 ? I18N.t('Copied {name}.', { name: copied.nodes[0].name }) : I18N.tn(copied.nodes.length, 'Copied {n} module.', 'Copied {n} modules.', { n: copied.nodes.length }));
         return true;
     }
 

@@ -268,7 +268,7 @@
                 series,
             };
         }, {
-            label: opts.label || 'Chart',
+            label: opts.label || I18N.t('Chart'),
             animate: false,
             on: {
                 updateAxisPointer: (e) => {

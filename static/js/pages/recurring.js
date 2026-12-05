@@ -48,14 +48,13 @@
   // applyCurrencyFormat/stripCurrencyValue (currency.js), merchantAvatarHtml
   // (avatar.js), Ant (widgets/ant.js).
 
-  const WEEKDAY_MIN = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-  const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const WEEKDAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const MONTHS = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-  const DIRECTION_LABEL = { income: 'Income', expense: 'Expense', transfer: 'Transfer' };
+  // Day and month names in the app's language (core/i18n.js); the calendar's
+  // heads are two letters in English and the language's short form elsewhere.
+  const WEEKDAY_SHORT = Array.from({ length: 7 }, (_, i) => I18N.weekdayShort(i));
+  const WEEKDAY_MIN = I18N.locale === 'en' ? ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] : WEEKDAY_SHORT;
+  const WEEKDAY_LABELS = Array.from({ length: 7 }, (_, i) => I18N.weekdayLong(i));
+  const MONTHS = Array.from({ length: 12 }, (_, i) => I18N.monthLong(i));
+  const DIRECTION_LABEL = { income: I18N.t('Income'), expense: I18N.t('Expense'), transfer: I18N.t('Transfer') };
   const DIRECTION_OPTIONS = Object.keys(DIRECTION_LABEL);
   // Chips a day shows before the rest fold behind a "+n more" the user can
   // expand. A cap is needed (a busy 1st would otherwise stretch its week), but
@@ -82,7 +81,7 @@
 
   function monthLabel(key) {
     const [y, m] = key.split('-').map(Number);
-    return `${MONTHS[m - 1]} ${y}`;
+    return I18N.t('{month} {year}', { month: MONTHS[m - 1], year: y });
   }
 
   function isoOf(d) {
@@ -162,39 +161,51 @@
 
   // ─── Cadence, in words ─────────────────────────────────────────────────────
 
-  const POSITION_LABELS = [[1, 'First'], [2, 'Second'], [3, 'Third'], [4, 'Fourth'], [-1, 'Last']];
+  const POSITION_LABELS = [[1, I18N.t('First')], [2, I18N.t('Second')], [3, I18N.t('Third')], [4, I18N.t('Fourth')], [-1, I18N.t('Last')]];
+  // The same positions inside a sentence ("on the first Monday").
+  const POSITION_WORDS = { 1: I18N.t('first'), 2: I18N.t('second'), 3: I18N.t('third'), 4: I18N.t('fourth'), '-1': I18N.t('last') };
 
   /** The familiar name for a cadence, where one exists, and "every N" where it
    *  does not. Used where there is room for a word and not for a sentence — the
    *  list's second line and the detection table's Cadence tag. */
   function ruleLabel(rule) {
     if (!rule) return '';
+    const n = rule.interval;
     if (rule.freq === 'weekly') {
-      return { 1: 'Weekly', 2: 'Biweekly' }[rule.interval] || `Every ${rule.interval} weeks`;
+      return { 1: I18N.t('Weekly'), 2: I18N.t('Biweekly') }[n] || I18N.t('Every {n} weeks', { n });
     }
-    return { 1: 'Monthly', 3: 'Quarterly', 12: 'Yearly' }[rule.interval] || `Every ${rule.interval} months`;
+    return { 1: I18N.t('Monthly'), 3: I18N.t('Quarterly'), 12: I18N.t('Yearly') }[n] || I18N.t('Every {n} months', { n });
   }
 
   /** The whole rule in one line, for the editor's readout and for the tooltips
    *  on surfaces that only have room for the short label. */
   function ruleSentence(rule) {
     if (!rule) return '';
-    const every = rule.freq === 'weekly'
-      ? (rule.interval === 1 ? 'Every week' : `Every ${rule.interval} weeks`)
-      : (rule.interval === 1 ? 'Every month' : `Every ${rule.interval} months`);
-    let on = '';
+    // Whole sentences, one per shape, because word order and the words around
+    // a day differ between languages.
+    const n = rule.interval;
+    const weekday = WEEKDAY_LABELS[rule.weekday];
+    let text;
     if (rule.freq === 'weekly') {
-      on = ` on ${WEEKDAY_LABELS[rule.weekday]}`;
+      text = n === 1 ? I18N.t('Every week on {weekday}', { weekday }) : I18N.t('Every {n} weeks on {weekday}', { n, weekday });
     } else if (rule.month_mode === 'day') {
-      const pos = (POSITION_LABELS.find(([v]) => v === rule.pos) || [1, 'First'])[1].toLowerCase();
-      on = ` on the ${pos} ${WEEKDAY_LABELS[rule.weekday]}`;
+      const position = POSITION_WORDS[rule.pos] || POSITION_WORDS[1];
+      text = n === 1 ? I18N.t('Every month on the {position} {weekday}', { position, weekday })
+        : I18N.t('Every {n} months on the {position} {weekday}', { n, position, weekday });
     } else if (rule.day) {
-      on = ` on the ${ordinal(rule.day)}`;
+      const day = ordinal(rule.day);
+      text = n === 1 ? I18N.t('Every month on the {day}', { day }) : I18N.t('Every {n} months on the {day}', { n, day });
+    } else {
+      text = n === 1 ? I18N.t('Every month') : I18N.t('Every {n} months', { n });
     }
-    return every + on + (rule.until ? `, until ${fmtShortDate(rule.until)}` : '');
+    return rule.until ? I18N.t('{rule}, until {date}', { rule: text, date: fmtShortDate(rule.until) }) : text;
   }
 
+  /** A day of the month as the language writes it after "on the": "21st" in
+   *  English, "21." in German, "21" in Spanish, French and Portuguese. */
   function ordinal(n) {
+    if (I18N.locale === 'de') return `${n}.`;
+    if (I18N.locale !== 'en') return String(n);
     const tens = n % 100;
     if (tens >= 11 && tens <= 13) return `${n}th`;
     return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
@@ -218,9 +229,9 @@
   // with the chips under them, and stepping to another month retotals them.
 
   const SUMMARY_TILES = [
-    ['income', 'Expected income'],
-    ['expense', 'Expected expenses'],
-    ['transfer', 'Expected transfers'],
+    ['income', I18N.t('Expected income')],
+    ['expense', I18N.t('Expected expenses')],
+    ['transfer', I18N.t('Expected transfers')],
   ];
 
   function monthTotals() {
@@ -278,9 +289,11 @@
   function chipHtml(occ) {
     const label = occLabel(occ);
     const amount = formatCurrency(occ.amount, true);
-    const projected = occ.actual ? '' : ' (projected)';
-    const tip = [label, amount, ruleSentence(seriesFor(occ.key).rule)].filter(Boolean).join(' · ') + projected;
-    const name = `${label}, ${amount} on ${fmtShortDate(occ.date)}${projected}. Edit schedule`;
+    const tip = [label, amount, ruleSentence(seriesFor(occ.key).rule)].filter(Boolean).join(' · ')
+      + (occ.actual ? '' : ` ${I18N.t('(projected)')}`);
+    const vars = { name: label, amount, date: fmtShortDate(occ.date) };
+    const name = occ.actual ? I18N.t('{name}, {amount} on {date}. Edit schedule', vars)
+      : I18N.t('{name}, {amount} on {date} (projected). Edit schedule', vars);
     const cls = `rec-occ rec-occ-${occ.direction} rec-occ-${occ.actual ? 'actual' : 'projected'}`
       + (activeKey() === occ.key ? ' rec-occ-active' : '');
     return `<button type="button" class="${cls}" aria-haspopup="dialog"
@@ -309,16 +322,16 @@
     let toggle = '';
     if (folded > 0) {
       toggle = `<button type="button" class="rec-day-more" data-expand="${c.iso}" aria-expanded="false"
-        aria-label="Show ${folded} more on ${escapeHtml(when)}">+${folded} more</button>`;
+        aria-label="${I18N.t('Show {n} more on {date}', { n: folded, date: escapeHtml(when) })}">${I18N.t('+{n} more', { n: folded })}</button>`;
     } else if (expanded && occs.length > MAX_CHIPS_PER_DAY) {
-      toggle = `<button type="button" class="rec-day-more" data-expand="${c.iso}" aria-expanded="true">Show less</button>`;
+      toggle = `<button type="button" class="rec-day-more" data-expand="${c.iso}" aria-expanded="true">${I18N.t('Show less')}</button>`;
     }
     const isToday = c.iso === today;
     return `<td class="rec-day${isToday ? ' rec-day-today' : ''}" data-day="${c.iso}"${isToday ? ' aria-current="date"' : ''}>
       <div class="rec-day-inner">
         <div class="rec-day-head">
           <button type="button" class="ant-btn ant-btn-text ant-btn-sm ant-btn-icon-only rec-day-add" data-add="${c.iso}"
-            aria-label="Add a schedule due ${escapeHtml(when)}" data-tip="Add a schedule">${Ant.icon('plus')}</button>
+            aria-label="${I18N.t('Add a schedule due {date}', { date: escapeHtml(when) })}" data-tip="${I18N.t('Add a schedule')}">${Ant.icon('plus')}</button>
           <span class="rec-day-num">${num}</span>
         </div>
         <div class="rec-day-occs">${shown.map(chipHtml).join('')}${toggle}</div>
@@ -341,7 +354,7 @@
   /** The narrow form: only the days with something due, each with its chips. */
   function listHtml(byDate, today) {
     const dates = [...byDate.keys()].sort();
-    if (!dates.length) return Ant.empty({ title: `Nothing expected in ${monthLabel(month)}`, compact: true });
+    if (!dates.length) return Ant.empty({ title: I18N.t('Nothing expected in {month}', { month: monthLabel(month) }), compact: true });
     return `<div class="rec-list">${dates.map((iso) => `
       <div class="rec-list-day">
         <div class="rec-list-date${iso === today ? ' rec-list-today' : ''}">${escapeHtml(fmtShortDate(iso))} · ${WEEKDAY_SHORT[weekdayOf(iso)]}</div>
@@ -379,7 +392,7 @@
   function railRowHtml(s) {
     const label = labelOf(s);
     let due = '';
-    if (s.ended) due = '<span class="ant-tag">Ended</span>';
+    if (s.ended) due = `<span class="ant-tag">${I18N.t('Ended')}</span>`;
     else if (s.next_date) due = `<span class="rec-rail-date">${escapeHtml(fmtShortDate(s.next_date))}</span>`;
     const cls = 'rec-rail-row'
       + (activeKey() === s.key ? ' rec-rail-active' : '')
@@ -403,16 +416,16 @@
     if (!host) return;
     const list = data.series.length
       ? `<div class="rec-rail-list">${data.series.map(railRowHtml).join('')}</div>`
-      : Ant.empty({ title: 'No schedules yet', desc: 'Create one, or let detection find them in your ledger.' });
+      : Ant.empty({ title: I18N.t('No schedules yet'), desc: I18N.t('Create one, or let detection find them in your ledger.') });
     host.innerHTML = `<div class="ant-card-head"><div class="ant-card-head-wrapper">
-        <h2 class="ant-card-head-title">Schedules</h2>
+        <h2 class="ant-card-head-title">${I18N.t('Schedules')}</h2>
         <div class="ant-card-extra"><span class="ant-typography-secondary">${data.series.length}</span></div>
       </div></div>
       <div class="ant-card-body">
         ${list}
         <div class="rec-rail-foot">
-          <button type="button" class="ant-btn ant-btn-primary ant-btn-block" data-rail-action="create">${Ant.icon('plus')}<span>Create schedule</span></button>
-          <button type="button" class="ant-btn ant-btn-default ant-btn-block" data-rail-action="detect">${Ant.icon('radar-chart')}<span>Detect schedules</span></button>
+          <button type="button" class="ant-btn ant-btn-primary ant-btn-block" data-rail-action="create">${Ant.icon('plus')}<span>${I18N.t('Create schedule')}</span></button>
+          <button type="button" class="ant-btn ant-btn-default ant-btn-block" data-rail-action="detect">${Ant.icon('radar-chart')}<span>${I18N.t('Detect schedules')}</span></button>
         </div>
       </div>`;
   }
@@ -493,9 +506,9 @@
   // corrected its spelling.
 
   const REPEAT_MODES = [
-    ['weekly', 'Weekly'],
-    ['monthly-date', 'Monthly (by date)'],
-    ['monthly-day', 'Monthly (by day)'],
+    ['weekly', I18N.t('Weekly')],
+    ['monthly-date', I18N.t('Monthly (by date)')],
+    ['monthly-day', I18N.t('Monthly (by day)')],
   ];
   // Matches services/recurrence.js's MAX_INTERVAL. A larger number is a typo
   // rather than a cadence.
@@ -550,7 +563,7 @@
 
   /** "week" or "weeks", "month" or "months": the unit beside Every. */
   function unitOf(f) {
-    return (f.mode === 'weekly' ? 'week' : 'month') + (f.interval === 1 ? '' : 's');
+    return f.mode === 'weekly' ? I18N.tn(f.interval, 'week', 'weeks') : I18N.tn(f.interval, 'month', 'months');
   }
 
   /** Ant's Select over a native <select>: DownOutlined is a sibling, since a
@@ -570,21 +583,21 @@
   function repeatDetailHtml(f) {
     if (f.mode === 'weekly') {
       return `<label class="ant-form-item">
-        <span class="ant-form-item-label">On</span>
+        <span class="ant-form-item-label">${I18N.tc('weekday', 'On')}</span>
         ${selectHtml('data-form="weekday"', optionsHtml(weekdayOptions, f.weekday))}
       </label>`;
     }
     if (f.mode === 'monthly-day') {
       return `<div class="ant-form-item">
-        <span class="ant-form-item-label" id="rec-on-label">On the</span>
+        <span class="ant-form-item-label" id="rec-on-label">${I18N.t('On the')}</span>
         <div class="ant-space-compact ant-space-compact-block" role="group" aria-labelledby="rec-on-label">
-          ${selectHtml('data-form="pos" aria-label="Week of the month"', optionsHtml(POSITION_LABELS, f.pos))}
-          ${selectHtml('data-form="weekday" aria-label="Weekday"', optionsHtml(weekdayOptions, f.weekday))}
+          ${selectHtml(`data-form="pos" aria-label="${I18N.t('Week of the month')}"`, optionsHtml(POSITION_LABELS, f.pos))}
+          ${selectHtml(`data-form="weekday" aria-label="${I18N.t('Weekday')}"`, optionsHtml(weekdayOptions, f.weekday))}
         </div>
       </div>`;
     }
     return `<label class="ant-form-item">
-      <span class="ant-form-item-label">On the</span>
+      <span class="ant-form-item-label">${I18N.t('On the')}</span>
       ${selectHtml('data-form="day"', optionsHtml(dayOptions, f.day))}
     </label>`;
   }
@@ -595,11 +608,11 @@
     // A date the user owns only on a schedule with no transactions behind it. A
     // detected one takes its dates from the ledger, so there is nothing to move.
     const dateField = creating || s.manual ? `<label class="ant-form-item">
-        <span class="ant-form-item-label">Next charge</span>
+        <span class="ant-form-item-label">${I18N.t('Next charge')}</span>
         <input type="date" class="ant-input" data-form="next_date" value="${escapeHtml(nextIso)}">
       </label>` : '';
     const footnote = !creating && !s.manual
-      ? `<div class="rec-edit-footnote">Detected from ${s.occurrences} transaction${s.occurrences === 1 ? '' : 's'} in your ledger, so its dates follow the ledger.</div>`
+      ? `<div class="rec-edit-footnote">${I18N.tn(s.occurrences, 'Detected from {n} transaction in your ledger, so its dates follow the ledger.', 'Detected from {n} transactions in your ledger, so its dates follow the ledger.', { n: s.occurrences })}</div>`
       : '';
 
     // Two bands — what it is, then how it repeats — split by a rule. Name is not
@@ -608,21 +621,21 @@
     // that label's control.
     return `<div class="rec-edit-grid">
         <div class="ant-form-item rec-field-wide rec-name-field">
-          <label class="ant-form-item-label" for="rec-name-input">Name</label>
+          <label class="ant-form-item-label" for="rec-name-input">${I18N.t('Name')}</label>
           <div class="rec-name-row">
             <span class="rec-name-avatar" id="rec-name-avatar" aria-hidden="true">${merchantAvatarHtml(label)}</span>
             <input type="text" class="ant-input" id="rec-name-input" data-form="display_name" maxlength="100"
-              value="${escapeHtml(label)}" placeholder="e.g. Gym Membership" autocomplete="off"
+              value="${escapeHtml(label)}" placeholder="${I18N.t('e.g. Gym Membership')}" autocomplete="off"
               role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="rec-name-suggest">
           </div>
-          <div class="rec-suggest" id="rec-name-suggest" role="listbox" aria-label="Matching merchants" hidden></div>
+          <div class="rec-suggest" id="rec-name-suggest" role="listbox" aria-label="${I18N.t('Matching merchants')}" hidden></div>
         </div>
         <label class="ant-form-item">
-          <span class="ant-form-item-label">Type</span>
+          <span class="ant-form-item-label">${I18N.t('Type')}</span>
           ${selectHtml('data-form="direction"', optionsHtml(DIRECTION_OPTIONS.map((d) => [d, DIRECTION_LABEL[d]]), s.direction || 'expense'))}
         </label>
         <label class="ant-form-item">
-          <span class="ant-form-item-label">Amount</span>
+          <span class="ant-form-item-label">${I18N.t('Amount')}</span>
           <input type="text" inputmode="decimal" class="ant-input rec-input-amount" data-form="amount"
             value="${s.amount == null ? '' : escapeHtml(formatCurrency(s.amount, true, { editable: true }))}"
             placeholder="${escapeHtml(formatCurrency(0, true, { editable: true }))}" autocomplete="off">
@@ -631,11 +644,11 @@
 
       <div class="rec-edit-grid rec-edit-band">
         <label class="ant-form-item">
-          <span class="ant-form-item-label">Repeat by</span>
+          <span class="ant-form-item-label">${I18N.t('Repeat by')}</span>
           ${selectHtml('data-form="mode"', optionsHtml(REPEAT_MODES, f.mode))}
         </label>
         <div class="ant-form-item">
-          <label class="ant-form-item-label" for="rec-interval">Every</label>
+          <label class="ant-form-item-label" for="rec-interval">${I18N.t('Every')}</label>
           <div class="ant-space-compact">
             <input type="number" class="ant-input rec-input-interval" id="rec-interval" data-form="interval"
               min="1" max="${MAX_INTERVAL}" step="1" value="${f.interval}" aria-describedby="rec-interval-unit">
@@ -649,9 +662,9 @@
       <div class="rec-edit-ends">
         <label class="ant-checkbox-wrapper">
           <input type="checkbox" class="ant-checkbox" data-form="ends-on"${until ? ' checked' : ''}>
-          <span>Ends on</span>
+          <span>${I18N.t('Ends on')}</span>
         </label>
-        <input type="date" class="ant-input" data-form="until" aria-label="End date"
+        <input type="date" class="ant-input" data-form="until" aria-label="${I18N.t('End date')}"
           value="${escapeHtml(until)}"${until ? '' : ' hidden'}>
       </div>
 
@@ -698,12 +711,12 @@
     let suggestTimer = 0;
 
     const { overlay, close } = Ant.modal({
-      title: creating ? 'New schedule' : 'Edit schedule',
+      title: creating ? I18N.t('New schedule') : I18N.t('Edit schedule'),
       width: 560,
       className: 'rec-edit-dialog',
       body: editorBodyHtml(s, form, { creating, nextIso }),
-      footer: `${creating ? '' : `<button type="button" class="ant-btn ant-btn-default ant-btn-dangerous rec-edit-delete" id="rec-edit-delete">${Ant.icon('delete')}<span>Delete</span></button>`}
-        <button type="button" class="ant-btn ant-btn-primary" id="rec-edit-save">${creating ? 'Create' : 'Save'}</button>`,
+      footer: `${creating ? '' : `<button type="button" class="ant-btn ant-btn-default ant-btn-dangerous rec-edit-delete" id="rec-edit-delete">${Ant.icon('delete')}<span>${I18N.t('Delete')}</span></button>`}
+        <button type="button" class="ant-btn ant-btn-primary" id="rec-edit-save">${creating ? I18N.t('Create') : I18N.t('Save')}</button>`,
       onClose: () => {
         clearTimeout(previewTimer);
         clearTimeout(suggestTimer);
@@ -772,8 +785,8 @@
       if (mine !== previewGeneration || !overlay.isConnected) return;
       const dates = body && Array.isArray(body.dates) ? body.dates : null;
       if (!dates) out.textContent = '';
-      else if (!dates.length) out.textContent = 'No dates left before it ends.';
-      else out.textContent = `Next: ${dates.map(fmtShortDate).join(', ')}`;
+      else if (!dates.length) out.textContent = I18N.t('No dates left before it ends.');
+      else out.textContent = I18N.t('Next: {dates}', { dates: dates.map(fmtShortDate).join(', ') });
     }
 
     function syncReadout() {
@@ -1000,23 +1013,23 @@
       if (isBusy(btn)) return;
       const label = labelOf(s);
       const ok = await Ant.popconfirm(btn, {
-        title: `Delete ${label}?`,
+        title: I18N.t('Delete {name}?', { name: label }),
         desc: s.manual
-          ? 'It leaves the calendar. Nothing in your ledger changes.'
-          : 'It leaves the calendar. Its transactions stay in your ledger, and Detect schedules can offer it again.',
-        okText: 'Delete',
+          ? I18N.t('It leaves the calendar. Nothing in your ledger changes.')
+          : I18N.t('It leaves the calendar. Its transactions stay in your ledger, and Detect schedules can offer it again.'),
+        okText: I18N.t('Delete'),
         danger: true,
       });
       if (!ok) return;
       const res = await requestFrom(btn, `/api/recurring/schedule/${encodeURIComponent(s.key)}`, { method: 'DELETE' });
       if (!res?.ok) {
-        Ant.message.error("Couldn't delete it — try again.");
+        Ant.message.error(I18N.t("Couldn't delete it — try again."));
         return;
       }
       if (pickedKey === s.key) pickedKey = null;
       close();
       await load();
-      Ant.message.success(`Deleted ${label}`);
+      Ant.message.success(I18N.t('Deleted {name}', { name: label }));
     });
 
     // ── Save ─────────────────────────────────────────────────────────────────
@@ -1033,14 +1046,14 @@
         node.setAttribute('aria-invalid', 'true');
         problems.push({ node, text });
       };
-      check(nameInput, !!name, 'Give the schedule a name.');
-      check(nameInput, !name || !!normaliseDesc(name), 'The name needs at least one letter.');
-      check(amountInput, amount > 0, 'Enter an amount above zero.');
-      check(dateInput, !dateInput || !!dateInput.value, 'Pick the date of the next charge.');
+      check(nameInput, !!name, I18N.t('Give the schedule a name.'));
+      check(nameInput, !name || !!normaliseDesc(name), I18N.t('The name needs at least one letter.'));
+      check(amountInput, amount > 0, I18N.t('Enter an amount above zero.'));
+      check(dateInput, !dateInput || !!dateInput.value, I18N.t('Pick the date of the next charge.'));
       if (endsBox.checked) {
-        check(untilInput, !!untilInput.value, 'Pick the date it ends, or untick Ends on.');
+        check(untilInput, !!untilInput.value, I18N.t('Pick the date it ends, or untick Ends on.'));
         check(untilInput, !untilInput.value || !dateInput || !dateInput.value || untilInput.value >= dateInput.value,
-          'The end date is before the next charge.');
+          I18N.t('The end date is before the next charge.'));
       }
       if (problems.length) {
         showError(problems[0].text);
@@ -1077,14 +1090,14 @@
       }
 
       if (!res?.ok) {
-        Ant.message.error("Couldn't save your change — it hasn't been stored.");
+        Ant.message.error(I18N.t("Couldn't save your change — it hasn't been stored."));
         return;
       }
       const saved = creating ? (await res.json()).key : s.key;
       close();
       await load();
       goToSchedule(saved);
-      Ant.message.success(`${creating ? 'Created' : 'Saved'} ${name}`);
+      Ant.message.success(creating ? I18N.t('Created {name}', { name }) : I18N.t('Saved {name}', { name }));
     });
 
     syncReadout();
@@ -1116,7 +1129,7 @@
     const confidence = Math.round((c.confidence || 0) * 100);
     return `<tr>
       <td class="ant-table-selection-column">
-        <input type="checkbox" class="ant-checkbox rec-cand-cb" data-key="${escapeHtml(c.key)}" aria-label="Keep ${escapeHtml(label)}">
+        <input type="checkbox" class="ant-checkbox rec-cand-cb" data-key="${escapeHtml(c.key)}" aria-label="${I18N.t('Keep {name}', { name: escapeHtml(label) })}">
       </td>
       <td><div class="rec-cand-name">${merchantAvatarHtml(label)}<span class="rec-cand-label">${escapeHtml(label)}</span></div></td>
       <td><span class="ant-tag" data-tip="${escapeHtml(ruleSentence(c.rule))}">${escapeHtml(ruleLabel(c.rule))}</span></td>
@@ -1125,7 +1138,7 @@
       </td>
       <td class="rec-cand-next">${escapeHtml(fmtShortDate(c.next_date))}</td>
       <td>
-        <div class="ant-progress" role="progressbar" aria-label="Confidence"
+        <div class="ant-progress" role="progressbar" aria-label="${I18N.t('Confidence')}"
           aria-valuemin="0" aria-valuemax="100" aria-valuenow="${confidence}">
           <div class="ant-progress-outer"><div class="ant-progress-inner"><div class="ant-progress-bg" style="width: ${confidence}%"></div></div></div>
           <span class="ant-progress-text">${confidence}%</span>
@@ -1138,45 +1151,45 @@
     if (isBusy(trigger)) return;
     const res = await requestFrom(trigger, '/api/recurring/candidates');
     if (!res?.ok) {
-      Ant.message.error("Couldn't scan your transactions — try again.");
+      Ant.message.error(I18N.t("Couldn't scan your transactions — try again."));
       return;
     }
     const { candidates } = await res.json();
 
     if (!candidates.length) {
       const { overlay } = Ant.modal({
-        title: 'Detect schedules',
+        title: I18N.t('Detect schedules'),
         className: 'rec-detect-dialog',
         body: Ant.empty({
-          title: 'Nothing new found',
-          desc: 'A pattern needs a few charges at a steady interval before it can be spotted. Import more history, or add a schedule by hand from its day on the calendar.',
+          title: I18N.t('Nothing new found'),
+          desc: I18N.t('A pattern needs a few charges at a steady interval before it can be spotted. Import more history, or add a schedule by hand from its day on the calendar.'),
         }),
-        footer: '<button type="button" class="ant-btn ant-btn-default confirm-cancel">Close</button>',
+        footer: `<button type="button" class="ant-btn ant-btn-default confirm-cancel">${I18N.t('Close')}</button>`,
       });
       overlay.querySelector('.confirm-cancel').focus();
       return;
     }
 
     const { overlay, close } = Ant.modal({
-      title: 'Detect schedules',
+      title: I18N.t('Detect schedules'),
       width: 760,
       className: 'rec-detect-dialog',
-      body: `<div class="ant-typography-secondary">Series that repeat in your ledger and are not on the calendar yet. Tick the ones to keep — you can correct any detail afterwards.</div>
+      body: `<div class="ant-typography-secondary">${I18N.t('Series that repeat in your ledger and are not on the calendar yet. Tick the ones to keep — you can correct any detail afterwards.')}</div>
         <div class="ant-table-wrapper">
           <table class="ant-table">
             <thead><tr>
-              <th scope="col" class="ant-table-selection-column"><input type="checkbox" class="ant-checkbox" id="rec-cand-all" aria-label="Select all"></th>
-              <th scope="col">Schedule</th>
-              <th scope="col" class="rec-col-cadence">Cadence</th>
-              <th scope="col" class="rec-col-amount ant-table-cell-end">Amount</th>
-              <th scope="col" class="rec-col-next">Next</th>
-              <th scope="col" class="rec-col-confidence">Confidence</th>
+              <th scope="col" class="ant-table-selection-column"><input type="checkbox" class="ant-checkbox" id="rec-cand-all" aria-label="${I18N.t('Select all')}"></th>
+              <th scope="col">${I18N.t('Schedule')}</th>
+              <th scope="col" class="rec-col-cadence">${I18N.t('Cadence')}</th>
+              <th scope="col" class="rec-col-amount ant-table-cell-end">${I18N.t('Amount')}</th>
+              <th scope="col" class="rec-col-next">${I18N.t('Next')}</th>
+              <th scope="col" class="rec-col-confidence">${I18N.t('Confidence')}</th>
             </tr></thead>
             <tbody>${candidates.map(candidateRowHtml).join('')}</tbody>
           </table>
         </div>`,
-      footer: `<button type="button" class="ant-btn ant-btn-default confirm-cancel">Cancel</button>
-        <button type="button" class="ant-btn ant-btn-primary" id="rec-cand-ok">Add selected</button>`,
+      footer: `<button type="button" class="ant-btn ant-btn-default confirm-cancel">${I18N.t('Cancel')}</button>
+        <button type="button" class="ant-btn ant-btn-primary" id="rec-cand-ok">${I18N.t('Add selected')}</button>`,
     });
 
     const allBox = overlay.querySelector('#rec-cand-all');
@@ -1191,7 +1204,7 @@
       allBox.checked = n === boxes.length;
       allBox.indeterminate = n > 0 && n < boxes.length;
       okBtn.disabled = n === 0;
-      okBtn.textContent = n ? `Add ${n} schedule${n === 1 ? '' : 's'}` : 'Add selected';
+      okBtn.textContent = n ? I18N.tn(n, 'Add {n} schedule', 'Add {n} schedules', { n }) : I18N.t('Add selected');
       boxes.forEach((b) => b.closest('tr').classList.toggle('ant-table-row-selected', b.checked));
     }
 
@@ -1216,12 +1229,12 @@
       if (!keys.length || isBusy(okBtn)) return;
       const adopt = await requestFrom(okBtn, '/api/recurring/adopt', postJson({ keys }));
       if (!adopt?.ok) {
-        Ant.message.error("Couldn't add those schedules — try again.");
+        Ant.message.error(I18N.t("Couldn't add those schedules — try again."));
         return;
       }
       close();
       await load();
-      Ant.message.success(`Added ${keys.length} schedule${keys.length === 1 ? '' : 's'}`);
+      Ant.message.success(I18N.tn(keys.length, 'Added {n} schedule', 'Added {n} schedules', { n: keys.length }));
     });
 
     syncState();
@@ -1249,7 +1262,7 @@
     if (!res?.ok) {
       // A locked database (423) is the shell's to handle: it puts its own
       // prompt over the page.
-      if (res?.status !== 423) Ant.message.error("Couldn't load your schedules — try again.");
+      if (res?.status !== 423) Ant.message.error(I18N.t("Couldn't load your schedules — try again."));
       return;
     }
     const body = await res.json();
