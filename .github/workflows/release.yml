@@ -18,7 +18,7 @@ name: release
 # Linux and Windows from one ubuntu runner.
 #
 # The release is created as a DRAFT for review. Publishing it is a manual step,
-# and it is that click that fires notify-website.yml.
+# and so is moving the website's download links to the new version afterwards.
 #
 # IN-APP UPDATES read this release. Installed copies (electron/updater.js) look
 # at the latest PUBLISHED release, so publishing the draft is also what offers
@@ -213,7 +213,7 @@ jobs:
       # a fix needs a new version.
       #
       # DRAFT on purpose. Nothing is public until the draft is reviewed and
-      # published by hand, and publishing is what fires notify-website.yml.
+      # published by hand.
       #
       # An empty `files` array is fine: gh then creates a release carrying only
       # GitHub's generated source archives, which is the old behaviour.
