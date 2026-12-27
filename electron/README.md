@@ -12,10 +12,11 @@ From this `electron/` directory:
 flatpak-spawn --host npm install
 ```
 
-`postinstall` (`scripts/setup-native-abis.js`) parks the prebuilt
-`better-sqlite3-multiple-ciphers` binary at the ABI-keyed paths for both host
-Node and Electron, so `npm test` and `npm start` share one `node_modules` with
-no rebuild step. (Drops `node_modules/` next to this README.)
+The SQLite binaries for every platform come inside the
+`better-sqlite3-multiple-ciphers` package and run in both host Node and
+Electron, so `npm test` and `npm start` share one `node_modules` with no build
+step. (Drops `node_modules/` next to this README.) Electron itself downloads the
+first time it runs.
 
 ## Running
 
@@ -68,6 +69,7 @@ First launch creates this directory and seeds a fresh DB.
 - No app icon, no menu-bar customisation, no signing yet.
 - No auto-reload on backend changes; restart the app to pick up backend edits.
   Frontend changes (JS/CSS/HTML) take effect on page refresh (Ctrl+R).
-- Electron is pinned to a major with upstream `better-sqlite3-multiple-ciphers`
-  prebuilds (no C toolchain on this machine); when bumping Electron, confirm a
-  matching `electron-v<ABI>` release asset exists first.
+- Electron must stay on a supported major: it carries Chromium, and only the
+  latest three majors get security fixes
+  (<https://releases.electronjs.org/schedule>). Electron 45 is supported until
+  April 2027. The SQLite binaries don't depend on the Electron version.

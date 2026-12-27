@@ -14,7 +14,7 @@
 // localStorage (theme, currency symbol, zoom) stable across launches, replacing
 // the Flask-era persisted-port handling.
 
-const { app, BrowserWindow, Menu, ipcMain, dialog, protocol, net } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, protocol, net, powerMonitor } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -51,6 +51,14 @@ const PAGE_ROUTES = {
     '/signin':          'signin.html',
 };
 const SIGNIN_PATH = '/signin';
+
+// Another program could start the installed app with Chromium's debugging port
+// open, wait for the database to be unlocked, and read it through the window.
+// Nobody debugs an installed copy, so drop the switches (`npm start` keeps them).
+if (app.isPackaged) {
+    app.commandLine.removeSwitch('remote-debugging-port');
+    app.commandLine.removeSwitch('remote-debugging-pipe');
+}
 
 // app:// must be registered as standard+secure BEFORE app.whenReady so the
 // renderer treats it as a normal origin (localStorage, fetch, etc.).
@@ -524,6 +532,21 @@ async function serveFile(file) {
 const PARTIALS_DIR = path.join(PAGES_DIR, 'partials');
 const INCLUDE_RE = /<!--\s*@include\s+([\w-]+)\s*-->/g;
 
+// Sent with every page as a header rather than a <meta> tag: it then covers
+// the whole document, including any page that skips the shared head partial,
+// and frame-ancestors only works in a header.
+const PAGE_CSP = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+].join('; ');
+
 async function servePage(file) {
     const html = i18n.translatePage((await fs.promises.readFile(file, 'utf8')).replace(
         INCLUDE_RE,
@@ -531,7 +554,7 @@ async function servePage(file) {
     ));
     return new Response(html, {
         status:  200,
-        headers: { 'Content-Type': TEXT_TYPES['.html'] },
+        headers: { 'Content-Type': TEXT_TYPES['.html'], 'Content-Security-Policy': PAGE_CSP },
     });
 }
 
@@ -611,6 +634,9 @@ async function createWindow() {
         title:  'Aventurine Manage',
         // Frameless: the page draws the title bar (pages/partials/chrome.html).
         frame:            false,
+        // Electron 43 began rounding frameless windows on Linux. Keep the
+        // square corners the page's own title bar is drawn for.
+        roundedCorners:   process.platform !== 'linux',
         backgroundColor:  '#212121',
         webPreferences: {
             // Set explicitly (not via defaults) so a future Electron major
@@ -731,6 +757,17 @@ app.whenReady().then(async () => {
     // Same reason: Preferences → Account asks for the sign-in state on load.
     license = initLicense({ getWindow: () => mainWindow, onTierChange: showPageForTier });
     await createWindow();
+
+    // The user has walked away: the computer is going to sleep, or (macOS and
+    // Windows only) its screen was locked. The inactivity timer can't cover
+    // this, because it stops while the computer sleeps. The page decides
+    // whether to lock the database (static/js/shell/autolock.js), since the
+    // Auto-Lock setting lives there.
+    const announceAway = () => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('system-away');
+    };
+    powerMonitor.on('suspend', announceAway);
+    powerMonitor.on('lock-screen', announceAway);
 
     // macOS: re-open the main window from the dock. No-op elsewhere.
     app.on('activate', async () => {

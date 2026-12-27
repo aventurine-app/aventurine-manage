@@ -540,7 +540,7 @@
       const active = state.activeId === p.id;
       const tip = `${p.label} — ${p.flow === 'income' ? '+' : '−'}${formatCurrency(p.amount, true)} on ${fmtShortDate(p.date)}`;
       return `<button type="button" class="fc-pin fc-pin-${p.flow}${active ? ' fc-pin-active' : ''}"
-        data-id="${p.id}" style="left:${x}px;top:${y}px"
+        data-id="${escapeHtml(p.id)}" style="left:${x}px;top:${y}px"
         aria-label="${escapeHtml(tip)}" aria-expanded="${active ? 'true' : 'false'}"></button>`;
     }).join('');
 

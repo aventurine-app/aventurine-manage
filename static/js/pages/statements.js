@@ -133,7 +133,7 @@
         nextBtn.disabled = current < 0 || current >= years.length - 1;
         yearSelect.disabled = !years.length;
         yearSelect.innerHTML = years.length
-            ? [...years].reverse().map((y) => `<option value="${y}">${y}</option>`).join('')
+            ? [...years].reverse().map((y) => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('')
             : '<option value="">—</option>';
         if (year !== undefined) yearSelect.value = String(year);
         for (const id of Object.keys(SHEETS)) showYear(id, year);

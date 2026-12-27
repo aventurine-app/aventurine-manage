@@ -238,7 +238,7 @@
                 return;
             }
             el.innerHTML = `<ul class="tx-tags-rows">${tags.map((t) => `
-                <li class="tx-tags-row" data-id="${t.id}">
+                <li class="tx-tags-row" data-id="${escapeHtml(t.id)}">
                     <span class="tx-tags-name">${tagHtml(t.name)}</span>
                     <span class="tx-tags-count ant-typography-secondary">${esc(I18N.tn(t.transactions, '{n} transaction', '{n} transactions', { n: I18N.count(t.transactions) }))}</span>
                     <button type="button" class="ant-btn ant-btn-text ant-btn-sm ant-btn-icon-only" data-act="rename"

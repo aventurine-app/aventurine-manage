@@ -34,8 +34,10 @@
 // latest*.yml, which comes from the same GitHub release over HTTPS. Windows and
 // macOS builds are not code-signed yet (see electron-builder.yml), so that is
 // the whole check: an update is as trustworthy as the GitHub account that
-// publishes it. Releases start as drafts (release.yml), and neither feed shows
-// a draft until someone publishes it by hand.
+// publishes it. A .deb/.rpm is checked a second time, by the root shell that
+// installs it (packageInstallCommand in updatePolicy.js). Releases start as
+// drafts (release.yml), and neither feed shows a draft until someone publishes
+// it by hand.
 
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -146,9 +148,10 @@ function initUpdater({ getWindow }) {
     //   newVersion, percent, error: present when the state calls for them
     let status = { state: 'idle' };
 
-    // Where electron-updater saved the finished download (package mode installs
-    // it from here).
+    // Where electron-updater saved the finished download, and the SHA-512 the
+    // release lists for it (package mode installs from these).
     let downloadedFile = null;
+    let downloadedSha512 = null;
 
     function snapshot() {
         return { mode, currentVersion: app.getVersion(), autoUpdate: prefs.autoUpdate, ...status };
@@ -214,6 +217,7 @@ function initUpdater({ getWindow }) {
         }));
         updater.on('update-downloaded', (info) => {
             downloadedFile = info.downloadedFile;
+            downloadedSha512 = policy.publishedSha512(info.files, downloadedFile);
             setStatus({ state: 'downloaded', newVersion: info.version });
         });
         // Every failure, whichever call started it, arrives here. The step is
@@ -289,12 +293,21 @@ function initUpdater({ getWindow }) {
         // password prompt and the transaction, then reopens on success. A
         // cancelled prompt or a failed install lands in fail('install'), which
         // keeps the download on offer.
-        const argv = mode === 'package' ? policy.packageInstallCommand({
-            packageType,
-            installerPath: downloadedFile,
-            hasCommand,
-            isRoot: process.getuid?.() === 0,
-        }) : null;
+        let argv = null;
+        if (mode === 'package') {
+            try {
+                argv = policy.packageInstallCommand({
+                    packageType,
+                    installerPath: downloadedFile,
+                    sha512: downloadedSha512,
+                    hasCommand,
+                    isRoot: process.getuid?.() === 0,
+                });
+            } catch (err) {
+                fail('install', err);
+                return;
+            }
+        }
         if (argv) {
             runPackageInstall(argv).then(() => {
                 app.relaunch();

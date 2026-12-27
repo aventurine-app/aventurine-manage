@@ -461,7 +461,7 @@
     if (monthBtn) monthBtn.disabled = false;
     UI.setPickerLabel(btn, String(state.year));
     menu.innerHTML = years
-      .map((y) => `<button type="button" data-year="${y}">${y}</button>`)
+      .map((y) => `<button type="button" data-year="${escapeHtml(y)}">${escapeHtml(y)}</button>`)
       .join('');
   }
 

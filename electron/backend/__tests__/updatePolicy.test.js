@@ -11,6 +11,8 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
 
 const policy = require('../../updatePolicy');
 
@@ -193,36 +195,96 @@ test('preferences: writing anything but a boolean throws and keeps the old file'
 const has = (...names) => (name) => names.includes(name);
 const RPM = '/home/u/.cache/aventurine-manage-updater/pending/Aventurine Manage-1.2.3.x86_64.rpm';
 
-test('package install: Fedora runs dnf through pkexec, path passed as an argument', () => {
-  assert.deepStrictEqual(policy.packageInstallCommand({
-    packageType: 'rpm', installerPath: RPM, hasCommand: has('dnf', 'rpm', 'pkexec'),
-  }), ['pkexec', '--disable-internal-agent', '/bin/bash', '-c', 'dnf install --nogpgcheck -y "$1"', 'bash', RPM]);
+const SHA = 'ab'.repeat(64);
+const DEB = '/x/aventurine-manage_1.2.3_amd64.deb';
+
+test('package install: Fedora runs dnf through pkexec; path, checksum and type are arguments', () => {
+  const argv = policy.packageInstallCommand({
+    packageType: 'rpm', installerPath: RPM, sha512: SHA, hasCommand: has('dnf', 'rpm', 'pkexec'),
+  });
+  assert.deepStrictEqual(argv.slice(0, 4), ['pkexec', '--disable-internal-agent', '/bin/bash', '-c']);
+  assert.deepStrictEqual(argv.slice(5), ['bash', RPM, SHA, 'rpm']);
+  assert.ok(argv[4].endsWith('dnf install --nogpgcheck -y "$file"'));
 });
 
 test('package install: the file path never becomes part of the script', () => {
   const evil = '/tmp/x"; rm -rf ~; ".rpm';
-  const argv = policy.packageInstallCommand({ packageType: 'rpm', installerPath: evil, hasCommand: has('dnf', 'pkexec') });
-  assert.equal(argv.at(-1), evil);
-  assert.ok(!argv.slice(0, -1).some((a) => a.includes('rm -rf')));
+  const argv = policy.packageInstallCommand({ packageType: 'rpm', installerPath: evil, sha512: SHA, hasCommand: has('dnf', 'pkexec') });
+  assert.equal(argv.filter((a) => a.includes('rm -rf ~')).length, 1);
+  assert.equal(argv[6], evil);
 });
 
 test('package install: deb tries dpkg, then fixes dependencies, under one prompt', () => {
-  const argv = policy.packageInstallCommand({ packageType: 'deb', installerPath: '/x/a.deb', hasCommand: has('dpkg', 'apt', 'pkexec') });
+  const argv = policy.packageInstallCommand({ packageType: 'deb', installerPath: DEB, sha512: SHA, hasCommand: has('dpkg', 'apt', 'pkexec') });
   assert.equal(argv.filter((a) => a === 'pkexec').length, 1);
-  assert.equal(argv[4], 'dpkg -i "$1" || apt-get install -f -y');
+  assert.ok(argv[4].endsWith('dpkg -i "$file" || apt-get install -f -y'));
 });
 
 test('package install: root skips pkexec', () => {
   assert.equal(policy.packageInstallCommand({
-    packageType: 'rpm', installerPath: RPM, hasCommand: has('dnf'), isRoot: true,
+    packageType: 'rpm', installerPath: RPM, sha512: SHA, hasCommand: has('dnf'), isRoot: true,
   })[0], '/bin/bash');
 });
 
 test('package install: no pkexec, no package manager, a relative path or an unknown type give null', () => {
-  const base = { packageType: 'rpm', installerPath: RPM, hasCommand: has('dnf', 'pkexec') };
+  const base = { packageType: 'rpm', installerPath: RPM, sha512: SHA, hasCommand: has('dnf', 'pkexec') };
   assert.equal(policy.packageInstallCommand({ ...base, hasCommand: has('dnf') }), null);
   assert.equal(policy.packageInstallCommand({ ...base, hasCommand: has('pkexec') }), null);
   assert.equal(policy.packageInstallCommand({ ...base, installerPath: 'a.rpm' }), null);
   assert.equal(policy.packageInstallCommand({ ...base, installerPath: null }), null);
   assert.equal(policy.packageInstallCommand({ ...base, packageType: 'pacman' }), null);
 });
+
+test('package install: refuses to run without a well-formed checksum', () => {
+  const base = { packageType: 'rpm', installerPath: RPM, hasCommand: has('dnf', 'pkexec') };
+  for (const sha512 of [undefined, null, '', 'abc', SHA.toUpperCase(), `${SHA}\n`]) {
+    assert.throws(() => policy.packageInstallCommand({ ...base, sha512 }), /no SHA-512/);
+  }
+});
+
+test('publishedSha512: finds the file by name and turns base64 into hex', () => {
+  const files = [
+    { url: 'aventurine-manage-1.2.3.x86_64.rpm', sha512: Buffer.from('cd'.repeat(64), 'hex').toString('base64') },
+    { url: 'aventurine-manage_1.2.3_amd64.deb', sha512: Buffer.from(SHA, 'hex').toString('base64') },
+  ];
+  assert.equal(policy.publishedSha512(files, DEB), SHA);
+  assert.equal(policy.publishedSha512(files, '/x/other.deb'), null);
+  assert.equal(policy.publishedSha512([{ url: path.basename(DEB), sha512: 'c2hvcnQ=' }], DEB), null);
+  assert.equal(policy.publishedSha512([{ url: path.basename(DEB) }], DEB), null);
+  assert.equal(policy.publishedSha512(undefined, DEB), null);
+  assert.equal(policy.publishedSha512(files, null), null);
+});
+
+// Runs the real script, with a stand-in dpkg that records what it was given. The
+// stand-in is a bash function passed in the environment: a function wins over
+// any program on PATH, so this can never reach the machine's own dpkg.
+test('package install: installs a private copy that matches, and nothing when the file was swapped',
+  { skip: process.platform !== 'linux' }, (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'am-install-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const log = path.join(dir, 'installed');
+    const env = {
+      PATH: '/usr/bin:/bin',
+      'BASH_FUNC_dpkg%%': `() { echo "$2" > "${log}"; cat "$2" >> "${log}"; }`,
+    };
+    const deb = path.join(dir, 'app 1.deb');
+    fs.writeFileSync(deb, 'the real package');
+    const sha512 = crypto.createHash('sha512').update('the real package').digest('hex');
+    const [cmd, ...args] = policy.packageInstallCommand({
+      packageType: 'deb', installerPath: deb, sha512, hasCommand: has('dpkg'), isRoot: true,
+    });
+    const run = () => spawnSync(cmd, args, { encoding: 'utf8', env });
+
+    assert.equal(run().status, 0);
+    const [installedPath, content] = fs.readFileSync(log, 'utf8').split('\n');
+    assert.match(installedPath, /^\/var\/tmp\/aventurine-update\.\w+\/update\.deb$/);
+    assert.equal(content, 'the real package');
+    assert.equal(fs.existsSync(path.dirname(installedPath)), false, 'the copy is removed afterwards');
+
+    fs.rmSync(log);
+    fs.writeFileSync(deb, 'swapped by malware');
+    const swapped = run();
+    assert.equal(swapped.status, 65);
+    assert.match(swapped.stderr, /does not match its published checksum/);
+    assert.equal(fs.existsSync(log), false, 'dpkg never ran');
+  });

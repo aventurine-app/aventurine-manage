@@ -317,6 +317,43 @@ test('one-column.xlsx: a sheet one column wide survives the title-row skip', asy
   assert.equal(detectColumns(t.headers, t.rows).date, 0);
 });
 
+/** An .xlsx holding one worksheet, stored uncompressed (the parser checks no CRCs). */
+function workbook(sheetXml) {
+  const name = Buffer.from('xl/worksheets/sheet1.xml');
+  const data = Buffer.from(sheetXml);
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(name.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt16LE(name.length, 28);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(local.length + name.length + data.length, 16);
+  const file = Buffer.concat([local, name, data, central, name, end]);
+  return file.buffer.slice(file.byteOffset, file.byteOffset + file.length);
+}
+
+test('xlsx: a cell reference past Excel\'s last column is dropped, not allocated', async () => {
+  // MWLQKWU is column 4,294,967,295: an array that wide takes the window down.
+  const row = (n, cells) => `<row r="${n}">${cells.map(([ref, v]) => `<c r="${ref}${n}" t="str"><v>${v}</v></c>`).join('')}</row>`;
+  const t = await parseFile('wide.xlsx', workbook(`<worksheet><sheetData>${
+    row(1, [['A', 'Date'], ['B', 'Amount'], ['XFE', 'x'], ['MWLQKWU', 'x']])}${
+    row(2, [['A', '2026-01-02'], ['B', '5']])}</sheetData></worksheet>`));
+  assert.deepEqual(t.headers, ['Date', 'Amount']);
+  assert.deepEqual(t.rows, [['2026-01-02', '5']]);
+});
+
+test('xlsx: a numeric entity outside Unicode becomes U+FFFD instead of failing the file', async () => {
+  const t = await parseFile('entity.xlsx', workbook('<worksheet><sheetData>'
+    + '<row r="1"><c r="A1" t="str"><v>Date</v></c><c r="B1" t="str"><v>Name</v></c></row>'
+    + '<row r="2"><c r="A2" t="str"><v>&#65;</v></c><c r="B2" t="str"><v>&#x110000;&#99999999999;</v></c></row>'
+    + '</sheetData></worksheet>'));
+  assert.deepEqual(t.rows, [['A', '\uFFFD\uFFFD']]);
+});
+
 test('cp1252.csv: invalid-UTF-8 bytes fall back to windows-1252, not U+FFFD', async () => {
   const t = await parseFile('cp1252.csv', loadFixture('cp1252.csv'));
   assert.equal(t.rows[0][1], 'CAFé “LE MONDE”');

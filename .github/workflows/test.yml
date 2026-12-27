@@ -19,17 +19,19 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: 20   # matches release.yml; has upstream sqlite prebuilds
+          persist-credentials: false
 
-      # postinstall (scripts/setup-native-abis.js) fetches the prebuilt
-      # better-sqlite3-multiple-ciphers binary for host Node — no C toolchain.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22   # matches release.yml
+
+      # `npm ci`, not `npm install`: exactly the versions and checksums in
+      # package-lock.json, or the build fails.
       - name: Install dependencies
         working-directory: electron
-        run: npm install
+        run: npm ci
 
       # Whole-repo static analysis (frontend classic scripts + backend CJS);
       # config lives in eslint.config.mjs at the repo root. Dev-only — the

@@ -169,7 +169,7 @@
                     .filter((c) => c.cat_type === type && !c.locked)
                     .sort((a, b) => a.position - b.position);
                 if (!cats.length) return '';
-                return `<optgroup label="${title}">${cats.map((c) => `<option value="${c.id}"${c.id === selectedId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>`;
+                return `<optgroup label="${title}">${cats.map((c) => `<option value="${esc(c.id)}"${c.id === selectedId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>`;
             }).join('');
     }
 
@@ -278,7 +278,7 @@
         const raw = t.display_name && t.display_name !== t.description
             ? `<span class="tx-desc-raw ant-typography-secondary" title="${esc(t.description)}">${esc(t.description)}</span>` : '';
         const notes = t.notes || '';
-        return `<tr class="tx-row${on ? ' ant-table-row-selected' : ''}" data-id="${t.id}">
+        return `<tr class="tx-row${on ? ' ant-table-row-selected' : ''}" data-id="${esc(t.id)}">
             <td class="ant-table-selection-column tx-col-select"><input type="checkbox" class="ant-checkbox tx-row-cb" ${on ? 'checked' : ''}
                 aria-label="${I18N.t('Select {name}, {date}', { name: esc(name), date: esc(formatDate(t.date)) })}"></td>
             <td class="tx-col-date tx-num${sorted('date')}">${esc(formatDate(t.date))}</td>
@@ -1326,7 +1326,7 @@
                     <th class="ant-table-selection-column tx-p-check"><input type="checkbox" class="ant-checkbox tx-match-all" aria-label="${I18N.t('Tick every similar transaction')}"></th>
                     <th class="tx-p-date">${I18N.t('Date')}</th><th>${I18N.t('Description')}</th><th class="tx-p-cat">${I18N.t('Now')}</th><th class="tx-p-match">${I18N.t('Match')}</th><th class="tx-p-amt ant-table-cell-end">${I18N.t('Amount')}</th>
                 </tr></thead>
-                <tbody>${candidates.map(({ t, score }) => `<tr data-id="${t.id}" class="${picked.has(t.id) ? 'ant-table-row-selected' : ''}">
+                <tbody>${candidates.map(({ t, score }) => `<tr data-id="${esc(t.id)}" class="${picked.has(t.id) ? 'ant-table-row-selected' : ''}">
                     <td class="ant-table-selection-column"><input type="checkbox" class="ant-checkbox tx-match-cb" ${picked.has(t.id) ? 'checked' : ''} aria-label="${I18N.t('Tick {name}, {date}', { name: esc(label(t)), date: esc(formatDate(t.date)) })}"></td>
                     <td class="tx-num">${esc(formatDate(t.date))}</td>
                     <td><div class="tx-desc tx-desc-small">${merchantAvatarHtml(label(t))}<span class="tx-desc-name" title="${esc(t.description)}">${esc(label(t))}</span></div></td>

@@ -69,11 +69,15 @@
         }
     }
 
+    // A numeric XML entity as its character, or U+FFFD when the number is not
+    // a real character (String.fromCodePoint would throw and fail the file).
+    const entityChar = (n) => (n <= 0x10FFFF ? String.fromCodePoint(n) : '\uFFFD');
+
     // Minimal XML entity unescape for OFX/XLSX field values.
     function unescapeXml(s) {
         return s
-            .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-            .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+            .replace(/&#x([0-9a-f]+);/gi, (_, h) => entityChar(parseInt(h, 16)))
+            .replace(/&#(\d+);/g, (_, d) => entityChar(parseInt(d, 10)))
             .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
             .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
             .replace(/&amp;/g, '&');
@@ -388,6 +392,10 @@
         return out + decoder.decode();
     }
 
+    // Excel's own limit (column XFD). Rows become arrays as wide as their last
+    // column, so a made-up reference further out would exhaust memory.
+    const MAX_COLUMNS = 16384;
+
     // "BC" → 0-based column index (A=0, Z=25, AA=26, …).
     function colIndex(letters) {
         let n = 0;
@@ -441,7 +449,8 @@
                     if (type === 'b') val = val === '1' ? 'TRUE' : 'FALSE';
                 }
                 // Missing r= attribute means "next column" — append in order.
-                cells[ref ? colIndex(ref[1]) : cells.length] = val.trim();
+                const col = ref ? colIndex(ref[1]) : cells.length;
+                if (col < MAX_COLUMNS) cells[col] = val.trim();
             }
             // Sparse holes (skipped cells) become empty strings.
             grid.push(Array.from(cells, c => c ?? ''));

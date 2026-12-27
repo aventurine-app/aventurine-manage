@@ -31,6 +31,9 @@ const path = require('path');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-lock-'));
 const { app, BrowserWindow } = require('electron');
 
+// The app opens only with a subscription; unlock it the dev-only way
+// (licensePolicy.js), as verify-e2e.js does.
+process.env.AVENTURINE_DEV_UNLOCK = '1';
 require('../main.js');
 app.setPath('userData', tmp);
 

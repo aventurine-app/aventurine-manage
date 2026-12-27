@@ -36,6 +36,9 @@ contextBridge.exposeInMainWorld('electronWindow', {
     // gate stays in one place. Registered once per document, which the page
     // load then discards along with the rest of the world.
     onNavCommand:   (fn) => ipcRenderer.on('nav-command', (_e, direction) => fn(direction)),
+    // The computer is going to sleep or its screen was locked (main.js). Read
+    // by static/js/shell/autolock.js.
+    onSystemAway:   (fn) => ipcRenderer.on('system-away', () => fn()),
 });
 
 // Native save/open dialogs for the New / Open Database modal. Each returns a

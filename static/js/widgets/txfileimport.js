@@ -257,7 +257,7 @@
             return groups.map(([type, title]) => {
                 const cats = categories.filter((c) => c.cat_type === type && !c.locked).sort((a, b) => a.position - b.position);
                 if (!cats.length) return '';
-                return `<optgroup label="${title}">${cats.map((c) => `<option value="${c.id}"${c.id === selectedId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>`;
+                return `<optgroup label="${title}">${cats.map((c) => `<option value="${esc(c.id)}"${c.id === selectedId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>`;
             }).join('');
         }
 

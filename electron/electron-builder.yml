@@ -8,10 +8,11 @@
 # extraResources (to "pages"/"static") and the existing path logic in main.js
 # works unchanged, in dev and when packaged.
 #
-# Native module: better-sqlite3-multiple-ciphers ships its Electron-ABI prebuild
-# (parked by scripts/setup-native-abis.js). We do NOT rebuild from source
-# (no C toolchain on this machine) — npmRebuild is off — and we unpack the
-# package from the asar so the .node can be dlopen'd at runtime.
+# Native module: better-sqlite3-multiple-ciphers carries a prebuilt binary for
+# every platform (prebuilds/, Node-API, so it isn't tied to an Electron version).
+# We do NOT rebuild from source (no C toolchain on this machine) — npmRebuild is
+# off — and we unpack the package from the asar so the .node can be dlopen'd at
+# runtime. Each build keeps only its own platform's binary (see `files:`).
 
 # appId is the identity the released builds (up to 0.9.8, named "Aventurine")
 # shipped with, kept through the rename to Aventurine Manage on purpose. The
@@ -45,6 +46,12 @@ files:
   - i18nHtml.js
   - backend/**/*
   - node_modules/**/*
+  # SQLite: not the C sources, and (in each platform block below) every binary
+  # but that platform's. They are exclusions because electron-builder ignores
+  # inclusions under node_modules, and they name the platform because its
+  # ${platform} is the machine doing the build, not the one being built for.
+  # scripts/check-native-binary.js fails a build that ends up with the wrong one.
+  - "!node_modules/better-sqlite3-multiple-ciphers/{deps,src}/**"
   - package.json
 
 # pages/ and static/ live one level up from the app root — ship them as
@@ -58,14 +65,31 @@ extraResources:
   - from: ../translations
     to: translations
 
+afterPack: scripts/check-native-binary.js
+
 asar: true
 asarUnpack:
   - node_modules/better-sqlite3-multiple-ciphers/**/*
 
-# The prebuilt Electron-ABI binary is already in place; rebuilding would need a
-# C toolchain we don't have. Ship node_modules as-is.
+# The prebuilt binary is already in place; rebuilding would need a C toolchain we
+# don't have.
 npmRebuild: false
 buildDependenciesFromSource: false
+
+# Electron features this app never uses, switched off in the binary itself.
+# Malware already running as the user could otherwise borrow the installed app,
+# with its name and its permissions, to run its own code:
+#   runAsNode, NODE_OPTIONS, --inspect   ways to run or attach to code from outside
+#   asar integrity + onlyLoadAppFromAsar  a replaced app.asar won't start (macOS
+#                                         and Windows; Linux has no such check)
+#   grantFileProtocolExtraPrivileges      file:// pages; every page here is app://
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
 
 # Update feed for the in-app updater (../updater.js). electron-builder bakes
 # this into each build as resources/app-update.yml and writes the release
@@ -89,6 +113,9 @@ publish:
   releaseType: release
 
 linux:
+  files:
+    - package.json  # a block with only exclusions would include everything else
+    - "!node_modules/better-sqlite3-multiple-ciphers/prebuilds/!(linux-${arch}).node"
   target:
     - AppImage
     - rpm
@@ -124,10 +151,8 @@ rpm:
 deb:
   fpm: ['--replaces', 'aventurine', '--conflicts', 'aventurine']
 
-# Windows is cross-built from this Linux host. Two prerequisites, both handled
-# outside this file: (1) the win32-x64 native binary must be parked first —
-# `npm run dist:win` runs scripts/setup-win-abi.js to do that; (2) electron's
-# .exe icon/version stamping (rcedit) needs Wine installed on the host.
+# Windows is cross-built from this Linux host. Electron's .exe icon/version
+# stamping (rcedit) needs Wine installed on the host.
 #
 # ── SECURITY: Windows installers are NOT Authenticode-signed yet ──────────────
 # Deliberate, recorded gap (revisit before wider Windows distribution / GA).
@@ -144,6 +169,9 @@ deb:
 # then set win.publisherName to the certificate's subject, so electron-updater
 # refuses any update not signed by it.
 win:
+  files:
+    - package.json  # a block with only exclusions would include everything else
+    - "!node_modules/better-sqlite3-multiple-ciphers/prebuilds/!(win32-${arch}).node"
   target:
     - nsis
   icon: build/icon.ico
@@ -163,9 +191,7 @@ nsis:
 # while Linux and Windows come off the one Linux runner.
 #
 # Both arches ship: the runner is Apple Silicon, so arm64 is native and x64 is
-# a cross-build. `npm run dist:mac` parks BOTH darwin native binaries first
-# (scripts/setup-mac-abi.js) — without that the Intel .dmg would carry an
-# arm64 better_sqlite3.node and die on first DB open.
+# a cross-build.
 #
 # The icon is build/icon.png (the same 512px render the Linux target uses):
 # electron-builder converts it to .icns at build time, so there is no third
@@ -195,6 +221,9 @@ nsis:
 # and ad-hoc + hardened runtime needs the disable-library-validation
 # entitlement or the app fails to load its own native module at launch.
 mac:
+  files:
+    - package.json  # a block with only exclusions would include everything else
+    - "!node_modules/better-sqlite3-multiple-ciphers/prebuilds/!(darwin-${arch}).node"
   target:
     - dmg
   icon: build/icon.png

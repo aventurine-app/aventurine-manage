@@ -33,6 +33,10 @@ on:
     tags:
       - 'v*'
 
+# Actions are pinned to a commit rather than a tag, because a tag can be moved
+# to different code by whoever controls (or breaks into) that action's
+# repository, and these jobs build what every user installs.
+
 # Read-only by default. Only the `release` job writes, and it asks for that
 # itself, so a compromised build step cannot touch the repository.
 permissions:
@@ -42,11 +46,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: 20
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
 
       # electron-builder cross-builds the Windows .exe on Linux but needs Wine
       # to run rcedit (icon/version stamping). If a future runner image drops
@@ -73,11 +79,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends wine wine64 wine32
           wine --version
 
-      # postinstall (scripts/setup-native-abis.js) parks the prebuilt
-      # better-sqlite3-multiple-ciphers Linux binaries; no C toolchain / rebuild.
+      # `npm ci`, not `npm install`: exactly the versions and checksums in
+      # package-lock.json, or the build fails. The SQLite binaries for every
+      # platform come inside that package, so nothing is fetched unchecked.
       - name: Install dependencies
         working-directory: electron
-        run: npm install
+        run: npm ci
 
       # Linux targets (AppImage + rpm + deb). `--publish never` keeps
       # electron-builder itself out of the GitHub API; the `release` job below
@@ -87,10 +94,8 @@ jobs:
         working-directory: electron
         run: npm run dist:linux -- --publish never
 
-      # Windows NSIS installer, cross-built. dist:win parks the win32-x64 sqlite
-      # prebuild (scripts/setup-win-abi.js) then runs electron-builder --win;
-      # Wine (installed above) does the .exe stamping. `--publish never` for the
-      # same reason as the Linux build above.
+      # Windows NSIS installer, cross-built. Wine (installed above) does the .exe
+      # stamping. `--publish never` for the same reason as the Linux build above.
       #
       # BEST-EFFORT: the Wine cross-build is fragile against runner-image drift
       # (a newer ubuntu-latest / Wine can break the .exe stamping — this is what
@@ -110,7 +115,7 @@ jobs:
       # covering all three Linux packages; latest.yml is Windows'.
       - name: Upload installers as artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: aventurine-manage-installers-${{ github.ref_name }}
           path: |
@@ -132,29 +137,20 @@ jobs:
   build-mac:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          # 22, not the 20 the other jobs pin. Nothing here RUNS on host Node
-          # (npm test is the test workflow's job) — but postinstall still parks a
-          # host-Node binary, and better-sqlite3-multiple-ciphers publishes no
-          # darwin prebuild for Node 20's ABI, so a 20 runner would compile
-          # SQLite from source for a runtime this job never uses. 22 has the
-          # prebuild; the whole install stays download-only.
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
           node-version: 22
 
-      # postinstall (scripts/setup-native-abis.js) parks the prebuilt
-      # better-sqlite3-multiple-ciphers binaries for host Node and for Electron
-      # at the runner's own arch (arm64).
       - name: Install dependencies
         working-directory: electron
-        run: npm install
+        run: npm ci
 
-      # arm64 + x64 .dmg. dist:mac parks BOTH darwin native binaries first
-      # (scripts/setup-mac-abi.js) — the runner is Apple Silicon, so the Intel
-      # build is a cross-build and would otherwise ship an arm64 .node that dies
-      # on first DB open.
+      # arm64 + x64 .dmg. The runner is Apple Silicon, so the Intel build is a
+      # cross-build.
       #
       # SIGNING: the app is ad-hoc signed and NOT notarized (no Apple Developer
       # ID) — see the SECURITY note in electron-builder.yml. Now that these .dmg
@@ -175,7 +171,7 @@ jobs:
       # error is the build's — letting this run too would bury it under
       # "no files found".
       - name: Upload macOS installers as artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: aventurine-manage-installers-mac-${{ github.ref_name }}
           path: electron/dist/*.dmg
@@ -202,7 +198,7 @@ jobs:
       # artifacts at all, and that must still produce the source-only release.
       - name: Collect the built installers
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: installers
           pattern: aventurine-manage-installers-*
@@ -212,7 +208,9 @@ jobs:
       # case is a re-run: `gh release create` fails outright on an existing tag,
       # which would make re-running the workflow to pick up a fixed Windows
       # build impossible. --clobber replaces an asset of the same name rather
-      # than erroring on the duplicate.
+      # than erroring on the duplicate. This only works while the release is a
+      # draft: immutable releases are on, so a published one can't be changed and
+      # a fix needs a new version.
       #
       # DRAFT on purpose. Nothing is public until the draft is reviewed and
       # published by hand, and publishing is what fires notify-website.yml.

@@ -1,8 +1,9 @@
 'use strict';
 
 // ─── autolock.js ────────────────────────────────────────────────────────────
-// Locks an encrypted database after a period of user inactivity, then shows the
-// existing unlock prompt. Locking drops the in-memory key on the backend (POST
+// Locks an encrypted database after a period of user inactivity, or at once when
+// the computer sleeps or its screen is locked, then shows the existing unlock
+// prompt. Locking drops the in-memory key on the backend (POST
 // /api/db/lock); the next data request returns 423 and the renderer re-prompts,
 // the same flow as a restart with an encrypted DB.
 //
@@ -82,6 +83,10 @@
     // don't thrash the timer (and localStorage) on every mousemove.
     ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll']
         .forEach(ev => window.addEventListener(ev, onActivity, { passive: true }));
+
+    // Sleep or a locked screen means nobody is at the computer, so don't wait
+    // for the timer.
+    window.electronWindow?.onSystemAway?.(() => { if (enabled()) lockNow(); });
 
     // Settings toggled the option or timer — re-arm with the new values.
     window.addEventListener('autolockchange', schedule);

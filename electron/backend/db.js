@@ -40,6 +40,15 @@ function connect(path, key = null) {
   // compiled with SQLITE_DEFAULT_FOREIGN_KEYS=1 (unlike stock SQLite/
   // better-sqlite3), so without this the declared FKs would be enforced.
   db.pragma('foreign_keys = OFF');
+  // The file may come from someone else (Open Database), so its contents are
+  // not trusted:
+  //   trusted_schema OFF   its views and triggers can't call risky functions
+  //   cell_size_check ON   a corrupt or crafted page is caught as it is read
+  db.pragma('trusted_schema = OFF');
+  db.pragma('cell_size_check = ON');
+  // Large sorts stay in memory. By default SQLite writes them to an
+  // unencrypted temp file, even when the database itself is encrypted.
+  db.pragma('temp_store = MEMORY');
   return db;
 }
 

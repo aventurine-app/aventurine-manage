@@ -508,7 +508,7 @@
     if (monthBtn) monthBtn.disabled = false;
     showSpan();
     menu.innerHTML = state.years
-      .map((row) => `<button type="button" data-year="${row.year}">${row.year}</button>`)
+      .map((row) => `<button type="button" data-year="${escapeHtml(row.year)}">${escapeHtml(row.year)}</button>`)
       .join('');
   }
 

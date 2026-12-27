@@ -19,21 +19,20 @@
     "check:package": "node scripts/check-package-files.js",
     "pack": "node scripts/check-package-files.js && electron-builder --dir",
     "dist:linux": "node scripts/check-package-files.js && electron-builder --linux",
-    "dist:win": "node scripts/check-package-files.js && node scripts/setup-win-abi.js && electron-builder --win nsis",
-    "dist:mac": "node scripts/check-package-files.js && node scripts/setup-mac-abi.js && electron-builder --mac dmg --arm64 --x64",
-    "postinstall": "node scripts/setup-native-abis.js"
+    "dist:win": "node scripts/check-package-files.js && electron-builder --win nsis",
+    "dist:mac": "node scripts/check-package-files.js && electron-builder --mac dmg --arm64 --x64"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.0.4",
     "@eslint/js": "^9.39.1",
     "@phosphor-icons/core": "^2.1.1",
-    "electron": "^41.7.2",
-    "electron-builder": "^26.15.3",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^9.39.1",
     "globals": "^16.5.0"
   },
   "dependencies": {
-    "better-sqlite3-multiple-ciphers": "^12.10.0",
-    "electron-updater": "^6.8.9"
+    "better-sqlite3-multiple-ciphers": "^13.2.0",
+    "electron-updater": "^6.8.11"
   }
 }

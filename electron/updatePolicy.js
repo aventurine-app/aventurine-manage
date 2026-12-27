@@ -10,6 +10,7 @@
 //   • Is a published version newer than this one?     isNewerVersion
 //   • What did the latest-release API answer?         parseLatestRelease
 //   • Does the user want automatic updates?           read/writeUpdatePreferences
+//   • What SHA-512 did the release publish for a file? publishedSha512
 //   • Which command installs a downloaded .deb/.rpm?   packageInstallCommand
 //
 // The preference lives in its own small JSON file in the profile, not in the
@@ -146,36 +147,72 @@ function writeUpdatePreferences(dir, prefs) {
 // as not responding. updater.js runs this command asynchronously instead.
 //
 // The same package managers, in the same order, as electron-updater's
-// RpmUpdater/DebUpdater. The file path goes in as "$1", never spliced into the
-// script, so no character in it can change the command. A failed dpkg is
-// followed by apt-get -f in the same shell, so the user is asked for their
-// password once rather than twice.
+// RpmUpdater/DebUpdater. The file path, checksum and type go in as arguments,
+// never spliced into the script, so no character in them can change the command.
+// A failed dpkg is followed by apt-get -f in the same shell, so the user is
+// asked for their password once rather than twice.
+//
+// The download waits in the user's cache folder, sometimes for days, where any
+// program the user runs could replace it. electron-updater checked it when it
+// arrived, not since. So the root shell first copies it into a folder only root
+// can write, checks that copy against the release's SHA-512, and installs the
+// copy. A swapped file fails the check and nothing is installed.
 //
 // Returns the argv to spawn, or null when this system has no package manager
 // for the type, or no graphical way to ask for a password (updater.js then falls
-// back to electron-updater's own install).
+// back to electron-updater's own install). Throws without a valid checksum:
+// there is no unchecked install.
+//   sha512: the release's checksum for this file, in hex (publishedSha512)
 //   hasCommand(name) → boolean: is `name` on PATH?
 //   isRoot: already running as root, so no pkexec
 
 const PACKAGE_INSTALL_SCRIPTS = {
     rpm: [
-        ['zypper', 'zypper --non-interactive --no-refresh install --allow-unsigned-rpm -f "$1"'],
-        ['dnf',    'dnf install --nogpgcheck -y "$1"'],
-        ['yum',    'yum install --nogpgcheck -y "$1"'],
-        ['rpm',    'rpm -Uvh --replacepkgs --replacefiles --nodeps "$1"'],
+        ['zypper', 'zypper --non-interactive --no-refresh install --allow-unsigned-rpm -f "$file"'],
+        ['dnf',    'dnf install --nogpgcheck -y "$file"'],
+        ['yum',    'yum install --nogpgcheck -y "$file"'],
+        ['rpm',    'rpm -Uvh --replacepkgs --replacefiles --nodeps "$file"'],
     ],
     deb: [
-        ['dpkg', 'dpkg -i "$1" || apt-get install -f -y'],
-        ['apt',  'apt install -y --allow-unauthenticated --allow-downgrades --allow-change-held-packages "$1"'],
+        ['dpkg', 'dpkg -i "$file" || apt-get install -f -y'],
+        ['apt',  'apt install -y --allow-unauthenticated --allow-downgrades --allow-change-held-packages "$file"'],
     ],
 };
 
-function packageInstallCommand({ packageType, installerPath, hasCommand, isRoot = false }) {
+// Runs before the install line, in the same shell. $1 is the download, $2 its
+// SHA-512, $3 the package type (dnf and apt go by the file extension).
+// /var/tmp rather than /tmp, which is often held in memory.
+const VERIFIED_COPY_SCRIPT = `set -e
+dir=$(mktemp -d /var/tmp/aventurine-update.XXXXXXXXXX)
+trap 'rm -rf "$dir"' EXIT
+file="$dir/update.$3"
+cp -- "$1" "$file"
+echo "$2  $file" | sha512sum --check --status || { echo "the downloaded update does not match its published checksum" >&2; exit 65; }
+`;
+
+const SHA512_HEX_RE = /^[0-9a-f]{128}$/;
+
+/**
+ * The SHA-512 the release lists for a downloaded file, in hex, or null when it
+ * lists none. `files` is electron-updater's copy of latest*.yml's `files:`
+ * (base64 checksums), and a download keeps its published file name.
+ */
+function publishedSha512(files, installerPath) {
+    if (!Array.isArray(files) || typeof installerPath !== 'string') return null;
+    const name = path.basename(installerPath);
+    const entry = files.find((f) => f && typeof f.url === 'string' && path.basename(f.url) === name);
+    if (!entry || typeof entry.sha512 !== 'string') return null;
+    const hex = Buffer.from(entry.sha512, 'base64').toString('hex');
+    return SHA512_HEX_RE.test(hex) ? hex : null;
+}
+
+function packageInstallCommand({ packageType, installerPath, sha512, hasCommand, isRoot = false }) {
     const candidates = PACKAGE_INSTALL_SCRIPTS[packageType];
     if (!candidates || typeof installerPath !== 'string' || !path.isAbsolute(installerPath)) return null;
     const found = candidates.find(([name]) => hasCommand(name));
     if (!found) return null;
-    const shell = ['/bin/bash', '-c', found[1], 'bash', installerPath];
+    if (!SHA512_HEX_RE.test(sha512)) throw new Error('the release lists no SHA-512 for this update');
+    const shell = ['/bin/bash', '-c', VERIFIED_COPY_SCRIPT + found[1], 'bash', installerPath, sha512, packageType];
     if (isRoot) return shell;
     // --disable-internal-agent: never fall back to a text prompt on a terminal
     // nobody is looking at; the desktop's polkit agent asks instead.
@@ -183,6 +220,7 @@ function packageInstallCommand({ packageType, installerPath, hasCommand, isRoot 
 }
 
 module.exports = {
+    publishedSha512,
     packageInstallCommand,
     LATEST_RELEASE_API,
     DOWNLOAD_PAGE_URL,

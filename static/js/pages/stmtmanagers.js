@@ -158,8 +158,9 @@
         };
         const syncAdd = () => { addBtn.disabled = !canAdd(); };
 
-        const rowHtml = (year) => {
-            const count = txYears[String(year)] || 0;
+        const rowHtml = (rawYear) => {
+            const year = escapeHtml(rawYear);
+            const count = txYears[String(rawYear)] || 0;
             const counted = `<span class="ant-typography-secondary">${count ? I18N.tn(count, '{n} transaction', '{n} transactions', { n: I18N.count(count) }) : I18N.t('No transactions')}</span>`;
             const action = count
                 ? `<span class="stmt-lock" role="img" aria-label="${year}: ${LOCK_TIP}"
@@ -319,7 +320,7 @@
             } else {
                 last = iconButton({ act: 'delete', icon: 'delete', label: I18N.t('Delete {name}', { name: c.name }), danger: true });
             }
-            return `<li class="ant-list-item" data-id="${c.id}">
+            return `<li class="ant-list-item" data-id="${escapeHtml(c.id)}">
                 <div class="stmt-item-main">
                     <span class="stmt-item-name" data-slot>${escapeHtml(c.name)}</span>
                     ${c.locked ? '' : pencil(I18N.t('Rename {name}', { name: c.name }))}
