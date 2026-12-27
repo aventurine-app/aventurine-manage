@@ -221,3 +221,4 @@ website, and deploy again. Buy once with a real card and refund it.
 - **Rate limits.** Sign-in codes: 10 per minute per IP (the `RATE_LIMIT`
   binding), 3 codes per email per 10 minutes, and 5 wrong guesses per code.
   Privacy requests: 10 per minute per IP, and at most 3 links per email per day.
+  An IPv6 address counts as its whole /64 network (`clientNetwork`, index.js).

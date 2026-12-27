@@ -32,8 +32,22 @@ const PRIVACY_PAGE = '/auth/privacy';
 // kept by the browser for a year: a change to the file changes its address.
 const ASSET_VERSION = /^[0-9a-f]{8,64}$/;
 
-function clientIp(request) {
-    return request.headers.get('CF-Connecting-IP') || 'unknown';
+/**
+ * Who to count a request against: the IPv4 address, or the /64 network of an
+ * IPv6 one. A single home connection owns a whole /64, so counting full IPv6
+ * addresses would hand one person endless fresh rate limits.
+ */
+export function clientNetwork(request) {
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (!ip.includes(':') || ip.includes('.')) return ip;
+    const [head, tail] = ip.split('::');
+    const groups = head ? head.split(':') : [];
+    // "::" stands for however many zero groups are missing from the eight.
+    if (tail !== undefined) {
+        const after = tail ? tail.split(':') : [];
+        groups.push(...Array(Math.max(0, 8 - groups.length - after.length)).fill('0'), ...after);
+    }
+    return `${groups.slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':')}::/64`;
 }
 
 /** Sends `message` to `to`. Local development with no email provider prints it instead. */
@@ -75,7 +89,7 @@ export function createWorker({ now = Date.now } = {}) {
 
     async function api(request, env, ctx, config, path) {
         const deps = dependencies(env, ctx, config);
-        const ip = clientIp(request);
+        const ip = clientNetwork(request);
 
         if (path === '/api/paddle/webhook') {
             return handleWebhook({ request, db: env.DB, secret: env.PADDLE_WEBHOOK_SECRET, nowMs: now(), paddle: deps.paddle });
